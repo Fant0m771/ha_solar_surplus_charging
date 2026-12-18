@@ -1,0 +1,60 @@
+"""The bundled card: version gate and dashboard-resource registration."""
+
+import json
+import re
+from pathlib import Path
+
+import custom_components.eveus_solar_surplus.card as card
+from custom_components.eveus_solar_surplus.const import DATA_CARD_URL
+
+BASE = Path(card.__file__).parent
+
+
+def test_card_version_matches_manifest():
+    manifest = json.loads((BASE / "manifest.json").read_text(encoding="utf-8"))
+    js = (BASE / "frontend" / "eveus-solar-surplus-card.js").read_text(encoding="utf-8")
+    assert f'const CARD_VERSION = "{manifest["version"]}";' in js
+
+
+def test_card_digest_is_short_hex():
+    assert re.fullmatch(r"[0-9a-f]{8}", card.card_digest())
+
+
+class _FakeResources:
+    def __init__(self):
+        self.items: list[dict] = []
+
+    async def async_get_info(self):
+        pass
+
+    def async_items(self):
+        return list(self.items)
+
+    async def async_create_item(self, data):
+        self.items.append({"id": str(len(self.items) + 1), **data})
+
+    async def async_update_item(self, item_id, data):
+        for item in self.items:
+            if item["id"] == item_id:
+                item.update(data)
+
+
+async def test_ensure_resource_adds_then_updates_in_place(hass, monkeypatch):
+    res = _FakeResources()
+    monkeypatch.setattr(card, "_resources", lambda _hass: res)
+
+    hass.data[DATA_CARD_URL] = f"{card.CARD_URL}?v=1-aaaaaaaa"
+    assert await card.async_ensure_resource(hass) is True
+    assert len(res.items) == 1
+
+    # A new version updates the one resource rather than adding a second.
+    hass.data[DATA_CARD_URL] = f"{card.CARD_URL}?v=2-bbbbbbbb"
+    assert await card.async_ensure_resource(hass) is True
+    assert len(res.items) == 1
+    assert res.items[0]["url"].endswith("2-bbbbbbbb")
+
+
+async def test_ensure_resource_false_in_yaml_mode(hass, monkeypatch):
+    monkeypatch.setattr(card, "_resources", lambda _hass: None)
+    hass.data[DATA_CARD_URL] = f"{card.CARD_URL}?v=1-aaaaaaaa"
+    assert await card.async_ensure_resource(hass) is False

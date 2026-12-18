@@ -1,0 +1,317 @@
+"""The surplus-charging controller — the integration's logic.
+
+The decision is a pure function (:func:`decide`) so it can be unit-tested without
+Home Assistant; the controller only reads states, calls it, and performs the
+resulting side effects (set the charging current, pause/resume, disable, notify).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import math
+from dataclasses import dataclass
+
+from homeassistant.components import persistent_notification
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import (
+    async_track_state_change_event,
+    async_track_time_interval,
+)
+
+from .const import (
+    CHARGING_STATE,
+    CONF_BATTERY_POWER,
+    CONF_BATTERY_POWER_SIGN,
+    CONF_BATTERY_SOC,
+    CONF_EVEUS_CURRENT,
+    CONF_EVEUS_STATE,
+    CONF_EVEUS_STOP,
+    CONF_PHASE_POWER,
+    CONF_PV_POWER,
+    DEFAULT_ENABLED,
+    DEFAULT_MODE,
+    DOMAIN,
+    FALLBACK_MAX_CURRENT,
+    FALLBACK_MIN_CURRENT,
+    NUMBER_DEFAULTS,
+    SCAN_INTERVAL,
+    SIGN_CHARGE_POSITIVE,
+    SIGNAL_UPDATE,
+    SOC_HYSTERESIS,
+    Mode,
+    Status,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+# Phase voltage used to convert a power error (W) into a current step (A).
+VOLTAGE = 230.0
+
+
+@dataclass
+class Decision:
+    """What the controller should do this tick."""
+
+    status: str
+    current: int | None = None  # new charging current, None = leave as is
+    pause: bool | None = None  # True = stop on, False = stop off, None = unchanged
+    disable: bool = False  # turn the master switch off
+    notify: bool = False  # send a one-time notification
+
+
+def decide(
+    *,
+    mode: str,
+    enabled: bool,
+    soc: float | None,
+    bp: float,
+    pv: float | None,
+    charging: bool,
+    cur: int | None,
+    lo: int,
+    hard_max: int,
+    phase: float | None,
+    deadband: float,
+    min_soc: float,
+    soc_start: float,
+    step_max: int,
+    pv_threshold: float,
+    phase_limit: float,
+    paused: bool,
+    voltage: float = VOLTAGE,
+) -> Decision:
+    """Pure control law. ``bp`` is normalized so discharging is positive."""
+    if not enabled or mode == Mode.OFF.value:
+        return Decision(Status.DISABLED.value)
+
+    # --- SOC gate (per mode), highest priority ---
+    if mode == Mode.BALANCE.value:
+        # Floor: never drain the house battery below N; pause and self-disable.
+        if soc is not None and soc < min_soc:
+            return Decision(
+                Status.PAUSED_SOC.value, pause=True, disable=True, notify=True
+            )
+        pause_out: bool | None = None
+    else:  # solar_only — like Deye: divert only true surplus, keep battery full
+        if soc is not None and soc < soc_start - SOC_HYSTERESIS:
+            return Decision(Status.PAUSED_SOC.value, pause=True)
+        if paused and (soc is None or soc < soc_start):
+            return Decision(Status.PAUSED_SOC.value)  # hold inside the hysteresis band
+        # Recovered (soc >= soc_start) while paused → lift the pause this tick.
+        pause_out = False if paused else None
+
+    # --- common gating ---
+    if pv is None or pv <= pv_threshold:
+        return Decision(Status.WAITING_SUN.value, pause=pause_out)
+    if not charging or cur is None:
+        return Decision(Status.NO_CAR.value, pause=pause_out)
+
+    # --- inverter phase protection (works with or without the grid) ---
+    if phase is not None and phase > phase_limit and cur > lo:
+        reduce = max(1, math.ceil((phase - phase_limit) / voltage))
+        return Decision(
+            Status.PHASE_LIMITED.value, current=max(lo, cur - reduce), pause=pause_out
+        )
+
+    # --- hard cap ---
+    if cur > hard_max:
+        return Decision(Status.ACTIVE.value, current=hard_max, pause=pause_out)
+
+    # --- track the battery toward idle (dead-band around 0) ---
+    if bp > deadband:  # discharging → reduce the car's draw
+        step = min(step_max, max(1, math.ceil((bp - deadband) / voltage)))
+        return Decision(
+            Status.ACTIVE.value, current=max(lo, cur - step), pause=pause_out
+        )
+    if bp < -deadband:  # surplus → use more of it
+        step = min(step_max, max(1, math.ceil((-bp - deadband) / voltage)))
+        return Decision(
+            Status.ACTIVE.value, current=min(hard_max, cur + step), pause=pause_out
+        )
+    return Decision(Status.BALANCED.value, pause=pause_out)
+
+
+class EveusSurplusController:
+    """Reads states on a schedule, decides, and acts on the Eveus charger."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self.hass = hass
+        self.entry = entry
+        self.enabled: bool = DEFAULT_ENABLED
+        self.mode: str = DEFAULT_MODE
+        self.values: dict[str, float] = dict(NUMBER_DEFAULTS)
+        self.status: str = Status.DISABLED.value
+        self._paused = False
+        self._notified = False
+        self._lock = asyncio.Lock()
+        self._unsubs: list = []
+
+    # ---- configuration access (entry.data with options overriding) ----
+    def conf(self, key: str) -> str | None:
+        return self.entry.options.get(key, self.entry.data.get(key))
+
+    # ---- lifecycle ----
+    @callback
+    def start(self) -> None:
+        """Begin ticking and watching the source sensors."""
+        self._unsubs.append(
+            async_track_time_interval(self.hass, self._tick, SCAN_INTERVAL)
+        )
+        watched = [
+            e
+            for k in (
+                CONF_BATTERY_POWER,
+                CONF_BATTERY_SOC,
+                CONF_PV_POWER,
+                CONF_EVEUS_STATE,
+                CONF_PHASE_POWER,
+            )
+            if (e := self.conf(k))
+        ]
+        if watched:
+            self._unsubs.append(
+                async_track_state_change_event(self.hass, watched, self._state_event)
+            )
+
+    @callback
+    def stop(self) -> None:
+        while self._unsubs:
+            self._unsubs.pop()()
+
+    # ---- entity callbacks ----
+    @callback
+    def set_enabled(self, value: bool) -> None:
+        self.enabled = value
+        if value:
+            self._notified = False
+            if self._paused:
+                self._paused = False
+                self.hass.async_create_task(self._set_stop(False))
+        self.request_tick()
+
+    @callback
+    def restore_enabled(self, value: bool) -> None:
+        """Set the flag at startup without side effects."""
+        self.enabled = value
+
+    @callback
+    def set_mode(self, value: str) -> None:
+        self.mode = value
+        self.request_tick()
+
+    @callback
+    def set_value(self, key: str, value: float) -> None:
+        self.values[key] = value
+        self.request_tick()
+
+    # ---- ticking ----
+    @callback
+    def request_tick(self) -> None:
+        self.hass.async_create_task(self._run())
+
+    @callback
+    def _state_event(self, _event: Event) -> None:
+        self.request_tick()
+
+    async def _tick(self, _now: object = None) -> None:
+        await self._run()
+
+    # ---- reads ----
+    def _num(self, entity_id: str | None) -> float | None:
+        if not entity_id:
+            return None
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in ("unknown", "unavailable", ""):
+            return None
+        try:
+            return float(state.state)
+        except (ValueError, TypeError):
+            return None
+
+    def _current_bounds(self, entity_id: str | None) -> tuple[int, int]:
+        lo, hi = FALLBACK_MIN_CURRENT, FALLBACK_MAX_CURRENT
+        if entity_id and (state := self.hass.states.get(entity_id)) is not None:
+            try:
+                lo = int(float(state.attributes.get("min", lo)))
+                hi = int(float(state.attributes.get("max", hi)))
+            except (ValueError, TypeError):
+                pass
+        hard_max = min(int(self.values["max_current"]), hi)
+        return max(FALLBACK_MIN_CURRENT, lo), max(lo, hard_max)
+
+    # ---- writes ----
+    async def _set_current(self, value: int) -> None:
+        if entity_id := self.conf(CONF_EVEUS_CURRENT):
+            await self.hass.services.async_call(
+                "number", "set_value", {"entity_id": entity_id, "value": value}
+            )
+
+    async def _set_stop(self, on: bool) -> None:
+        if entity_id := self.conf(CONF_EVEUS_STOP):
+            await self.hass.services.async_call(
+                "switch", "turn_on" if on else "turn_off", {"entity_id": entity_id}
+            )
+
+    @callback
+    def _publish(self, status: str) -> None:
+        self.status = status
+        async_dispatcher_send(self.hass, f"{SIGNAL_UPDATE}_{self.entry.entry_id}")
+
+    # ---- the tick ----
+    async def _run(self) -> None:
+        async with self._lock:
+            cur_raw = self._num(self.conf(CONF_EVEUS_CURRENT))
+            cur = int(cur_raw) if cur_raw is not None else None
+            lo, hard_max = self._current_bounds(self.conf(CONF_EVEUS_CURRENT))
+            bp = self._num(self.conf(CONF_BATTERY_POWER)) or 0.0
+            if self.conf(CONF_BATTERY_POWER_SIGN) == SIGN_CHARGE_POSITIVE:
+                bp = -bp
+            state = self.hass.states.get(self.conf(CONF_EVEUS_STATE) or "")
+            charging = state is not None and str(state.state).lower() == CHARGING_STATE
+            decision = decide(
+                mode=self.mode,
+                enabled=self.enabled,
+                soc=self._num(self.conf(CONF_BATTERY_SOC)),
+                bp=bp,
+                pv=self._num(self.conf(CONF_PV_POWER)),
+                charging=charging,
+                cur=cur,
+                lo=lo,
+                hard_max=hard_max,
+                phase=self._num(self.conf(CONF_PHASE_POWER)),
+                deadband=self.values["deadband"],
+                min_soc=self.values["min_soc"],
+                soc_start=self.values["soc_start"],
+                step_max=max(1, int(self.values["step_max"])),
+                pv_threshold=self.values["pv_threshold"],
+                phase_limit=self.values["phase_limit"],
+                paused=self._paused,
+            )
+            await self._apply(decision, cur)
+
+    async def _apply(self, decision: Decision, cur: int | None) -> None:
+        if decision.pause is True and not self._paused:
+            await self._set_stop(True)
+            self._paused = True
+        elif decision.pause is False and self._paused:
+            await self._set_stop(False)
+            self._paused = False
+        if decision.disable and self.enabled:
+            self.enabled = False
+        if decision.current is not None and cur is not None and decision.current != cur:
+            await self._set_current(decision.current)
+        if decision.notify and not self._notified:
+            self._notified = True
+            soc = self.hass.states.get(self.conf(CONF_BATTERY_SOC) or "")
+            persistent_notification.async_create(
+                self.hass,
+                f"Battery SOC {soc.state if soc else '?'} % reached the floor — "
+                "car charging paused and surplus diversion switched off. "
+                "Turn it back on manually once the battery recovers.",
+                title=self.entry.title,
+                notification_id=f"{DOMAIN}_{self.entry.entry_id}_paused",
+            )
+        self._publish(decision.status)

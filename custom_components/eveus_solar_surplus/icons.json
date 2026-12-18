@@ -1,0 +1,22 @@
+{
+  "entity": {
+    "switch": {
+      "enabled": { "default": "mdi:solar-power" }
+    },
+    "select": {
+      "mode": { "default": "mdi:tune-variant" }
+    },
+    "number": {
+      "deadband": { "default": "mdi:arrow-expand-vertical" },
+      "min_soc": { "default": "mdi:battery-low" },
+      "soc_start": { "default": "mdi:battery-high" },
+      "max_current": { "default": "mdi:current-ac" },
+      "pv_threshold": { "default": "mdi:weather-sunny" },
+      "phase_limit": { "default": "mdi:sine-wave" },
+      "step_max": { "default": "mdi:stairs" }
+    },
+    "sensor": {
+      "status": { "default": "mdi:information-outline" }
+    }
+  }
+}

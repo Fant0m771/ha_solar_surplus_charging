@@ -1,0 +1,19 @@
+{
+  "domain": "eveus_solar_surplus",
+  "name": "Eveus Solar Surplus",
+  "after_dependencies": [
+    "frontend",
+    "http",
+    "lovelace"
+  ],
+  "codeowners": [
+    "@Fant0m771"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/Fant0m771/ha_eveus_solar_surplus",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Fant0m771/ha_eveus_solar_surplus/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
