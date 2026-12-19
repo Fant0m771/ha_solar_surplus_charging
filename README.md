@@ -1,18 +1,12 @@
 # Solar Surplus Charging
 
-Solar‑surplus EV charging for Home Assistant: it keeps your home battery near
-idle by continuously adjusting an EV charger's current, so the car soaks up spare
-solar instead of exporting it or cycling the battery. Both sides are
-**universal** — you pick your own battery‑power, SOC, PV, grid and phase sensors,
-and your charger is a **pluggable adapter**: a built‑in preset (currently
-**Eveus**, detected from its device) or **Other (from entities)**, where you map
-the charging‑current control and a charging indicator from any HA sensors.
+Solar‑surplus EV charging for Home Assistant: it keeps your home (PV) battery near idle by continuously adjusting an EV charger's current, so the car soaks up spare solar instead of exporting it or cycling the battery. Both sides are **universal** — you pick your own battery‑power, SOC, PV, grid and phase sensors, and your charger is a **pluggable adapter**: a built‑in preset (currently **Eveus**, auto‑detected from its device) or **Other (from entities)**, where you map the charging‑current control and a charging indicator from any Home Assistant sensors. Ships a configurable dashboard card with an energy‑flow diagram. Inspired by the Deye Smart EV Charger's "Solar Energy Only" mode.
 
-Ships a configurable dashboard card. Inspired by the Deye Smart EV Charger's
-"Solar Energy Only" mode.
+[![Open your Home Assistant instance and open this repository in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Fant0m771&repository=ha_solar_surplus_charging&category=integration)
 
-- [English](#english)
-- [Українською](#українською)
+[![Support via monobank](https://img.shields.io/badge/%D0%9F%D1%96%D0%B4%D1%82%D1%80%D0%B8%D0%BC%D0%B0%D1%82%D0%B8-monobank-black?logo=buymeacoffee&logoColor=white)](https://send.monobank.ua/jar/9U2n9h97ti)
+
+[**English**](#english) | [Українською](#українською)
 
 ---
 
@@ -100,6 +94,8 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements-ha-minimum.txt
 node --check custom_components/solar_surplus_charging/frontend/solar-surplus-charging-card.js
 ```
 
+If this integration is useful to you, you can buy me a coffee through [monobank](https://send.monobank.ua/jar/9U2n9h97ti) ☕
+
 ---
 
 ## Українською
@@ -159,3 +155,5 @@ SOC, PV) і повзунки налаштувань. Опції: `device`, `titl
   свій інвертор.
 - Задайте **сенсор потужності фази**, щоб контролер беріг фазу інвертора без
   мережі.
+
+Якщо інтеграція корисна — можеш пригостити мене кавою через [monobank](https://send.monobank.ua/jar/9U2n9h97ti) ☕
