@@ -8,6 +8,8 @@ Solar‑surplus EV charging for Home Assistant: it keeps your home (PV) battery 
 
 [**English**](#english) | [Українською](#українською)
 
+<img src="docs/images/card.png" alt="Solar Surplus Charging dashboard card" width="340">
+
 ---
 
 ## English
