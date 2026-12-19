@@ -4,15 +4,17 @@ import json
 import re
 from pathlib import Path
 
-import custom_components.eveus_solar_surplus.card as card
-from custom_components.eveus_solar_surplus.const import DATA_CARD_URL
+import custom_components.solar_surplus_charging.card as card
+from custom_components.solar_surplus_charging.const import DATA_CARD_URL
 
 BASE = Path(card.__file__).parent
 
 
 def test_card_version_matches_manifest():
     manifest = json.loads((BASE / "manifest.json").read_text(encoding="utf-8"))
-    js = (BASE / "frontend" / "eveus-solar-surplus-card.js").read_text(encoding="utf-8")
+    js = (BASE / "frontend" / "solar-surplus-charging-card.js").read_text(
+        encoding="utf-8"
+    )
     assert f'const CARD_VERSION = "{manifest["version"]}";' in js
 
 

@@ -1,12 +1,12 @@
-"""Constants for the Eveus Solar Surplus integration."""
+"""Constants for the Solar Surplus Charging integration."""
 
 from __future__ import annotations
 
 from datetime import timedelta
 from enum import StrEnum
 
-DOMAIN = "eveus_solar_surplus"
-MANUFACTURER = "Eveus Solar Surplus"
+DOMAIN = "solar_surplus_charging"
+MANUFACTURER = "Solar Surplus Charging"
 MODEL = "Solar surplus controller"
 
 # How often the controller re-evaluates and adjusts the charging current.
@@ -24,19 +24,32 @@ CONF_BATTERY_SOC = "battery_soc"
 CONF_PV_POWER = "pv_power"
 CONF_GRID = "grid"
 CONF_PHASE_POWER = "phase_power"
-CONF_EVEUS_CURRENT = "eveus_current"
-CONF_EVEUS_STATE = "eveus_state"
-CONF_EVEUS_STOP = "eveus_stop"
+
+# --- charger (pluggable adapter) ---
+CONF_CHARGER_TYPE = "charger_type"  # a key from chargers.CHARGER_TYPES, or "custom"
+CONF_CHARGER_DEVICE = "charger_device"  # device_id, for a preset's auto-resolve
+CONF_CHARGER_CURRENT = "charger_current"  # number we set to control the amps
+CONF_CHARGER_STATE = "charger_state"  # sensor/binary_sensor: charging indicator
+CONF_CHARGER_STOP = "charger_stop"  # switch to pause/resume (optional)
+CONF_CHARGING_VALUE = "charging_value"  # the state value that means "charging"
+# optional readout entities, shown by the card
+CONF_CHARGER_POWER = "charger_power"
+CONF_CHARGER_CURRENT_READOUT = "charger_current_readout"
+CONF_CHARGER_SESSION_ENERGY = "charger_session_energy"
+CONF_CHARGER_SESSION_TIME = "charger_session_time"
+CONF_CHARGER_CONNECTED = "charger_connected"
+
+CHARGER_TYPE_CUSTOM = "custom"
 
 # battery_power sign convention: which direction is a positive reading.
 SIGN_DISCHARGE_POSITIVE = "discharge_positive"  # Deye: + means discharging
 SIGN_CHARGE_POSITIVE = "charge_positive"
 SIGNS = [SIGN_DISCHARGE_POSITIVE, SIGN_CHARGE_POSITIVE]
 
-# The Eveus charger's "state" value that means it is charging (case-insensitive).
+# Default charger "state" value that means it is charging (case-insensitive).
 CHARGING_STATE = "charging"
 
-# Hard fallbacks for the Eveus charging-current number when the entity does not
+# Hard fallbacks for the charging-current number when the entity does not
 # expose its own min/max attributes.
 FALLBACK_MIN_CURRENT = 6
 FALLBACK_MAX_CURRENT = 32
@@ -47,7 +60,6 @@ class Mode(StrEnum):
 
     SOLAR_ONLY = "solar_only"  # like Deye: only surplus, never discharge the battery
     BALANCE = "balance"  # keep the battery near idle, allow discharge down to min_soc
-    OFF = "off"  # do not touch the charging current
 
 
 MODES = [m.value for m in Mode]
@@ -73,6 +85,7 @@ STATUSES = [s.value for s in Status]
 NUMBER_DEFAULTS: dict[str, float] = {
     "deadband": 500.0,
     "min_soc": 80.0,
+    "auto_start_soc": 90.0,
     "soc_start": 95.0,
     "max_current": 25.0,
     "pv_threshold": 300.0,

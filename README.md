@@ -1,10 +1,12 @@
-# Eveus Solar Surplus
+# Solar Surplus Charging
 
 Solar‑surplus EV charging for Home Assistant: it keeps your home battery near
-idle by continuously adjusting an **Eveus** charger's current, so the car soaks
-up spare solar instead of exporting it or cycling the battery. The inverter side
-is **universal** — you pick your own battery‑power, SOC, PV, grid and phase
-sensors; only the charger is Eveus‑specific.
+idle by continuously adjusting an EV charger's current, so the car soaks up spare
+solar instead of exporting it or cycling the battery. Both sides are
+**universal** — you pick your own battery‑power, SOC, PV, grid and phase sensors,
+and your charger is a **pluggable adapter**: a built‑in preset (currently
+**Eveus**, detected from its device) or **Other (from entities)**, where you map
+the charging‑current control and a charging indicator from any HA sensors.
 
 Ships a configurable dashboard card. Inspired by the Deye Smart EV Charger's
 "Solar Energy Only" mode.
@@ -19,8 +21,8 @@ Ships a configurable dashboard card. Inspired by the Deye Smart EV Charger's
 ### How it works
 
 Every 30 s the controller reads your battery power (normalized so discharging is
-positive), SOC and PV, then nudges the Eveus charging current up or down to keep
-the battery inside a dead‑band around 0 W.
+positive), SOC and PV, then nudges the charger's charging current up or down to
+keep the battery inside a dead‑band around 0 W.
 
 Two modes (a selector entity):
 
@@ -30,7 +32,8 @@ Two modes (a selector entity):
 - **Balance** — keeps the battery near idle but **allows discharging down to
   *Minimum SOC*** (the floor). On reaching the floor it pauses charging and
   switches itself off (manual re‑enable), and sends a notification.
-- **Off** — the controller leaves the charging current alone.
+
+Use the master switch to turn the whole feature off.
 
 It also protects the inverter: if the charger's phase power exceeds *Phase limit*
 it reduces current (works with or without the grid). It only acts while there is
@@ -38,14 +41,18 @@ sun (PV above *Solar threshold*) and the car is actually charging, so it never
 fights deliberate night/grid charging.
 
 > It regulates the current **while the car is charging** — it does not start a
-> charging session or change the Eveus schedule.
+> charging session or change the charger's schedule.
+
+> **Requirements:** the charger must expose a `number` entity to set the amps (the
+> integration can't modulate otherwise). A pause/stop switch is optional — without
+> it, SOC‑floor pausing is unavailable.
 
 ### Entities (per instance)
 
 | Entity | Purpose |
 |---|---|
 | `switch.…_surplus_diversion` | Master on/off |
-| `select.…_mode` | `solar_only` / `balance` / `off` |
+| `select.…_mode` | `solar_only` / `balance` |
 | `sensor.…_status` | `active` / `balanced` / `waiting_sun` / `no_car` / `paused_soc` / `phase_limited` / `disabled` |
 | `number.…_deadband` | Idle dead‑band around 0 W |
 | `number.…_min_soc` | Floor for **Balance** |
@@ -62,12 +69,15 @@ fights deliberate night/grid charging.
 1. Add this repository as a custom repository (category *Integration*) or find it
    in the Marketplace, then install.
 2. Restart Home Assistant.
-3. **Settings → Devices & Services → Add Integration → Eveus Solar Surplus** and
-   pick your sensors and the Eveus entities.
+3. **Settings → Devices & Services → Add Integration → Solar Surplus Charging**:
+   pick your inverter sensors and your charger type. For a preset, pick the
+   charger's device; for **Other**, map the charging‑current `number`, a
+   charging‑state entity (and the value that means "charging"), and optionally a
+   pause switch and readout sensors.
 
 ### The card
 
-Add the **Eveus Solar Surplus** card and select the integration device. It shows
+Add the **Solar Surplus Charging** card and select the integration device. It shows
 the status, a master toggle, the mode, source tiles (charging current, battery
 power with direction, SOC, PV) and sliders for the settings. Card options:
 `device`, `title`, `language` (auto/en/uk), `show_tiles`, `show_settings`.
@@ -87,7 +97,7 @@ See [CLAUDE.md](CLAUDE.md). Checks:
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements-ha-minimum.txt
 .venv/bin/ruff format --check . && .venv/bin/ruff check . && .venv/bin/mypy
 .venv/bin/python -m pytest -q --cov
-node --check custom_components/eveus_solar_surplus/frontend/eveus-solar-surplus-card.js
+node --check custom_components/solar_surplus_charging/frontend/solar-surplus-charging-card.js
 ```
 
 ---
@@ -97,7 +107,7 @@ node --check custom_components/eveus_solar_surplus/frontend/eveus-solar-surplus-
 ### Як працює
 
 Кожні 30 с контролер читає потужність батареї (нормалізує так, що розряд — це
-«плюс»), SOC і PV, і підкручує струм зарядки Eveus вгору/вниз, тримаючи батарею в
+«плюс»), SOC і PV, і підкручує струм зарядки вгору/вниз, тримаючи батарею в
 мертвій зоні навколо 0 Вт.
 
 Два режими (сутність‑перемикач):
@@ -108,7 +118,8 @@ node --check custom_components/eveus_solar_surplus/frontend/eveus-solar-surplus-
 - **Баланс** — тримає батарею біля нуля, але **дозволяє розряд до *Мінімального
   SOC*** (нижня межа). На межі ставить паузу і сам вимикається (вручну ввімкнути),
   зі сповіщенням.
-- **Вимкнено** — контролер не чіпає струм.
+
+Щоб вимкнути всю функцію — головний перемикач.
 
 Також захищає інвертор: якщо потужність фази зарядки перевищує *Ліміт фази* —
 знижує струм (працює і з мережею, і без неї). Діє лише коли є сонце (PV понад
@@ -116,7 +127,11 @@ node --check custom_components/eveus_solar_surplus/frontend/eveus-solar-surplus-
 зарядці.
 
 > Він регулює струм **поки авто заряджається** — сам зарядку не запускає і розклад
-> Eveus не змінює.
+> зарядки не змінює.
+
+> **Вимоги:** зарядка має мати сутність `number` для задання струму (без неї
+> модулювати неможливо). Вимикач паузи/стоп — необов’язковий (без нього недоступна
+> пауза за нижнім SOC).
 
 ### Встановлення
 
@@ -125,12 +140,15 @@ node --check custom_components/eveus_solar_surplus/frontend/eveus-solar-surplus-
 1. Додайте репозиторій як кастомний (категорія *Integration*) або знайдіть у
    Marketplace та встановіть.
 2. Перезапустіть Home Assistant.
-3. **Налаштування → Пристрої та служби → Додати інтеграцію → Eveus Solar
-   Surplus** і вкажіть свої сенсори та сутності Eveus.
+3. **Налаштування → Пристрої та служби → Додати інтеграцію → Solar Surplus
+   Charging**: вкажіть сенсори інвертора та тип зарядки. Для пресета оберіть
+   пристрій зарядки; для **Іншої** — вкажіть `number` струму, сутність стану
+   заряджання (і значення, що означає «заряджає»), та за бажанням вимикач паузи й
+   сенсори показників.
 
 ### Картка
 
-Додайте картку **Eveus Solar Surplus** і оберіть пристрій інтеграції: статус,
+Додайте картку **Solar Surplus Charging** і оберіть пристрій інтеграції: статус,
 головний перемикач, режим, плитки джерел (струм, потужність батареї з напрямком,
 SOC, PV) і повзунки налаштувань. Опції: `device`, `title`, `language`,
 `show_tiles`, `show_settings`.

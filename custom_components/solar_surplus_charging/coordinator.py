@@ -26,9 +26,10 @@ from .const import (
     CONF_BATTERY_POWER,
     CONF_BATTERY_POWER_SIGN,
     CONF_BATTERY_SOC,
-    CONF_EVEUS_CURRENT,
-    CONF_EVEUS_STATE,
-    CONF_EVEUS_STOP,
+    CONF_CHARGER_CURRENT,
+    CONF_CHARGER_STATE,
+    CONF_CHARGER_STOP,
+    CONF_CHARGING_VALUE,
     CONF_PHASE_POWER,
     CONF_PV_POWER,
     DEFAULT_ENABLED,
@@ -84,7 +85,7 @@ def decide(
     voltage: float = VOLTAGE,
 ) -> Decision:
     """Pure control law. ``bp`` is normalized so discharging is positive."""
-    if not enabled or mode == Mode.OFF.value:
+    if not enabled:
         return Decision(Status.DISABLED.value)
 
     # --- SOC gate (per mode), highest priority ---
@@ -134,13 +135,14 @@ def decide(
     return Decision(Status.BALANCED.value, pause=pause_out)
 
 
-class EveusSurplusController:
-    """Reads states on a schedule, decides, and acts on the Eveus charger."""
+class SurplusController:
+    """Reads states on a schedule, decides, and acts on the charger."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
         self.entry = entry
         self.enabled: bool = DEFAULT_ENABLED
+        self.auto_start: bool = False
         self.mode: str = DEFAULT_MODE
         self.values: dict[str, float] = dict(NUMBER_DEFAULTS)
         self.status: str = Status.DISABLED.value
@@ -166,7 +168,7 @@ class EveusSurplusController:
                 CONF_BATTERY_POWER,
                 CONF_BATTERY_SOC,
                 CONF_PV_POWER,
-                CONF_EVEUS_STATE,
+                CONF_CHARGER_STATE,
                 CONF_PHASE_POWER,
             )
             if (e := self.conf(k))
@@ -196,6 +198,15 @@ class EveusSurplusController:
     def restore_enabled(self, value: bool) -> None:
         """Set the flag at startup without side effects."""
         self.enabled = value
+
+    @callback
+    def set_auto_start(self, value: bool) -> None:
+        self.auto_start = value
+        self.request_tick()
+
+    @callback
+    def restore_auto_start(self, value: bool) -> None:
+        self.auto_start = value
 
     @callback
     def set_mode(self, value: str) -> None:
@@ -231,6 +242,26 @@ class EveusSurplusController:
         except (ValueError, TypeError):
             return None
 
+    def charger_max(self) -> float:
+        """The charger's own maximum charging current (A)."""
+        state = self.hass.states.get(self.conf(CONF_CHARGER_CURRENT) or "")
+        if state is not None:
+            try:
+                return float(state.attributes.get("max", FALLBACK_MAX_CURRENT))
+            except (ValueError, TypeError):
+                pass
+        return float(FALLBACK_MAX_CURRENT)
+
+    def charger_min(self) -> float:
+        """The charger's own minimum charging current (A)."""
+        state = self.hass.states.get(self.conf(CONF_CHARGER_CURRENT) or "")
+        if state is not None:
+            try:
+                return float(state.attributes.get("min", FALLBACK_MIN_CURRENT))
+            except (ValueError, TypeError):
+                pass
+        return float(FALLBACK_MIN_CURRENT)
+
     def _current_bounds(self, entity_id: str | None) -> tuple[int, int]:
         lo, hi = FALLBACK_MIN_CURRENT, FALLBACK_MAX_CURRENT
         if entity_id and (state := self.hass.states.get(entity_id)) is not None:
@@ -244,13 +275,13 @@ class EveusSurplusController:
 
     # ---- writes ----
     async def _set_current(self, value: int) -> None:
-        if entity_id := self.conf(CONF_EVEUS_CURRENT):
+        if entity_id := self.conf(CONF_CHARGER_CURRENT):
             await self.hass.services.async_call(
                 "number", "set_value", {"entity_id": entity_id, "value": value}
             )
 
     async def _set_stop(self, on: bool) -> None:
-        if entity_id := self.conf(CONF_EVEUS_STOP):
+        if entity_id := self.conf(CONF_CHARGER_STOP):
             await self.hass.services.async_call(
                 "switch", "turn_on" if on else "turn_off", {"entity_id": entity_id}
             )
@@ -263,18 +294,29 @@ class EveusSurplusController:
     # ---- the tick ----
     async def _run(self) -> None:
         async with self._lock:
-            cur_raw = self._num(self.conf(CONF_EVEUS_CURRENT))
+            soc_now = self._num(self.conf(CONF_BATTERY_SOC))
+            # Optional auto-start: when the PV (home) battery reaches the
+            # threshold, turn the surplus diversion on by itself.
+            if (
+                self.auto_start
+                and not self.enabled
+                and soc_now is not None
+                and soc_now >= self.values.get("auto_start_soc", 100.0)
+            ):
+                self.set_enabled(True)
+            cur_raw = self._num(self.conf(CONF_CHARGER_CURRENT))
             cur = int(cur_raw) if cur_raw is not None else None
-            lo, hard_max = self._current_bounds(self.conf(CONF_EVEUS_CURRENT))
+            lo, hard_max = self._current_bounds(self.conf(CONF_CHARGER_CURRENT))
             bp = self._num(self.conf(CONF_BATTERY_POWER)) or 0.0
             if self.conf(CONF_BATTERY_POWER_SIGN) == SIGN_CHARGE_POSITIVE:
                 bp = -bp
-            state = self.hass.states.get(self.conf(CONF_EVEUS_STATE) or "")
-            charging = state is not None and str(state.state).lower() == CHARGING_STATE
+            state = self.hass.states.get(self.conf(CONF_CHARGER_STATE) or "")
+            charging_value = (self.conf(CONF_CHARGING_VALUE) or CHARGING_STATE).lower()
+            charging = state is not None and str(state.state).lower() == charging_value
             decision = decide(
                 mode=self.mode,
                 enabled=self.enabled,
-                soc=self._num(self.conf(CONF_BATTERY_SOC)),
+                soc=soc_now,
                 bp=bp,
                 pv=self._num(self.conf(CONF_PV_POWER)),
                 charging=charging,

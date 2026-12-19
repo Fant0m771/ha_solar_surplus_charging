@@ -2,13 +2,16 @@
 
 import pytest
 
-from custom_components.eveus_solar_surplus.const import (
+from custom_components.solar_surplus_charging.const import (
+    CHARGER_TYPE_CUSTOM,
     CONF_BATTERY_POWER,
     CONF_BATTERY_POWER_SIGN,
     CONF_BATTERY_SOC,
-    CONF_EVEUS_CURRENT,
-    CONF_EVEUS_STATE,
-    CONF_EVEUS_STOP,
+    CONF_CHARGER_CURRENT,
+    CONF_CHARGER_STATE,
+    CONF_CHARGER_STOP,
+    CONF_CHARGER_TYPE,
+    CONF_CHARGING_VALUE,
     CONF_PHASE_POWER,
     CONF_PV_POWER,
     SIGN_DISCHARGE_POSITIVE,
@@ -20,9 +23,11 @@ ENTRY_DATA = {
     CONF_BATTERY_SOC: "sensor.battery_soc",
     CONF_PV_POWER: "sensor.pv_power",
     CONF_PHASE_POWER: "sensor.phase_power",
-    CONF_EVEUS_CURRENT: "number.eveus_current",
-    CONF_EVEUS_STATE: "sensor.eveus_state",
-    CONF_EVEUS_STOP: "switch.eveus_stop",
+    CONF_CHARGER_TYPE: CHARGER_TYPE_CUSTOM,
+    CONF_CHARGER_CURRENT: "number.charger_current",
+    CONF_CHARGER_STATE: "sensor.charger_state",
+    CONF_CHARGER_STOP: "switch.charger_stop",
+    CONF_CHARGING_VALUE: "charging",
 }
 
 
@@ -49,7 +54,7 @@ def set_sources(
     hass.states.async_set("sensor.pv_power", pv)
     hass.states.async_set("sensor.phase_power", phase)
     hass.states.async_set(
-        "number.eveus_current", current, {"min": 6, "max": 32, "step": 1}
+        "number.charger_current", current, {"min": 6, "max": 32, "step": 1}
     )
-    hass.states.async_set("sensor.eveus_state", state)
-    hass.states.async_set("switch.eveus_stop", stop)
+    hass.states.async_set("sensor.charger_state", state)
+    hass.states.async_set("switch.charger_stop", stop)

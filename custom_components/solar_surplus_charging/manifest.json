@@ -1,6 +1,6 @@
 {
-  "domain": "eveus_solar_surplus",
-  "name": "Eveus Solar Surplus",
+  "domain": "solar_surplus_charging",
+  "name": "Solar Surplus Charging",
   "after_dependencies": [
     "frontend",
     "http",
@@ -10,10 +10,10 @@
     "@Fant0m771"
   ],
   "config_flow": true,
-  "documentation": "https://github.com/Fant0m771/ha_eveus_solar_surplus",
+  "documentation": "https://github.com/Fant0m771/ha_solar_surplus_charging",
   "integration_type": "service",
   "iot_class": "calculated",
-  "issue_tracker": "https://github.com/Fant0m771/ha_eveus_solar_surplus/issues",
+  "issue_tracker": "https://github.com/Fant0m771/ha_solar_surplus_charging/issues",
   "requirements": [],
   "version": "0.1.0"
 }

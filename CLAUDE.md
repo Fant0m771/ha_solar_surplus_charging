@@ -1,11 +1,13 @@
 # CLAUDE.md
 
-Home Assistant custom integration **Eveus Solar Surplus**
-(`custom_components/eveus_solar_surplus`), installed through HACS / Marketplace.
-It controls an Eveus EV charger to consume solar surplus, keeping the home
-battery near idle. The inverter side is universal (user picks the sensors); only
-the charger is Eveus‑specific. All logic is in a Python controller
-(`coordinator.py`) — there is no blueprint.
+Home Assistant custom integration **Solar Surplus Charging**
+(`custom_components/solar_surplus_charging`), installed through HACS / Marketplace.
+It drives an EV charger to consume solar surplus, keeping the home battery near
+idle. Both sides are universal: the user picks their inverter sensors, and the
+charger is a **pluggable adapter** — a known preset (currently `eveus`,
+auto‑resolved from its device) or `custom` (map the generic charger entities from
+any HA sensors). All logic is in a Python controller (`coordinator.py`) — no
+blueprint.
 
 ## Always use the home-assistant skill
 
@@ -18,12 +20,15 @@ bugs.
 
 - `coordinator.py`: the controller. `decide(...)` is a **pure function** (no HA)
   holding the whole control law — unit‑tested in `tests/test_controller.py`.
-  `EveusSurplusController` reads states on a 30 s interval (plus state‑change
-  events), calls `decide`, and performs the side effects (set the Eveus current,
+  `SurplusController` reads states on a 30 s interval (plus state‑change
+  events), calls `decide`, and performs the side effects (set the charger current,
   pause via the stop switch, self‑disable, notify). Not a `DataUpdateCoordinator`
   (no network fetch).
-- `const.py`: `DOMAIN`, config keys, `Mode`/`Status` enums, number defaults,
-  `SCAN_INTERVAL`, `SOC_HYSTERESIS`.
+- `const.py`: `DOMAIN`, config keys (inverter + generic `charger_*`), `Mode`/
+  `Status` enums, number defaults, `SCAN_INTERVAL`, `SOC_HYSTERESIS`.
+- `chargers.py`: the charger adapter registry. Each `ChargerType` preset knows the
+  entity‑id suffixes of a charger so `resolve_from_device()` can auto‑map its
+  control/readout entities from one device pick. Add a charger = add a preset here.
 - Platforms expose the tunables as the integration's own entities:
   `switch.py` (enable), `select.py` (mode), `number.py` (deadband, min_soc,
   soc_start, max_current, pv_threshold, phase_limit, step_max), `sensor.py`
@@ -31,9 +36,11 @@ bugs.
   All use `RestoreEntity`/`RestoreNumber` and write back into the controller.
 - `entity.py`: shared base — `has_entity_name`, `unique_id = f"{entry_id}_{key}"`,
   one device per instance, `sw_version` from the loaded integration version.
-- `config_flow.py`: one `user` step (name + the inverter sensors + Eveus
-  entities), and an options flow that updates `entry.data` and reloads.
-- `card.py` + `frontend/eveus-solar-surplus-card.js`: the bundled Lovelace card.
+- `config_flow.py`: two steps — `user` (name + inverter sensors + charger type),
+  then `charger` (a preset picks its device and auto‑resolves entities; `custom`
+  maps the generic `charger_*` entities + the charging‑state value by hand). The
+  options flow mirrors both steps.
+- `card.py` + `frontend/solar-surplus-charging-card.js`: the bundled Lovelace card.
   `card.py` serves it and registers a storage‑mode dashboard resource with a
   versioned+hashed URL (YAML‑mode fallback: `add_extra_js_url`, incl. `es5=True`).
 
@@ -46,7 +53,9 @@ bugs.
   pause‑not‑disable, auto‑resume). **`balance` may discharge to `min_soc`** then
   pauses and self‑disables. Don't blur the two.
 - The controller **only regulates while the car is charging** — it never starts a
-  session or touches the Eveus schedule.
+  session or touches the charger's schedule. "Charging" is matched against the
+  configured `charging_value` (a preset sets it; `custom` lets the user set it,
+  e.g. `on` for a binary_sensor).
 - Keep entity keys, unique IDs, status enum values and the status sensor's
   attribute names stable after release — the card depends on them.
 - **Universal inverter**: always normalize battery power via
@@ -63,7 +72,7 @@ bugs.
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements-ha-minimum.txt
 .venv/bin/ruff format --check . && .venv/bin/ruff check . && .venv/bin/mypy
 .venv/bin/python -m pytest -q --cov
-node --check custom_components/eveus_solar_surplus/frontend/eveus-solar-surplus-card.js
+node --check custom_components/solar_surplus_charging/frontend/solar-surplus-charging-card.js
 ```
 
 CI (`.github/workflows/validate.yml`) also runs the current HA on Python 3.14,
@@ -94,7 +103,7 @@ Commits are signed via the 1Password SSH agent; if signing fails, unlock
 ## Brand icon
 
 The in‑repo `brand/` icons are local only. To show an icon in HA/HACS, submit a PR
-to `home-assistant/brands` (`custom_integrations/eveus_solar_surplus/`).
+to `home-assistant/brands` (`custom_integrations/solar_surplus_charging/`).
 
 ## Communication
 

@@ -38,9 +38,9 @@ jobs:
           git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
           test "$(git cat-file -t "$TAG")" = tag || { echo "::error::$TAG is not an annotated tag"; exit 1; }
           git merge-base --is-ancestor "$TAG^{commit}" origin/main || { echo "::error::$TAG is not on main"; exit 1; }
-          version=$(jq -r .version custom_components/eveus_solar_surplus/manifest.json)
+          version=$(jq -r .version custom_components/solar_surplus_charging/manifest.json)
           test "v$version" = "$TAG" || { echo "::error::manifest.json has $version, the tag is $TAG"; exit 1; }
-          grep -q "const CARD_VERSION = \"$version\";" custom_components/eveus_solar_surplus/frontend/eveus-solar-surplus-card.js || { echo "::error::CARD_VERSION is not $version"; exit 1; }
+          grep -q "const CARD_VERSION = \"$version\";" custom_components/solar_surplus_charging/frontend/solar-surplus-charging-card.js || { echo "::error::CARD_VERSION is not $version"; exit 1; }
       - name: Publish
         run: |
           # The tag message as written: drop the tag headers and the signature.

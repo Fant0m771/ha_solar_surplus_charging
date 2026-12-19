@@ -6,7 +6,7 @@ from pytest_homeassistant_custom_component.common import (
     async_mock_service,
 )
 
-from custom_components.eveus_solar_surplus.const import DOMAIN, Status
+from custom_components.solar_surplus_charging.const import DOMAIN, Status
 
 from .conftest import ENTRY_DATA, set_sources
 

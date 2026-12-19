@@ -1,0 +1,128 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Solar Surplus Charging",
+        "description": "Pick your inverter sensors and your charger type. The controller keeps the home battery near idle by adjusting the charging current.",
+        "data": {
+          "name": "Name",
+          "battery_power": "PV battery power sensor",
+          "battery_power_sign": "PV battery power sign",
+          "battery_soc": "PV battery SOC sensor",
+          "pv_power": "Solar (PV) power sensor",
+          "grid": "Grid-connected sensor (optional)",
+          "phase_power": "Charger phase power sensor (optional)",
+          "charger_type": "Charger"
+        }
+      },
+      "charger": {
+        "title": "Charger",
+        "description": "For a supported charger, pick its device and its entities are detected automatically. For any other charger, choose “Other (from entities)” on the previous step and map the entities here.",
+        "data": {
+          "charger_device": "Charger device",
+          "charger_current": "Charging-current control (number)",
+          "charger_state": "Charging-state entity",
+          "charging_value": "State value that means “charging”",
+          "charger_stop": "Pause/stop switch (optional)",
+          "charger_power": "Charging power sensor (optional)",
+          "charger_current_readout": "Actual current sensor (optional)",
+          "charger_session_energy": "Session energy sensor (optional)",
+          "charger_session_time": "Session time sensor (optional)",
+          "charger_connected": "Car-connected sensor (optional)"
+        }
+      }
+    },
+    "error": {
+      "charger_not_resolved": "Could not find the charger entities on that device. Pick another device, or go back and choose “Other (from entities)” to map them by hand."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Solar Surplus Charging",
+        "description": "Change the inverter sensors and charger type.",
+        "data": {
+          "battery_power": "PV battery power sensor",
+          "battery_power_sign": "PV battery power sign",
+          "battery_soc": "PV battery SOC sensor",
+          "pv_power": "Solar (PV) power sensor",
+          "grid": "Grid-connected sensor (optional)",
+          "phase_power": "Charger phase power sensor (optional)",
+          "charger_type": "Charger"
+        }
+      },
+      "charger": {
+        "title": "Charger",
+        "description": "Pick the charger device, or map the entities by hand for “Other”.",
+        "data": {
+          "charger_device": "Charger device",
+          "charger_current": "Charging-current control (number)",
+          "charger_state": "Charging-state entity",
+          "charging_value": "State value that means “charging”",
+          "charger_stop": "Pause/stop switch (optional)",
+          "charger_power": "Charging power sensor (optional)",
+          "charger_current_readout": "Actual current sensor (optional)",
+          "charger_session_energy": "Session energy sensor (optional)",
+          "charger_session_time": "Session time sensor (optional)",
+          "charger_connected": "Car-connected sensor (optional)"
+        }
+      }
+    },
+    "error": {
+      "charger_not_resolved": "Could not find the charger entities on that device. Pick another device, or choose “Other (from entities)” to map them by hand."
+    }
+  },
+  "selector": {
+    "battery_power_sign": {
+      "options": {
+        "discharge_positive": "Positive = discharging (Deye)",
+        "charge_positive": "Positive = charging"
+      }
+    },
+    "charger_type": {
+      "options": {
+        "eveus": "Eveus",
+        "custom": "Other (from entities)"
+      }
+    }
+  },
+  "entity": {
+    "switch": {
+      "enabled": { "name": "Surplus diversion" },
+      "auto_start": { "name": "Auto-start at PV SOC" }
+    },
+    "select": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "solar_only": "Solar only",
+          "balance": "Balance"
+        }
+      }
+    },
+    "number": {
+      "deadband": { "name": "Dead-band" },
+      "min_soc": { "name": "Minimum PV SOC (floor)" },
+      "auto_start_soc": { "name": "Auto-start PV SOC" },
+      "soc_start": { "name": "Start PV SOC (solar only)" },
+      "max_current": { "name": "Max charging current" },
+      "pv_threshold": { "name": "Solar threshold" },
+      "phase_limit": { "name": "Phase power limit" },
+      "step_max": { "name": "Max step per cycle" }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "active": "Adjusting",
+          "balanced": "Balanced",
+          "waiting_sun": "Waiting for sun",
+          "no_car": "No car charging",
+          "paused_soc": "Paused (SOC)",
+          "phase_limited": "Phase limited",
+          "disabled": "Disabled"
+        }
+      }
+    }
+  }
+}

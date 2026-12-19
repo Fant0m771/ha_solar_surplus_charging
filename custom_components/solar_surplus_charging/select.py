@@ -8,8 +8,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import MODES
-from .coordinator import EveusSurplusController
-from .entity import EveusEntity
+from .coordinator import SurplusController
+from .entity import SurplusEntity
 
 DESCRIPTION = SelectEntityDescription(
     key="mode",
@@ -24,11 +24,11 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the mode selector."""
-    controller: EveusSurplusController = entry.runtime_data  # type: ignore[attr-defined]
-    async_add_entities([EveusModeSelect(controller, DESCRIPTION)])
+    controller: SurplusController = entry.runtime_data  # type: ignore[attr-defined]
+    async_add_entities([SurplusModeSelect(controller, DESCRIPTION)])
 
 
-class EveusModeSelect(EveusEntity, RestoreEntity, SelectEntity):
+class SurplusModeSelect(SurplusEntity, RestoreEntity, SelectEntity):
     """Chooses how the controller uses surplus."""
 
     _attr_options = MODES

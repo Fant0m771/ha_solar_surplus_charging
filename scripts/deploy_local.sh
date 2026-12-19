@@ -12,8 +12,8 @@ set -euo pipefail
 
 HOST="${HA_SSH_HOST:-ha}"
 URL="${HA_URL:-http://192.168.31.105}"
-SRC="$(cd "$(dirname "$0")/.." && pwd)/custom_components/eveus_solar_surplus/"
-DEST="/config/custom_components/eveus_solar_surplus/"
+SRC="$(cd "$(dirname "$0")/.." && pwd)/custom_components/solar_surplus_charging/"
+DEST="/config/custom_components/solar_surplus_charging/"
 RESTART=1
 [[ "${1:-}" == "--no-restart" ]] && RESTART=0
 
@@ -22,7 +22,7 @@ VERSION="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["ver
 # resource; PEP 440 dev versions are valid manifest versions.
 DEV="${VERSION}.dev$(date +%s)"
 
-echo "→ ${HOST}: eveus_solar_surplus ${DEV}"
+echo "→ ${HOST}: solar_surplus_charging ${DEV}"
 rsync -a --delete --exclude __pycache__ "$SRC" "${HOST}:${DEST}"
 ssh "$HOST" "sed -i 's/\"version\": \"[^\"]*\"/\"version\": \"${DEV}\"/' ${DEST}manifest.json"
 

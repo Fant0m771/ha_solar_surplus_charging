@@ -5,20 +5,26 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
-from homeassistant.const import STATE_ON
+from homeassistant.const import STATE_ON, EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import SIGNAL_UPDATE
-from .coordinator import EveusSurplusController
-from .entity import EveusEntity
+from .coordinator import SurplusController
+from .entity import SurplusEntity
 
 DESCRIPTION = SwitchEntityDescription(
     key="enabled",
     translation_key="enabled",
     icon="mdi:solar-power",
+)
+AUTO_START_DESCRIPTION = SwitchEntityDescription(
+    key="auto_start",
+    translation_key="auto_start",
+    icon="mdi:battery-charging-high",
+    entity_category=EntityCategory.CONFIG,
 )
 
 
@@ -27,12 +33,17 @@ async def async_setup_entry(
     entry: object,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the enable switch."""
-    controller: EveusSurplusController = entry.runtime_data  # type: ignore[attr-defined]
-    async_add_entities([EveusEnableSwitch(controller, DESCRIPTION)])
+    """Set up the switches."""
+    controller: SurplusController = entry.runtime_data  # type: ignore[attr-defined]
+    async_add_entities(
+        [
+            SurplusEnableSwitch(controller, DESCRIPTION),
+            SurplusAutoStartSwitch(controller, AUTO_START_DESCRIPTION),
+        ]
+    )
 
 
-class EveusEnableSwitch(EveusEntity, RestoreEntity, SwitchEntity):
+class SurplusEnableSwitch(SurplusEntity, RestoreEntity, SwitchEntity):
     """Turns the surplus diversion on/off; the controller can turn it off itself."""
 
     @property
@@ -62,3 +73,24 @@ class EveusEnableSwitch(EveusEntity, RestoreEntity, SwitchEntity):
     @callback
     def _updated(self) -> None:
         self.async_write_ha_state()
+
+
+class SurplusAutoStartSwitch(SurplusEntity, RestoreEntity, SwitchEntity):
+    """Optional: auto-turn-on the diversion once the PV battery reaches a SOC."""
+
+    @property
+    def is_on(self) -> bool:
+        return self.controller.auto_start
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        self.controller.set_auto_start(True)
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        self.controller.set_auto_start(False)
+        self.async_write_ha_state()
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if (last := await self.async_get_last_state()) is not None:
+            self.controller.restore_auto_start(last.state == STATE_ON)

@@ -1,7 +1,7 @@
 """The pure control law (decide) — no Home Assistant needed."""
 
-from custom_components.eveus_solar_surplus.const import Status
-from custom_components.eveus_solar_surplus.coordinator import decide
+from custom_components.solar_surplus_charging.const import Status
+from custom_components.solar_surplus_charging.coordinator import decide
 
 
 def d(**kw):
@@ -30,7 +30,6 @@ def d(**kw):
 
 def test_disabled():
     assert d(enabled=False).status == Status.DISABLED.value
-    assert d(mode="off").status == Status.DISABLED.value
 
 
 def test_balance_floor_pauses_and_disables():

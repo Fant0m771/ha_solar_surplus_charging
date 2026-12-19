@@ -13,7 +13,7 @@ ignore = ["E501"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["custom_components/eveus_solar_surplus"]
+files = ["custom_components/solar_surplus_charging"]
 check_untyped_defs = true
 disallow_untyped_defs = true
 ignore_missing_imports = true
@@ -24,7 +24,7 @@ module = ["homeassistant.*"]
 follow_imports = "skip"
 
 [tool.coverage.run]
-source = ["custom_components/eveus_solar_surplus"]
+source = ["custom_components/solar_surplus_charging"]
 
 [tool.coverage.report]
 show_missing = true

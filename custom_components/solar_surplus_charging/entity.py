@@ -7,10 +7,10 @@ from homeassistant.helpers.entity import Entity, EntityDescription
 from homeassistant.loader import async_get_loaded_integration
 
 from .const import DOMAIN, MANUFACTURER, MODEL
-from .coordinator import EveusSurplusController
+from .coordinator import SurplusController
 
 
-class EveusEntity(Entity):
+class SurplusEntity(Entity):
     """All entities of one instance share a device and a stable unique_id."""
 
     _attr_has_entity_name = True
@@ -18,7 +18,7 @@ class EveusEntity(Entity):
 
     def __init__(
         self,
-        controller: EveusSurplusController,
+        controller: SurplusController,
         description: EntityDescription,
     ) -> None:
         super().__init__()

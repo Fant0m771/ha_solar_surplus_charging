@@ -16,7 +16,7 @@ from .const import DATA_CARD_URL, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-CARD_FILE = Path(__file__).parent / "frontend" / "eveus-solar-surplus-card.js"
+CARD_FILE = Path(__file__).parent / "frontend" / "solar-surplus-charging-card.js"
 CARD_URL = f"/{DOMAIN}/{CARD_FILE.name}"
 
 

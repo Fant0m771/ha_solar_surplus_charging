@@ -12,19 +12,26 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
+    CHARGING_STATE,
     CONF_BATTERY_POWER,
     CONF_BATTERY_POWER_SIGN,
     CONF_BATTERY_SOC,
-    CONF_EVEUS_CURRENT,
-    CONF_EVEUS_STATE,
+    CONF_CHARGER_CONNECTED,
+    CONF_CHARGER_CURRENT,
+    CONF_CHARGER_CURRENT_READOUT,
+    CONF_CHARGER_POWER,
+    CONF_CHARGER_SESSION_ENERGY,
+    CONF_CHARGER_SESSION_TIME,
+    CONF_CHARGER_STATE,
+    CONF_CHARGING_VALUE,
     CONF_GRID,
     CONF_PHASE_POWER,
     CONF_PV_POWER,
     SIGNAL_UPDATE,
     STATUSES,
 )
-from .coordinator import EveusSurplusController
-from .entity import EveusEntity
+from .coordinator import SurplusController
+from .entity import SurplusEntity
 
 DESCRIPTION = SensorEntityDescription(
     key="status",
@@ -40,11 +47,11 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the status sensor."""
-    controller: EveusSurplusController = entry.runtime_data  # type: ignore[attr-defined]
-    async_add_entities([EveusStatusSensor(controller, DESCRIPTION)])
+    controller: SurplusController = entry.runtime_data  # type: ignore[attr-defined]
+    async_add_entities([SurplusStatusSensor(controller, DESCRIPTION)])
 
 
-class EveusStatusSensor(EveusEntity, SensorEntity):
+class SurplusStatusSensor(SurplusEntity, SensorEntity):
     """Enum sensor: active / balanced / waiting_sun / no_car / paused_soc / …."""
 
     _attr_options = STATUSES
@@ -64,8 +71,14 @@ class EveusStatusSensor(EveusEntity, SensorEntity):
             "pv_power_entity": conf(CONF_PV_POWER),
             "phase_power_entity": conf(CONF_PHASE_POWER),
             "grid_entity": conf(CONF_GRID),
-            "eveus_current_entity": conf(CONF_EVEUS_CURRENT),
-            "eveus_state_entity": conf(CONF_EVEUS_STATE),
+            "charger_current_entity": conf(CONF_CHARGER_CURRENT),
+            "charger_state_entity": conf(CONF_CHARGER_STATE),
+            "charging_value": conf(CONF_CHARGING_VALUE) or CHARGING_STATE,
+            "charger_power_entity": conf(CONF_CHARGER_POWER),
+            "charger_current_readout_entity": conf(CONF_CHARGER_CURRENT_READOUT),
+            "charger_session_energy_entity": conf(CONF_CHARGER_SESSION_ENERGY),
+            "charger_session_time_entity": conf(CONF_CHARGER_SESSION_TIME),
+            "charger_connected_entity": conf(CONF_CHARGER_CONNECTED),
         }
 
     async def async_added_to_hass(self) -> None:

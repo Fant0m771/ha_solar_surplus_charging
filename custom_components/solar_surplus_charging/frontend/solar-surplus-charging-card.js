@@ -1,0 +1,1559 @@
+/* Solar Surplus Charging — dashboard card (no build step). */
+(() => {
+  "use strict";
+
+  const CARD_VERSION = "0.1.0";
+  const DOMAIN = "solar_surplus_charging";
+
+  const NUMBER_KEYS = [
+    "deadband",
+    "max_current",
+    "soc_start",
+    "min_soc",
+    "auto_start_soc",
+    "pv_threshold",
+    "phase_limit",
+    "step_max",
+  ];
+  const MODES = ["solar_only", "balance"];
+  const MODE_ICON = { solar_only: "mdi:weather-sunny", balance: "mdi:scale-balance" };
+
+  const WEATHER_ICON = {
+    "clear-night": "mdi:weather-night",
+    cloudy: "mdi:weather-cloudy",
+    exceptional: "mdi:alert-circle-outline",
+    fog: "mdi:weather-fog",
+    hail: "mdi:weather-hail",
+    lightning: "mdi:weather-lightning",
+    "lightning-rainy": "mdi:weather-lightning-rainy",
+    partlycloudy: "mdi:weather-partly-cloudy",
+    pouring: "mdi:weather-pouring",
+    rainy: "mdi:weather-rainy",
+    snowy: "mdi:weather-snowy",
+    "snowy-rainy": "mdi:weather-snowy-rainy",
+    sunny: "mdi:weather-sunny",
+    windy: "mdi:weather-windy",
+    "windy-variant": "mdi:weather-windy-variant",
+  };
+  const GRID_COLOR = "#5b84a8";
+
+  const TEXT = {
+    en: {
+      title: "Solar surplus charging",
+      enable: "Surplus diversion",
+      auto_start: "Auto-start at PV SOC",
+      mode: "Mode",
+      solar_only: "Solar only",
+      balance: "Balance",
+      off: "Off",
+      charging_current: "Charging current",
+      battery: "PV battery",
+      soc: "PV battery SOC",
+      pv: "Solar",
+      grid: "Grid",
+      home: "Home",
+      car: "Car",
+      imp: "Import",
+      exp: "Export",
+      working: "Working",
+      today: "Today",
+      charging: "charging",
+      discharging: "discharging",
+      idle: "idle",
+      power: "Power",
+      cur: "Current",
+      session: "Session",
+      time: "Time",
+      connected: "Plugged in",
+      standby: "Standby",
+      settings: "Settings",
+      style: "View",
+      fullscreen: "Fullscreen",
+      graph: "Session current",
+      g_loading: "Loading…",
+      g_empty: "No charging data for this session yet.",
+      no_device: "Pick an Solar Surplus Charging device in the card settings.",
+      status: {
+        active: "Adjusting",
+        balanced: "Balanced",
+        waiting_sun: "Waiting for sun",
+        no_car: "No car charging",
+        paused_soc: "Paused (SOC)",
+        phase_limited: "Phase limited",
+        disabled: "Off",
+      },
+      names: {
+        deadband: "Dead-band",
+        max_current: "Max current",
+        soc_start: "Start PV SOC",
+        min_soc: "Min PV SOC (floor)",
+        auto_start_soc: "Auto-start PV SOC",
+        pv_threshold: "Solar threshold",
+        phase_limit: "Phase limit",
+        step_max: "Max step",
+      },
+      help: {
+        enable:
+          "Main on/off switch for this feature. When ON, the app automatically adjusts your car's charging current to match spare solar and the home (PV) battery. When OFF, it does nothing and the car charges as usual. Turn it on when you want leftover solar to go into the car.",
+        auto_start:
+          "Optional. When ON, the app turns the diversion on by itself once the home PV battery reaches the 'Auto-start PV SOC' level — so the car starts soaking up solar automatically. Pairs well with Balance mode: it self-disables at the floor, then auto-starts again when the PV battery recovers. Set the auto-start level above Min PV SOC. This is about the house battery, not the car's.",
+        mode:
+          "How spare solar is used:\n• Solar only — charge the car only from surplus that would otherwise be exported, and never drain the home battery (it starts only once the battery is nearly full — see Start SOC). Choose this if the home battery matters more.\n• Balance — keep the battery at idle (neither charging nor discharging) and give the surplus to the car, even letting the battery discharge a little down to Min SOC. Choose this to charge the car faster.",
+        deadband:
+          "How close to zero the app keeps the battery's power flow — it tries to keep the battery neither charging nor discharging. While the battery's power stays within ± this value, the car current is left alone, so small fluctuations don't cause constant changes. Example: 500 W. Larger = calmer, smaller = holds zero more tightly.",
+        max_current:
+          "Upper limit for the car's charging current the app may set, in amps. Roughly 1 A ≈ 230 W per phase, so 25 A ≈ 5.7 kW. Set it to what your breaker, cable and charger safely allow.",
+        soc_start:
+          "Used only in Solar only mode. The home-battery charge (%) at which the app starts sending surplus to the car. Idea: fill the house battery first, and only once it is nearly full (e.g. 95%) let the extra go to the car. If the charge later drops below this, car charging pauses so the battery is not drained.",
+        min_soc:
+          "Used only in Balance mode. How far the home (PV) battery may be discharged (%) to help charge the car. Example: 80% means the car keeps charging even while using a bit of the PV battery, but not below 80%. When it reaches this floor, car charging stops and the feature switches itself off — turn it back on manually, or use Auto-start.",
+        auto_start_soc:
+          "Used with the 'Auto-start at PV SOC' switch. The home PV-battery charge (%) at which the app auto-turns the diversion on. Keep it above Min PV SOC so it does not fight the floor. This is the house battery, not the car's.",
+        pv_threshold:
+          "How much solar power (W) is needed before the app does anything. Below this it stays idle and shows 'waiting for sun'. This stops it from interfering with normal night-time / grid charging when there is no sun. Example: 300 W.",
+        phase_limit:
+          "Protects the inverter from overloading a phase. If the power on the phase your charger is connected to exceeds this (W), the car current is reduced. Especially important during a power outage, when the inverter powers the house on its own. Set it near one phase's power limit of your inverter (e.g. 4800 W).",
+        step_max:
+          "How sharply the current changes each step (about every 30 seconds), in amps. Lower (1–2 A) = smooth, gradual adjustment; higher (4–5 A) = reacts to changing sun faster but in bigger jumps. Example: 3 A.",
+      },
+    },
+    uk: {
+      title: "Зарядка від надлишку сонця",
+      enable: "Злив надлишку",
+      auto_start: "Авто-старт за SOC PV",
+      mode: "Режим",
+      solar_only: "Лише сонце",
+      balance: "Баланс",
+      off: "Вимк.",
+      charging_current: "Струм зарядки",
+      battery: "PV батарея",
+      soc: "Заряд PV батареї",
+      pv: "Сонце",
+      grid: "Мережа",
+      home: "Дім",
+      car: "Авто",
+      imp: "Імпорт",
+      exp: "Експорт",
+      working: "Працює",
+      today: "Сьогодні",
+      charging: "заряд",
+      discharging: "розряд",
+      idle: "спокій",
+      power: "Потужність",
+      cur: "Струм",
+      session: "За сесію",
+      time: "Час",
+      connected: "Під'єднано",
+      standby: "Очікування",
+      settings: "Налаштування",
+      style: "Вигляд",
+      fullscreen: "На весь екран",
+      graph: "Струм за сесію",
+      g_loading: "Завантаження…",
+      g_empty: "Поки немає даних зарядки для цієї сесії.",
+      no_device: "Оберіть пристрій Solar Surplus Charging у налаштуваннях картки.",
+      status: {
+        active: "Регулює",
+        balanced: "Баланс",
+        waiting_sun: "Чекає сонця",
+        no_car: "Авто не заряджається",
+        paused_soc: "Пауза (SOC)",
+        phase_limited: "Обмеження фази",
+        disabled: "Вимкнено",
+      },
+      cstate: {
+        charging: "Заряджання",
+        "charge complete": "Заряд завершено",
+        standby: "Очікування",
+        connected: "Підключено",
+        "car connected": "Авто підключено",
+        startup: "Запуск",
+        "system test": "Самотест",
+        suspended: "Призупинено",
+        error: "Помилка",
+        "no power": "Немає живлення",
+        idle: "Спокій",
+      },
+      names: {
+        deadband: "Мертва зона",
+        max_current: "Макс. струм",
+        soc_start: "SOC старту PV",
+        min_soc: "Мін. SOC PV",
+        auto_start_soc: "Авто-старт SOC PV",
+        pv_threshold: "Поріг сонця",
+        phase_limit: "Ліміт фази",
+        step_max: "Макс. крок",
+      },
+      help: {
+        enable:
+          "Головний вмикач усієї функції. Коли УВІМКНЕНО — застосунок сам підлаштовує струм зарядки авто під наявне сонце і стан домашньої (PV) батареї. Коли ВИМКНЕНО — нічого не чіпає, авто заряджається як завжди. Увімкни, коли хочеш, щоб зайва сонячна енергія йшла в авто.",
+        auto_start:
+          "Необов’язково. Коли УВІМКНЕНО — застосунок сам вмикає злив надлишку, щойно домашня PV-батарея досягне рівня «Авто-старт SOC PV», тож авто починає брати сонце автоматично. Добре працює з режимом «Баланс»: він сам вимикається на нижній межі, а потім авто-стартує, коли PV-батарея відновиться. Став рівень авто-старту вище за «Мін. SOC PV». Це про домашню батарею, а не про батарею авто.",
+        mode:
+          "Як саме використовувати сонце:\n• Лише сонце — заряджати авто тільки надлишком, який інакше пішов би в мережу, і НЕ розряджати домашню батарею (почне лише коли батарея майже повна — див. «SOC старту»). Обери, якщо домашня батарея важливіша.\n• Баланс — тримати батарею «в нулі» (ні заряд, ні розряд) і віддавати надлишок авто, навіть трохи розряджаючи батарею до межі «Мін. SOC». Обери, щоб зарядити авто швидше.",
+        deadband:
+          "Наскільки близько до нуля тримати потік батареї — застосунок намагається, щоб вона ні заряджалась, ні розряджалась. Поки потужність батареї в межах ± цього значення — струм авто не чіпається, щоб дрібні коливання не смикали його постійно. Приклад: 500 Вт. Більше = спокійніше, менше = точніше тримає нуль.",
+        max_current:
+          "Верхня межа струму зарядки авто, яку застосунок може виставити (в амперах). Приблизно 1 А ≈ 230 Вт на фазу, тож 25 А ≈ 5,7 кВт. Постав стільки, скільки безпечно дозволяють твій автомат, кабель і зарядка.",
+        soc_start:
+          "Працює лише в режимі «Лише сонце». Заряд домашньої батареї (%), з якого починати віддавати надлишок в авто. Сенс: спершу зарядити дім, і лише коли батарея майже повна (напр. 95%) — пускати зайве в авто. Якщо заряд потім впаде нижче — зарядка авто стає на паузу, щоб не розряджати батарею.",
+        min_soc:
+          "Працює лише в режимі «Баланс». До якого заряду домашньої (PV) батареї (%) дозволено її розряджати заради зарядки авто. Приклад: 80% — авто заряджатиметься, трохи «з'їдаючи» PV-батарею, але не нижче 80%. На цій межі зарядка авто зупиняється і функція сама вимикається (увімкнеш вручну або через «Авто-старт»).",
+        auto_start_soc:
+          "Працює разом із перемикачем «Авто-старт за SOC PV». Заряд домашньої PV-батареї (%), з якого застосунок сам вмикає злив надлишку. Став вище за «Мін. SOC PV», щоб не конфліктувати з нижньою межею. Це домашня батарея, а не батарея авто.",
+        pv_threshold:
+          "Скільки має давати сонце (Вт), щоб застосунок узагалі щось робив. Нижче цього порогу він не втручається і показує «чекає сонця». Це захист, щоб уночі (коли сонця нема) він не заважав звичайній зарядці з мережі за нічним тарифом. Приклад: 300 Вт.",
+        phase_limit:
+          "Захист інвертора від перевантаження фази. Якщо потужність на фазі, куди під'єднана зарядка, перевищить це значення (Вт) — струм авто знижується. Особливо важливо під час відключення світла, коли інвертор живить дім сам. Постав приблизно на межу потужності однієї фази твого інвертора (напр. 4800 Вт).",
+        step_max:
+          "Наскільки різко міняти струм за один крок (приблизно кожні 30 секунд), в амперах. Менше (1–2 А) = плавно й повільно; більше (4–5 А) = швидше реагує на зміну сонця, але ривкуватіше. Приклад: 3 А.",
+      },
+    },
+  };
+
+  const t = (hass, cfg) => {
+    const lang = cfg.language && cfg.language !== "auto" ? cfg.language : hass.language;
+    return TEXT[(lang || "en").slice(0, 2)] || TEXT.en;
+  };
+
+  const num = (state) => {
+    if (!state) return null;
+    const v = Number(state.state);
+    return Number.isFinite(v) ? v : null;
+  };
+
+  const STYLE = `
+    :host { display: block; overflow: visible; overflow-x: clip;
+            --sun: #f5b63f; --flow: var(--success-color, #37b57f);
+            --fill-a: #d9a441; --fill-b: #5b84a8;
+            --track-bg: var(--divider-color, rgba(0, 0, 0, .16)); }
+    ha-card { padding: 16px; display: flex; flex-direction: column; gap: 15px;
+            overflow: visible; overflow-x: clip; max-width: 100%; }
+    .head { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+    .head-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .title { font-size: 1.22rem; font-weight: 650; letter-spacing: -.01em; }
+    .chip { font-size: .78rem; font-weight: 600; padding: 4px 11px 4px 9px; border-radius: 999px;
+            display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+            background: var(--secondary-background-color); color: var(--secondary-text-color); }
+    .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .chip.good { background: rgba(55, 181, 127, .16); color: #1f9d6b; }
+    .chip.warn { background: rgba(245, 182, 63, .20); color: #b07d12; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .modes { display: flex; gap: 4px; background: var(--secondary-background-color); border-radius: 13px; padding: 4px; }
+    .modes button { flex: 1; border: none; background: transparent; color: var(--secondary-text-color);
+            border-radius: 10px; padding: 9px 4px; cursor: pointer; font-size: .88rem; font-weight: 600;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            transition: background .12s, color .12s, box-shadow .12s; }
+    .modes button ha-icon { --mdc-icon-size: 18px; }
+    .modes button[data-mode="solar_only"] ha-icon { color: var(--sun); }
+    .modes button[data-mode="balance"] ha-icon { color: var(--primary-color); }
+    .modes button.sel { background: var(--card-background-color); color: var(--primary-text-color);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
+    .tile { background: var(--secondary-background-color); border-radius: 14px; padding: 11px 6px;
+            display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .tile ha-icon { --mdc-icon-size: 21px; color: var(--secondary-text-color); }
+    .tile.sun ha-icon { color: var(--sun); }
+    .tile .k { font-size: .7rem; color: var(--secondary-text-color); }
+    .tile .v { font-size: 1.05rem; font-weight: 650; }
+    .tile .v.neg { color: var(--error-color, #d9534f); }
+    .tile .v.pos { color: var(--flow); }
+    .toggle { position: relative; width: 50px; height: 29px; border-radius: 999px; border: none;
+            background: var(--switch-unchecked-track-color, #b9bcc2); cursor: pointer; flex: none; transition: background .15s; }
+    .toggle.on { background: var(--flow); }
+    .toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 23px; height: 23px;
+            border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .15s; }
+    .toggle.on::after { transform: translateX(21px); }
+    .settings { display: flex; flex-direction: column; gap: 12px; }
+    .settings-wrap { border: 1px solid var(--divider-color, rgba(0, 0, 0, .12)); border-radius: 12px; overflow: hidden; }
+    .settings-wrap > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 7px;
+            padding: 10px 12px; user-select: none; }
+    .settings-wrap > summary::-webkit-details-marker { display: none; }
+    .settings-wrap > summary > ha-icon { --mdc-icon-size: 16px; color: var(--secondary-text-color); flex: none; }
+    .settings-wrap .set-title { font-size: .84rem; font-weight: 600; color: var(--secondary-text-color);
+            white-space: nowrap; flex: none; }
+    .settings-wrap .chev { margin-left: auto; --mdc-icon-size: 20px; transition: transform .15s; }
+    .settings-wrap[open] > summary .chev { transform: rotate(180deg); }
+    .settings-wrap .set-chips { display: flex; flex-wrap: wrap; gap: 5px 7px; flex: 1; }
+    .set-chip { font-size: .72rem; font-weight: 400; color: var(--primary-text-color);
+            background: var(--secondary-background-color); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+    .set-chip b { font-weight: 600; color: var(--secondary-text-color); font-size: .68rem; }
+    .settings-wrap[open] .set-chips { display: none; }
+    .settings-wrap .settings { padding: 4px 12px 12px; }
+    .auto-wrap { border: 1px solid var(--divider-color, rgba(0, 0, 0, .16)); border-radius: 10px;
+            padding: 10px 11px; display: flex; flex-direction: column; gap: 12px; }
+    .slider { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
+    .slider .lab { font-size: .85rem; color: var(--primary-text-color); display: inline-flex; align-items: center; }
+    .slider .val { font-size: .78rem; font-weight: 650; justify-self: end;
+            background: var(--secondary-background-color); padding: 2px 9px; border-radius: 999px; }
+    .slider .track { grid-column: 1 / 3; position: relative; padding-top: 4px; }
+    .slider .track input[type="range"] { display: block; width: 100%; height: 22px; margin: 0;
+            -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+    .slider .track input[type="range"]::-webkit-slider-runnable-track { height: 8px; border-radius: 999px;
+            background: linear-gradient(90deg, var(--fill) 0 var(--pct, 0%), var(--track-bg) var(--pct, 0%) 100%); }
+    .slider .track input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: var(--track-bg); }
+    .slider .track input[type="range"]::-moz-range-progress { height: 8px; border-radius: 999px; background: var(--fill); }
+    .slider .track input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none;
+            width: 18px; height: 18px; border-radius: 50%; margin-top: -7px; background: #fff;
+            border: 2px solid var(--fill); box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+    .slider .track input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%;
+            background: #fff; border: 2px solid var(--fill); box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+    .slider .bubble { position: absolute; bottom: 100%; margin-bottom: 7px; transform: translateX(-50%);
+            background: var(--primary-color); color: var(--text-primary-color, #fff);
+            font-size: .72rem; font-weight: 700; line-height: 1; white-space: nowrap;
+            padding: 3px 7px; border-radius: 8px; pointer-events: none;
+            opacity: 0; transition: opacity .1s; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+    .slider .bubble::after { content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+            border: 4px solid transparent; border-top-color: var(--primary-color); }
+    .slider .track.dragging .bubble { opacity: 1; }
+    .graph-wrap { border: 1px solid var(--divider-color, rgba(0, 0, 0, .12)); border-radius: 12px; overflow: hidden; }
+    .graph-wrap > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 7px;
+            padding: 10px 12px; font-size: .88rem; font-weight: 600; color: var(--primary-text-color); user-select: none; }
+    .graph-wrap > summary::-webkit-details-marker { display: none; }
+    .graph-wrap > summary ha-icon { --mdc-icon-size: 18px; color: var(--primary-color); }
+    .graph-wrap > summary .chev { margin-left: auto; --mdc-icon-size: 20px;
+            color: var(--secondary-text-color); transition: transform .15s; }
+    .graph-wrap[open] > summary .chev { transform: rotate(180deg); }
+    .graph-body { padding: 2px 10px 12px; }
+    .graph-body svg { width: 100%; height: auto; display: block; }
+    .g-area { fill: var(--primary-color); opacity: .14; }
+    .g-line { fill: none; stroke: var(--primary-color); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .g-base { stroke: var(--divider-color, rgba(0, 0, 0, .15)); stroke-width: 1; }
+    .g-lbl { fill: var(--secondary-text-color); font-size: 9px; }
+    .g-max { fill: var(--secondary-text-color); font-size: 9px; font-weight: 600; }
+    .g-empty { color: var(--secondary-text-color); font-size: .85rem; text-align: center; padding: 18px 0; }
+    .section { font-size: .84rem; font-weight: 600; color: var(--secondary-text-color);
+            margin-top: 2px; display: inline-flex; align-items: center; gap: 6px; }
+    .section ha-icon { --mdc-icon-size: 16px; }
+    .empty { color: var(--secondary-text-color); font-size: .9rem; }
+    .lbl { display: inline-flex; align-items: center; font-size: .95rem; }
+    .info { position: relative; display: inline-flex; align-items: center; justify-content: center;
+            width: 11px; height: 11px; margin-left: 5px; border-radius: 50%;
+            border: 1px solid var(--secondary-text-color); color: var(--secondary-text-color);
+            font-size: .4rem; font-weight: 700; font-style: italic; line-height: 1;
+            cursor: help; flex: none; user-select: none; }
+    .info .tip { visibility: hidden; position: absolute; z-index: 20; top: 160%; left: 0;
+            width: max-content; max-width: min(300px, 82vw); padding: 9px 11px; border-radius: 10px;
+            background: #ffffff; color: #1b1b1b;
+            border: 1px solid rgba(0, 0, 0, .12); box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+            font-size: .78rem; font-weight: 400; font-style: normal; line-height: 1.35;
+            text-align: left; white-space: pre-line; pointer-events: none; }
+    .info:hover .tip, .info:focus .tip, .info:focus-within .tip { visibility: visible; }
+    @media (prefers-color-scheme: dark) {
+      .info .tip { background: #2a2b2e; color: #ededed; border-color: rgba(255, 255, 255, .14);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, .6); }
+    }
+    .viz { display: flex; flex-direction: column; gap: 10px; align-items: center; position: relative; overflow: hidden;
+           border-radius: 16px; padding: 12px;
+           background: radial-gradient(130px 95px at 20% 32%, rgba(245, 182, 63, .20), transparent 70%), var(--secondary-background-color); }
+    .viz.charging { background: radial-gradient(150px 110px at 20% 32%, rgba(245, 182, 63, .40), transparent 72%), var(--secondary-background-color); }
+    .viz svg { width: 100%; max-width: 330px; height: auto; display: block; }
+    .viz .stage { position: relative; width: 100%; max-width: 330px; margin: 0 auto; }
+    .viz .stage svg { max-width: none; }
+    .viz .car-img { position: absolute; left: 66%; top: 50%; transform: translate(-50%, -50%);
+            aspect-ratio: 1; object-fit: contain; object-position: center; pointer-events: none;
+            max-width: 64%; }
+    .viz .state { font-size: .86rem; font-weight: 600; color: var(--secondary-text-color); display: inline-flex; align-items: center; gap: 7px; }
+    .viz .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--secondary-text-color); }
+    .viz.charging .state { color: var(--flow); }
+    .viz.charging .dot { background: var(--flow); }
+    .viz .car-pick:hover { opacity: .85; }
+    .readout { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+    .readout .r { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+    .readout .ri { --mdc-icon-size: 17px; color: var(--secondary-text-color); }
+    .readout .rv { font-weight: 650; font-size: 1rem; }
+    .readout .rk { font-size: .66rem; color: var(--secondary-text-color); }
+    .cable { fill: none; stroke: var(--secondary-text-color); stroke-width: 5; stroke-linecap: round; }
+    .carbody { fill: var(--card-background-color); stroke: var(--primary-text-color); stroke-width: 3; stroke-linejoin: round; }
+    .glass { fill: var(--primary-color); opacity: .18; }
+    .wheel { fill: var(--primary-text-color); }
+    .wheel-i { fill: var(--card-background-color); }
+    .box { fill: var(--card-background-color); stroke: var(--primary-text-color); stroke-width: 2.5; }
+    .screen { fill: var(--sun); opacity: .16; }
+    .bolt { fill: var(--sun); }
+    .ray { stroke: var(--sun); stroke-width: 1.8; stroke-linecap: round; }
+    .vent { stroke: var(--primary-text-color); stroke-width: 2; stroke-linecap: round; opacity: .45; }
+    .led { fill: var(--success-color, #43a047); }
+    .viz.charging .cable { stroke: var(--flow); stroke-dasharray: 6 8; animation: flow .7s linear infinite; }
+    .viz.charging .bolt { animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes flow { to { stroke-dashoffset: -14; } }
+    @keyframes pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+
+    /* header tools: style toggle, fullscreen, weather */
+    .tools { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+    .tool { width: 30px; height: 30px; border-radius: 8px; background: transparent;
+            border: 1px solid var(--divider-color, rgba(0, 0, 0, .12)); color: var(--secondary-text-color);
+            cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .tool:hover { color: var(--primary-text-color); }
+    .tool ha-icon { --mdc-icon-size: 19px; }
+    .weather { display: inline-flex; align-items: center; gap: 4px; margin-right: 2px;
+            color: var(--primary-text-color); font-weight: 600; font-size: .92rem; }
+    .weather ha-icon { --mdc-icon-size: 20px; color: var(--sun); }
+    .subtitle { color: var(--secondary-text-color); font-weight: 500; font-size: .92rem; margin-left: -2px; }
+    .forecast { display: none; align-items: center; gap: 12px; margin-right: 6px; }
+    .forecast .fc { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1;
+            color: var(--secondary-text-color); font-size: .72rem; }
+    .forecast .fc ha-icon { --mdc-icon-size: 18px; color: var(--sun); }
+    .forecast .fc .ft { color: var(--primary-text-color); font-weight: 600; }
+    .wx { display: inline-flex; align-items: center; gap: 8px; }
+    /* fullscreen: weather + forecast centered at the top, larger */
+    :host(:fullscreen) .wx { position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+            gap: 26px; align-items: center; }
+    :host(:fullscreen) .forecast { display: inline-flex; gap: 22px; margin: 0; }
+    :host(:fullscreen) .forecast .fc { font-size: 1rem; gap: 2px; }
+    :host(:fullscreen) .forecast .fc ha-icon { --mdc-icon-size: 34px; }
+    :host(:fullscreen) .weather { font-size: 1.6rem; gap: 8px; margin: 0; color: #e7ebf2; }
+    :host(:fullscreen) .weather ha-icon { --mdc-icon-size: 36px; }
+    :host(:fullscreen) .subtitle { color: #aab3c4; }
+
+    /* energy-flow diagram */
+    .flow { position: relative; }
+    .flow svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .flow .edge { fill: none; stroke-width: 2.4; stroke-linecap: round; }
+    .flow .edge.idle { stroke: var(--track-bg); stroke-dasharray: 1 8; opacity: .55; }
+    .flow .edge.on { stroke-dasharray: 2 9; animation: fdash .9s linear infinite;
+            filter: drop-shadow(0 0 3px rgba(255, 255, 255, .12)); }
+    @keyframes fdash { to { stroke-dashoffset: -11; } }
+    .flow .sun-ico, .flow .sun-ray line { filter: drop-shadow(0 0 4px rgba(245, 182, 63, .55)); }
+    .flow .star { fill: #aeb8cc; opacity: .35; }
+    .flow .e-val { font-size: 9px; font-weight: 700; paint-order: stroke;
+            stroke: var(--card-background-color, #14171e); stroke-width: 3px; }
+    .flow .ico { fill: var(--secondary-text-color); }
+    .flow .ico-s { fill: none; stroke: var(--secondary-text-color); stroke-width: 2; stroke-linecap: round; }
+    .flow .sun-ico { fill: var(--sun); }
+    .flow .sun-ray line { stroke: var(--sun); stroke-width: 2; stroke-linecap: round; }
+    .flow .moon-ico { fill: #aeb8cc; }
+    .flow .moon-star { fill: #aeb8cc; opacity: .75; }
+    .flow .batt-fill { fill: var(--flow); }
+    .flow .n-name { fill: var(--secondary-text-color); font-size: 9px; font-weight: 600; letter-spacing: .4px; }
+    .flow .n-val { fill: var(--primary-text-color); font-size: 15px; font-weight: 700; }
+    .flow .n-val.sun { fill: var(--sun); }
+    .flow .n-val.grid { fill: ${GRID_COLOR}; }
+    .flow .n-sub { fill: var(--secondary-text-color); font-size: 8.5px; }
+    .flow .legend { display: flex; justify-content: center; gap: 18px; margin-top: 2px;
+            font-size: .78rem; color: var(--secondary-text-color); }
+    .flow .legend span { display: inline-flex; align-items: center; }
+    .flow .legend i { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; display: inline-block; }
+    .flow .legend i.sun { background: var(--sun); }
+    .flow .legend i.grid { background: ${GRID_COLOR}; }
+
+    /* fullscreen */
+    :host(:fullscreen) { background: radial-gradient(1200px 820px at 68% -12%, #313a4d 0%, #181c26 55%, #0d0f15 100%); }
+    :host(:fullscreen) ha-card { height: 100vh; box-sizing: border-box; justify-content: center;
+            background: transparent; border: none; box-shadow: none; }
+    :host(:fullscreen) .row, :host(:fullscreen) .modes, :host(:fullscreen) .tiles,
+    :host(:fullscreen) .settings, :host(:fullscreen) .section,
+    :host(:fullscreen) .settings-wrap, :host(:fullscreen) .graph-wrap { display: none; }
+    :host(:fullscreen) .flow svg { max-height: 80vh; }
+    :host(:fullscreen) .flow .star { opacity: .6; }
+    :host(:fullscreen) .flow .legend { font-size: 1rem; margin-top: 10px; }
+    /* station style in fullscreen: blend into the dark, bigger, readable */
+    :host(:fullscreen) .viz { background: transparent; overflow: visible;
+            max-width: none; width: 100%; margin: 0; padding: 0; justify-content: center; }
+    :host(:fullscreen) .viz .stage { max-width: min(900px, 66vw); }
+    :host(:fullscreen) .viz .stage svg { max-width: none; width: 100%; height: auto; }
+    :host(:fullscreen) .viz .car-img { max-width: none; max-height: none; }
+    :host(:fullscreen) .viz .state { color: #cdd4e0; font-size: 1.2rem; margin-top: 6px; }
+    :host(:fullscreen) .readout { max-width: min(900px, 66vw); margin: 20px auto 0; }
+    :host(:fullscreen) .readout .rv { color: #eef1f6; font-size: 1.45rem; }
+    :host(:fullscreen) .readout .rk, :host(:fullscreen) .readout .ri { color: #aab3c4; }
+    :host(:fullscreen) .title { color: #e7ebf2; }
+    :host(:fullscreen) .n-val { fill: #eef1f6; }
+    :host(:fullscreen) .n-name, :host(:fullscreen) .n-sub { fill: #a9b2c2; }
+    :host(:fullscreen) .tool { border-color: rgba(255, 255, 255, .22); color: #c7cedb; }
+    :host(:fullscreen) .weather { color: #e7ebf2; }
+  `;
+
+  class SolarSurplusChargingCard extends HTMLElement {
+    setConfig(config) {
+      this._config = {
+        show_visual: true,
+        show_tiles: true,
+        show_settings: true,
+        show_graph: true,
+        visual_style: "station",
+        ...config,
+      };
+      this._render();
+    }
+
+    _info(key, txt) {
+      const tip = (txt.help && txt.help[key]) || "";
+      return `<span class="info" tabindex="0" role="img" aria-label="${tip}">i<span class="tip">${tip}</span></span>`;
+    }
+
+    _visual(txt, S, attrs) {
+      const c = this._config;
+      const auto = this._chargerReadouts(attrs);
+      const powerE = c.power_entity || auto.power;
+      const currentE = c.current_entity || auto.current;
+      const sessE = c.session_energy_entity || auto.session;
+      const timeE = c.session_time_entity || auto.time;
+      const connE = c.connected_entity || auto.connected;
+      const stateEnt = attrs.charger_state_entity && S[attrs.charger_state_entity];
+      const raw = stateEnt ? String(stateEnt.state) : "";
+      const charging = raw.toLowerCase() === String(attrs.charging_value || "charging").toLowerCase();
+      const connEnt = connE && S[connE];
+      const connected = charging || (connEnt && connEnt.state === "on");
+      const label = this._cstate(raw, txt) || (connected ? txt.connected : txt.standby);
+
+      if (this._car === undefined) {
+        let v = 0;
+        try {
+          v = parseInt(localStorage.getItem("solar_surplus_charging_car"), 10);
+        } catch (e) {
+          v = 0;
+        }
+        this._car = v === 1 || v === 2 ? v : 0;
+      }
+
+      const svg = `<svg viewBox="0 0 330 150" role="img" aria-label="${label}">
+        <g transform="translate(0,17)">
+        <rect class="box" x="12" y="18" width="46" height="74" rx="7"/>
+        <rect class="screen" x="18" y="25" width="34" height="22" rx="3"/>
+        <g class="bolt">
+          <circle cx="30" cy="36" r="3.6"/>
+          <g class="ray">
+            <line x1="36" y1="36" x2="39" y2="36"/><line x1="24" y1="36" x2="21" y2="36"/>
+            <line x1="30" y1="30" x2="30" y2="27"/><line x1="30" y1="42" x2="30" y2="45"/>
+            <line x1="34.2" y1="31.8" x2="36.4" y2="29.6"/><line x1="25.8" y1="31.8" x2="23.6" y2="29.6"/>
+            <line x1="34.2" y1="40.2" x2="36.4" y2="42.4"/><line x1="25.8" y1="40.2" x2="23.6" y2="42.4"/>
+          </g>
+        </g>
+        <path class="bolt" d="M45 28 L41.5 36 L44.5 36 L43.5 44 L49 33.5 L45.5 33.5 Z"/>
+        <line class="vent" x1="19" y1="57" x2="51" y2="57"/>
+        <line class="vent" x1="19" y1="64" x2="51" y2="64"/>
+        <line class="vent" x1="19" y1="71" x2="43" y2="71"/>
+        <circle class="led" cx="48" cy="71" r="2.5"/>
+        <rect class="box" x="30" y="90" width="10" height="5" rx="2"/>
+        <rect class="box" x="146" y="66" width="9" height="12" rx="2"/>
+        <path class="cable" d="M40 94 C 72 112, 120 104, 150 78"/>
+        <g class="car-pick">${this._config.car_image ? "" : this._car_svg(this._car)}</g>
+        </g>
+      </svg>`;
+      // A custom car picture renders as a real HTML <img> overlaid on the car
+      // area (reliable for any format, incl. webp), not an SVG <image>.
+      const carScale = Number(this._config.car_scale) || 110;
+      const carImg = this._config.car_image
+        ? `<img class="car-img" style="height:${carScale}%" src="${this._config.car_image}${this._config.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
+        : "";
+
+      const r = (eid, lab, digits, icon) => {
+        const st = eid && S[eid];
+        if (!st) return "";
+        const v = num(st);
+        const u = st.attributes.unit_of_measurement || "";
+        const shown = v === null ? st.state : Number(v.toFixed(digits));
+        return `<div class="r"><ha-icon class="ri" icon="${icon}"></ha-icon><div class="rv">${shown} ${u}</div><div class="rk">${lab}</div></div>`;
+      };
+      let readout = r(powerE, txt.power, 2, "mdi:flash");
+      readout += r(currentE, txt.cur, 1, "mdi:sine-wave");
+      readout += r(sessE, txt.session, 1, "mdi:counter");
+      if (timeE && S[timeE])
+        readout += `<div class="r"><ha-icon class="ri" icon="mdi:timer-outline"></ha-icon><div class="rv">${S[timeE].state}</div><div class="rk">${txt.time}</div></div>`;
+
+      return `<div class="viz ${charging ? "charging" : ""}">
+        <div class="stage">${svg}${carImg}</div>
+        <span class="state"><span class="dot"></span>${label}</span>
+        ${readout ? `<div class="readout">${readout}</div>` : ""}
+      </div>`;
+    }
+
+    _car_svg(v) {
+      if (v === 1)
+        // Crossover / SUV
+        return `
+        <circle class="wheel" cx="188" cy="96" r="14"/><circle class="wheel-i" cx="188" cy="96" r="6"/>
+        <circle class="wheel" cx="278" cy="96" r="14"/><circle class="wheel-i" cx="278" cy="96" r="6"/>
+        <path class="carbody" d="M158 94 L158 64 Q158 56 168 54 L182 54 Q190 38 210 37 L276 37 Q290 38 298 56 L308 60 Q316 62 316 74 L316 94 Z"/>
+        <path class="glass" d="M192 52 Q198 43 210 43 L230 43 L230 52 Z"/>
+        <path class="glass" d="M236 43 L272 43 Q284 44 290 52 L236 52 Z"/>`;
+      if (v === 2)
+        // Hatchback / compact
+        return `
+        <circle class="wheel" cx="196" cy="94" r="12.5"/><circle class="wheel-i" cx="196" cy="94" r="5.5"/>
+        <circle class="wheel" cx="266" cy="94" r="12.5"/><circle class="wheel-i" cx="266" cy="94" r="5.5"/>
+        <path class="carbody" d="M162 92 L162 72 Q162 64 172 62 L190 62 Q198 42 222 42 L250 42 Q274 44 298 76 L300 92 Z"/>
+        <path class="glass" d="M198 60 Q204 49 220 49 L233 49 L233 60 Z"/>
+        <path class="glass" d="M239 49 L250 49 Q266 50 282 60 L239 60 Z"/>`;
+      // Sedan (default)
+      return `
+        <circle class="wheel" cx="190" cy="94" r="13"/><circle class="wheel-i" cx="190" cy="94" r="5.5"/>
+        <circle class="wheel" cx="272" cy="94" r="13"/><circle class="wheel-i" cx="272" cy="94" r="5.5"/>
+        <path class="carbody" d="M160 92 L160 70 Q160 62 170 60 L186 60 Q198 40 220 40 L258 40 Q280 40 292 62 L304 66 Q312 68 312 78 L312 92 Z"/>
+        <path class="glass" d="M194 58 Q201 47 216 47 L231 47 L231 58 Z"/>
+        <path class="glass" d="M237 47 L256 47 Q275 47 285 58 L237 58 Z"/>`;
+    }
+
+    // Charger readout entities for the card. Prefer the ones the integration
+    // resolved/was given (exposed as status attributes); fall back to sniffing
+    // the charger device by common entity-id suffixes when they are absent.
+    _chargerReadouts(attrs) {
+      const out = {
+        power: attrs.charger_power_entity || undefined,
+        current: attrs.charger_current_readout_entity || undefined,
+        session: attrs.charger_session_energy_entity || undefined,
+        time: attrs.charger_session_time_entity || undefined,
+        connected: attrs.charger_connected_entity || undefined,
+      };
+      if (out.power && out.current && out.session && out.time && out.connected)
+        return out;
+      const reg = (this._hass && this._hass.entities) || {};
+      const anchor = attrs.charger_current_entity;
+      const dev = anchor && reg[anchor] && reg[anchor].device_id;
+      if (!dev) return out;
+      for (const eid of Object.keys(reg)) {
+        if (reg[eid].device_id !== dev) continue;
+        const d = eid.split(".")[0];
+        if (d === "sensor" && !out.session && eid.endsWith("_session_energy")) out.session = eid;
+        else if (d === "sensor" && !out.time && eid.endsWith("_session_time")) out.time = eid;
+        else if (d === "sensor" && !out.power && eid.endsWith("_power")) out.power = eid;
+        else if (
+          d === "sensor" &&
+          !out.current &&
+          eid.endsWith("_current") &&
+          !eid.endsWith("_current_set") &&
+          !eid.includes("leakage")
+        )
+          out.current = eid;
+        else if (d === "binary_sensor" && !out.connected && eid.endsWith("_car_connected"))
+          out.connected = eid;
+      }
+      return out;
+    }
+
+    // ---- session current graph (collapsible) ----
+    _graphDetails(txt) {
+      return `<details class="graph-wrap">
+        <summary><ha-icon icon="mdi:chart-line"></ha-icon>${txt.graph}<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></summary>
+        <div class="graph-body"><div class="g-empty">${txt.g_loading}</div></div>
+      </details>`;
+    }
+
+    _sessionStart(attrs) {
+      const auto = this._chargerReadouts(attrs);
+      const timeE = this._config.session_time_entity || auto.time;
+      const st = timeE && this._hass.states[timeE];
+      let secs = 0;
+      if (st) {
+        const ds = st.attributes && Number(st.attributes.duration_seconds);
+        if (Number.isFinite(ds) && ds > 0) secs = ds;
+        else {
+          const m = String(st.state).match(/(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?\s*(?:(\d+)\s*s)?/);
+          if (m) secs = Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0);
+        }
+      }
+      if (!secs) secs = 3 * 3600; // no active session → show a recent window
+      secs = Math.min(secs + 120, 24 * 3600); // small lead-in, cap at 24 h
+      return new Date(Date.now() - secs * 1000);
+    }
+
+    _ensureGraph(entId, attrs, txt) {
+      this._graphTxt = txt;
+      const now = Date.now();
+      if (this._graphEnt === entId && this._graphPts && now - this._graphAt < 20000) {
+        this._drawGraph();
+        return;
+      }
+      this._graphAt = now;
+      this._graphEnt = entId;
+      const start = this._sessionStart(attrs);
+      const path = `history/period/${start.toISOString()}?filter_entity_id=${entId}&minimal_response&significant_changes_only=0`;
+      this._hass
+        .callApi("GET", path)
+        .then((res) => {
+          const series = (res && res[0]) || [];
+          const pts = [];
+          for (const s of series) {
+            const v = Number(s.state);
+            const ts = s.last_changed || s.lu || s.last_updated;
+            if (Number.isFinite(v) && ts) pts.push({ t: new Date(ts).getTime(), v });
+          }
+          this._graphPts = pts;
+          this._drawGraph();
+        })
+        .catch(() => {
+          this._graphPts = [];
+          this._drawGraph();
+        });
+    }
+
+    _drawGraph() {
+      const host = this.shadowRoot && this.shadowRoot.querySelector(".graph-body");
+      if (!host) return;
+      const txt = this._graphTxt || {};
+      const pts = this._graphPts;
+      if (!pts) {
+        host.innerHTML = `<div class="g-empty">${txt.g_loading || ""}</div>`;
+        return;
+      }
+      if (!pts.length) {
+        host.innerHTML = `<div class="g-empty">${txt.g_empty || ""}</div>`;
+        return;
+      }
+      host.innerHTML = this._graphSvg(pts);
+    }
+
+    _graphSvg(pts) {
+      const W = 320,
+        H = 104,
+        pl = 22,
+        pr = 8,
+        pt = 10,
+        pb = 18;
+      const innerW = W - pl - pr,
+        innerH = H - pt - pb;
+      const t0 = pts[0].t;
+      const tEnd = Math.max(pts[pts.length - 1].t, Date.now(), t0 + 1);
+      let vmax = 1;
+      for (const p of pts) if (p.v > vmax) vmax = p.v;
+      vmax = Math.max(1, Math.ceil(vmax));
+      const X = (t) => pl + ((t - t0) / (tEnd - t0)) * innerW;
+      const Y = (v) => pt + (1 - v / vmax) * innerH;
+      let d = `M ${X(pts[0].t).toFixed(1)} ${Y(pts[0].v).toFixed(1)}`;
+      for (let i = 1; i < pts.length; i++) {
+        d += ` L ${X(pts[i].t).toFixed(1)} ${Y(pts[i - 1].v).toFixed(1)} L ${X(pts[i].t).toFixed(1)} ${Y(pts[i].v).toFixed(1)}`;
+      }
+      d += ` L ${X(tEnd).toFixed(1)} ${Y(pts[pts.length - 1].v).toFixed(1)}`; // hold last value to the edge
+      const base = Y(0).toFixed(1);
+      const area = `${d} L ${X(tEnd).toFixed(1)} ${base} L ${X(t0).toFixed(1)} ${base} Z`;
+      const fmt = (t) =>
+        new Date(t).toLocaleTimeString(this._hass.language || [], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${this._graphTxt.graph}">
+        <line class="g-base" x1="${pl}" y1="${base}" x2="${W - pr}" y2="${base}"/>
+        <text class="g-max" x="2" y="${(pt + 4).toFixed(1)}">${vmax}A</text>
+        <text class="g-lbl" x="2" y="${(Number(base) + 3).toFixed(1)}">0</text>
+        <path class="g-area" d="${area}"/>
+        <path class="g-line" d="${d}"/>
+        <text class="g-lbl" x="${pl}" y="${H - 5}">${fmt(t0)}</text>
+        <text class="g-lbl" x="${W - pr}" y="${H - 5}" text-anchor="end">${fmt(tEnd)}</text>
+      </svg>`;
+    }
+
+    // ---- visual style (station / flow) ----
+    _curStyle() {
+      if (this._style === undefined) {
+        let s;
+        try {
+          s = localStorage.getItem("solar_surplus_charging_style");
+        } catch (e) {
+          /* ignore */
+        }
+        this._style = s || this._config.visual_style || "station";
+      }
+      return this._style === "flow" ? "flow" : "station";
+    }
+
+    _fsOn() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    _toggleFs() {
+      if (this._fsOn()) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) exit.call(document);
+      } else {
+        const req = this.requestFullscreen || this.webkitRequestFullscreen;
+        if (req) {
+          const r = req.call(this);
+          if (r && r.catch) r.catch(() => {});
+        }
+      }
+    }
+
+    _isNight(S) {
+      const sun = S["sun.sun"];
+      if (sun) return sun.state === "below_horizon";
+      const we = this._config.weather_entity && S[this._config.weather_entity];
+      if (we) return String(we.state).includes("night");
+      return true; // no reference → treat zero production as night
+    }
+
+    _weather(S) {
+      const we = this._config.weather_entity;
+      const st = we && S[we];
+      if (!st) return "";
+      const icon = WEATHER_ICON[st.state] || "mdi:weather-cloudy";
+      const temp = st.attributes.temperature;
+      const unit = st.attributes.temperature_unit || "°";
+      const t = temp === undefined || temp === null ? "" : `${Math.round(temp)}${unit}`;
+      return `<span class="weather"><ha-icon icon="${icon}"></ha-icon>${t}</span>`;
+    }
+
+    _ensureForecast(we) {
+      if (!we) return;
+      const now = Date.now();
+      if (this._fcEnt === we && this._fc && now - this._fcAt < 900000) {
+        this._drawForecast();
+        return;
+      }
+      this._fcAt = now;
+      this._fcEnt = we;
+      this._hass
+        .callService("weather", "get_forecasts", { type: "hourly" }, { entity_id: we }, false, true)
+        .then((r) => {
+          const f = r && r.response && r.response[we] && r.response[we].forecast;
+          this._fc = Array.isArray(f) ? f : [];
+          this._drawForecast();
+        })
+        .catch(() => {
+          this._fc = [];
+          this._drawForecast();
+        });
+    }
+
+    _drawForecast() {
+      const host = this.shadowRoot && this.shadowRoot.querySelector(".forecast");
+      if (!host) return;
+      const f = (this._fc || []).slice(0, 3);
+      if (!f.length) {
+        host.innerHTML = "";
+        return;
+      }
+      host.innerHTML = f
+        .map((h) => {
+          const hh = new Date(h.datetime).toLocaleTimeString(this._hass.language || [], {
+            hour: "2-digit",
+          });
+          const ic = WEATHER_ICON[h.condition] || "mdi:weather-cloudy";
+          const tp = h.temperature === undefined || h.temperature === null ? "" : `${Math.round(h.temperature)}°`;
+          return `<span class="fc"><span>${hh}</span><ha-icon icon="${ic}"></ha-icon><span class="ft">${tp}</span></span>`;
+        })
+        .join("");
+    }
+
+    // one animated connector between two points; drawn source→target so the
+    // dash animation runs in the real direction of power flow.
+    _edge(a, b, active, color, bend = 0, valueText = "") {
+      const mx = (a[0] + b[0]) / 2,
+        my = (a[1] + b[1]) / 2;
+      const dx = b[0] - a[0],
+        dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const cx = mx + (-dy / len) * bend,
+        cy = my + (dx / len) * bend;
+      const d = `M ${a[0].toFixed(1)} ${a[1].toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+      const path = `<path class="edge ${active ? "on" : "idle"}" style="${active ? `stroke:${color}` : ""}" d="${d}"/>`;
+      if (!active || !valueText) return path;
+      // label at the curve midpoint (quadratic, t=0.5)
+      const lx = 0.25 * a[0] + 0.5 * cx + 0.25 * b[0];
+      const ly = 0.25 * a[1] + 0.5 * cy + 0.25 * b[1];
+      return `${path}<text class="e-val" x="${lx.toFixed(1)}" y="${(ly - 4).toFixed(1)}" text-anchor="middle" style="fill:${color}">${valueText}</text>`;
+    }
+
+    // translate a raw charger state (e.g. "Charge Complete") when a mapping exists
+    _cstate(raw, txt) {
+      if (!raw) return "";
+      const m = txt.cstate && txt.cstate[String(raw).toLowerCase()];
+      return m || raw;
+    }
+
+    _flow(txt, S, attrs) {
+      const c = this._config;
+      const auto = this._chargerReadouts(attrs);
+      const pvE = attrs.pv_power_entity;
+      const bpE = attrs.battery_power_entity;
+      const socE = attrs.battery_soc_entity;
+      const gridPE = c.grid_power_entity;
+      const loadE = c.load_power_entity;
+      const powerE = c.power_entity || auto.power;
+      const stateEnt = attrs.charger_state_entity && S[attrs.charger_state_entity];
+      const sign = attrs.battery_power_sign;
+
+      const watts = (eid) => {
+        const st = eid && S[eid];
+        if (!st) return null;
+        const v = num(st);
+        if (v === null) return null;
+        const u = (st.attributes.unit_of_measurement || "").toLowerCase();
+        return u.includes("kw") ? v * 1000 : v;
+      };
+      const vu = (eid) => {
+        const st = eid && S[eid];
+        if (!st) return "";
+        const v = num(st);
+        const u = st.attributes.unit_of_measurement || "";
+        if (v === null) return st.state;
+        const r = Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 100) / 100;
+        return `${r} ${u}`.trim();
+      };
+      const fmtW = (w) =>
+        Math.abs(w) >= 1000 ? `${(w / 1000).toFixed(2)} kW` : `${Math.round(w)} W`;
+
+      const pvW = watts(pvE) || 0;
+      let bW = watts(bpE);
+      if (bW !== null && sign === "charge_positive") bW = -bW; // normalize: discharge +
+      const soc = socE ? num(S[socE]) : null;
+      const gW = gridPE ? watts(gridPE) : null;
+      const carW = watts(powerE) || 0;
+      const raw = stateEnt ? String(stateEnt.state) : "";
+      const charging = raw.toLowerCase() === String(attrs.charging_value || "charging").toLowerCase();
+
+      // --- geometry (wider spread in fullscreen) ---
+      const fs = this._fsOn();
+      const VB = fs ? { w: 780, h: 330 } : { w: 480, h: 346 };
+      const H = fs ? { x: 390, y: 150 } : { x: 240, y: 152 };
+      const SUN = fs ? { x: 130, y: 112 } : { x: 95, y: 110 };
+      const BAT = fs ? { x: 130, y: 238 } : { x: 95, y: 240 };
+      const GRID = fs ? { x: 650, y: 112 } : { x: 390, y: 110 };
+      const CAR = fs ? { x: 390, y: 252 } : { x: 240, y: 272 };
+      const R = { home: 36, sun: 24, bat: 24, grid: 24, car: 30 };
+
+      // connection point: move `off` px from node `a` toward node `b`
+      const pt = (a, b, off) => {
+        const dx = b.x - a.x,
+          dy = b.y - a.y,
+          L = Math.hypot(dx, dy) || 1;
+        return [a.x + (dx / L) * off, a.y + (dy / L) * off];
+      };
+      const showVals = this._config.show_flow_values !== false;
+      const edgeVal = (w) => (showVals ? fmtW(Math.abs(w)) : "");
+
+      let edges = "";
+      // sun → home
+      edges += this._edge(
+        pt(SUN, H, R.sun), pt(H, SUN, R.home), pvW > 20, "var(--sun)", 18, edgeVal(pvW)
+      );
+      // battery ↔ home
+      if (bW !== null && bW > 50)
+        edges += this._edge(pt(BAT, H, R.bat), pt(H, BAT, R.home), true, "var(--flow)", -14, edgeVal(bW));
+      else if (bW !== null && bW < -50)
+        edges += this._edge(pt(H, BAT, R.home), pt(BAT, H, R.bat), true, "var(--flow)", 14, edgeVal(bW));
+      else edges += this._edge(pt(BAT, H, R.bat), pt(H, BAT, R.home), false, "var(--flow)", -14);
+      // grid ↔ home
+      if (gW !== null && gW > 20)
+        edges += this._edge(pt(GRID, H, R.grid), pt(H, GRID, R.home), true, GRID_COLOR, -18, edgeVal(gW));
+      else if (gW !== null && gW < -20)
+        edges += this._edge(pt(H, GRID, R.home), pt(GRID, H, R.grid), true, GRID_COLOR, 18, edgeVal(gW));
+      else edges += this._edge(pt(GRID, H, R.grid), pt(H, GRID, R.home), false, GRID_COLOR, -18);
+      // home → car
+      edges += this._edge(pt(H, CAR, R.home), pt(CAR, H, R.car), carW > 20, "var(--flow)", 0, edgeVal(carW));
+
+      // --- glyphs ---
+      const sunGlyph = (x, y) => {
+        let rays = "";
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          rays += `<line x1="${(x + Math.cos(a) * 15).toFixed(1)}" y1="${(y + Math.sin(a) * 15).toFixed(1)}" x2="${(x + Math.cos(a) * 20).toFixed(1)}" y2="${(y + Math.sin(a) * 20).toFixed(1)}"/>`;
+        }
+        return `<circle class="sun-ico" cx="${x}" cy="${y}" r="11"/><g class="sun-ray">${rays}</g>`;
+      };
+      const moonGlyph = (x, y) =>
+        `<path class="moon-ico" fill-rule="evenodd" d="M${x - 12} ${y} a 12 12 0 1 0 24 0 a 12 12 0 1 0 -24 0 Z M${x - 3} ${y} a 9.5 9.5 0 1 0 19 0 a 9.5 9.5 0 1 0 -19 0 Z"/>
+         <circle class="moon-star" cx="${x + 16}" cy="${y - 11}" r="1.4"/>
+         <circle class="moon-star" cx="${x + 20}" cy="${y - 3}" r="1"/>`;
+      const M = `style="fill:url(#esMetal)"`;
+      const houseGlyph = (x, y) =>
+        `<g filter="url(#esShadow)">
+           <path ${M} d="M${x - 27} ${y + 2} L${x} ${y - 26} L${x + 27} ${y + 2} Z"/>
+           <rect ${M} x="${x - 21}" y="${y + 2}" width="42" height="30" rx="2"/>
+         </g>
+         <rect class="batt-fill" x="${x - 6}" y="${y + 10}" width="12" height="16" rx="2" opacity=".9"/>`;
+      const pylonGlyph = (x, y) =>
+        `<g filter="url(#esShadow)" style="stroke:url(#esMetal); stroke-width:2; fill:none; stroke-linecap:round">
+           <line x1="${x - 13}" y1="${y + 24}" x2="${x - 5}" y2="${y - 22}"/>
+           <line x1="${x + 13}" y1="${y + 24}" x2="${x + 5}" y2="${y - 22}"/>
+           <line x1="${x - 16}" y1="${y - 14}" x2="${x + 16}" y2="${y - 14}"/>
+           <line x1="${x - 11}" y1="${y - 2}" x2="${x + 11}" y2="${y - 2}"/>
+           <line x1="${x - 8}" y1="${y + 10}" x2="${x + 8}" y2="${y + 10}"/>
+           <line x1="${x - 9}" y1="${y - 14}" x2="${x + 7}" y2="${y - 2}"/>
+           <line x1="${x + 9}" y1="${y - 14}" x2="${x - 7}" y2="${y - 2}"/>
+         </g>`;
+      const battGlyph = (x, y) => {
+        const h = soc !== null ? Math.max(0, Math.min(36, (soc / 100) * 36)) : 0;
+        return `<g filter="url(#esShadow)">
+          <rect class="ico-s" x="${x - 13}" y="${y - 20}" width="26" height="40" rx="3"/>
+          <rect ${M} x="${x - 5}" y="${y - 24}" width="10" height="4" rx="1"/>
+          <rect class="batt-fill" x="${x - 10}" y="${(y + 17 - h).toFixed(1)}" width="20" height="${h.toFixed(1)}" rx="2"/>
+        </g>`;
+      };
+      const carGlyph = (x, y) =>
+        `<g filter="url(#esShadow)">
+           <path ${M} d="M${x - 29} ${y + 7} L${x - 29} ${y - 1} Q${x - 29} ${y - 4} ${x - 23} ${y - 5} L${x - 15} ${y - 5} Q${x - 9} ${y - 14} ${x + 3} ${y - 14} L${x + 13} ${y - 14} Q${x + 22} ${y - 13} ${x + 26} ${y - 3} L${x + 29} ${y - 2} Q${x + 31} ${y - 1} ${x + 31} ${y + 3} L${x + 31} ${y + 7} Z"/>
+           <circle ${M} cx="${x - 16}" cy="${y + 7}" r="5"/><circle ${M} cx="${x + 18}" cy="${y + 7}" r="5"/>
+         </g>`;
+
+      const lbl = (x, y, name, val, sub, cls = "") =>
+        `<text class="n-name" x="${x}" y="${y}" text-anchor="middle">${name}</text>
+         <text class="n-val ${cls}" x="${x}" y="${y + 18}" text-anchor="middle">${val}</text>
+         ${sub ? `<text class="n-sub" x="${x}" y="${y + 31}" text-anchor="middle">${sub}</text>` : ""}`;
+
+      const statusKey = this._lastStatusKey || "";
+      const statusLabel = txt.status[statusKey] || "";
+      const battSub =
+        bW === null
+          ? ""
+          : bW > 50
+            ? `${txt.discharging} ${fmtW(bW)}`
+            : bW < -50
+              ? `${txt.charging} ${fmtW(-bW)}`
+              : txt.idle;
+      // today's grid import/export totals, shown under the Grid node
+      const impT = c.grid_import_today_entity && S[c.grid_import_today_entity];
+      const expT = c.grid_export_today_entity && S[c.grid_export_today_entity];
+      let gridToday = "";
+      if (impT || expT) {
+        const u =
+          (impT && impT.attributes.unit_of_measurement) ||
+          (expT && expT.attributes.unit_of_measurement) ||
+          "kWh";
+        const parts = [];
+        const i = impT ? num(impT) : null;
+        const ex = expT ? num(expT) : null;
+        if (i !== null) parts.push(`↓${Math.round(i * 10) / 10}`);
+        if (ex !== null) parts.push(`↑${Math.round(ex * 10) / 10}`);
+        if (parts.length) gridToday = `${parts.join("  ")} ${u}`;
+      }
+      const gridSub =
+        gridToday ||
+        (gW === null ? "" : gW > 20 ? txt.imp : gW < -20 ? txt.exp : txt.idle);
+      const sunTodayE = c.sun_today_entity;
+      const sunSub = sunTodayE && S[sunTodayE] ? `${txt.today} ${vu(sunTodayE)}` : "";
+      const sessE = c.session_energy_entity || auto.session;
+      const carState = this._cstate(raw, txt) || (charging ? txt.charging : txt.standby);
+      const carSub = sessE && S[sessE] ? `${carState} · ${vu(sessE)}` : carState;
+
+      const night = !!pvE && pvW < 5 && this._isNight(S);
+      const STAR_FRAC = [
+        [0.3, 0.17], [0.52, 0.12], [0.68, 0.2], [0.84, 0.13], [0.94, 0.29],
+        [0.1, 0.45], [0.95, 0.55], [0.27, 0.92], [0.74, 0.95], [0.42, 0.33], [0.08, 0.74],
+      ];
+      const stars = night
+        ? STAR_FRAC.map(
+            ([fx, fy], i) =>
+              `<circle class="star" cx="${(fx * VB.w).toFixed(0)}" cy="${(fy * VB.h).toFixed(0)}" r="${i % 3 === 0 ? 1.6 : 1}"/>`
+          ).join("")
+        : "";
+
+      const defs = `<defs>
+        <linearGradient id="esMetal" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#9aa3b4"/><stop offset="1" stop-color="#565d6d"/>
+        </linearGradient>
+        <filter id="esShadow" x="-40%" y="-40%" width="180%" height="180%">
+          <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#000" flood-opacity="0.45"/>
+        </filter>
+      </defs>`;
+
+      const svg = `<svg viewBox="0 0 ${VB.w} ${VB.h}" role="img" aria-label="${txt.title}">
+        ${defs}
+        ${stars}
+        ${edges}
+        <g>${night ? moonGlyph(SUN.x, SUN.y) : sunGlyph(SUN.x, SUN.y)}</g>
+        ${lbl(SUN.x, SUN.y - 58, (txt.pv || "").toUpperCase(), vu(pvE) || "0", sunSub, "sun")}
+        <g>${pylonGlyph(GRID.x, GRID.y)}</g>
+        ${lbl(GRID.x, GRID.y - 58, (txt.grid || "").toUpperCase(), gW === null ? "—" : vu(gridPE), gridSub, "grid")}
+        <g>${houseGlyph(H.x, H.y)}</g>
+        ${lbl(H.x, H.y - 60, (c.home_name || txt.home).toUpperCase(), loadE ? vu(loadE) : "", statusLabel)}
+        <g>${battGlyph(BAT.x, BAT.y)}</g>
+        ${lbl(BAT.x, BAT.y - 56, (txt.battery || "").toUpperCase(), soc !== null ? Math.round(soc) + "%" : "—", battSub)}
+        <g class="${charging ? "charging" : ""}">${carGlyph(CAR.x, CAR.y)}</g>
+        ${lbl(CAR.x, CAR.y + 28, (txt.car || "").toUpperCase(), vu(powerE) || "0", carSub)}
+      </svg>`;
+
+      return `<div class="flow ${charging ? "charging" : ""}">
+        ${svg}
+        <div class="legend"><span><i class="sun"></i>${txt.pv}</span><span><i class="grid"></i>${txt.grid}</span></div>
+      </div>`;
+    }
+
+    set hass(hass) {
+      this._hass = hass;
+      // Skip the rebuild while a tooltip is open, so it doesn't flicker.
+      if (this._hovering) {
+        this._pending = true;
+        return;
+      }
+      this._render();
+    }
+    getCardSize() {
+      return 4;
+    }
+    getGridOptions() {
+      return { columns: 12, min_columns: 6, rows: "auto" };
+    }
+    static getConfigElement() {
+      return document.createElement("solar-surplus-charging-card-editor");
+    }
+    static getStubConfig(hass) {
+      const reg = (hass && hass.entities) || {};
+      for (const ent of Object.values(reg)) {
+        if (ent.platform === DOMAIN && ent.device_id) return { device: ent.device_id };
+      }
+      return { device: "" };
+    }
+
+    _entities() {
+      const reg = (this._hass && this._hass.entities) || {};
+      const dev = this._config.device;
+      const out = {};
+      for (const [eid, ent] of Object.entries(reg)) {
+        if (ent.platform !== DOMAIN) continue;
+        if (dev && ent.device_id !== dev) continue;
+        const domain = eid.split(".")[0];
+        const key = ent.translation_key;
+        if (domain === "switch") out[key === "auto_start" ? "auto_start" : "enabled"] = eid;
+        else if (domain === "select") out.mode = eid;
+        else if (domain === "sensor") out.status = eid;
+        else if (domain === "number" && key) out[key] = eid;
+      }
+      return out;
+    }
+
+    _call(domain, service, data) {
+      this._hass.callService(domain, service, data);
+    }
+
+    _tile(txt, label, state, opts = {}) {
+      if (!state) return "";
+      const { signed = false, sign = "discharge_positive", icon = "", tone = "" } = opts;
+      const unit = state.attributes.unit_of_measurement || "";
+      const ic = icon ? `<ha-icon icon="${icon}"></ha-icon>` : "";
+      const v = num(state);
+      if (signed && v !== null) {
+        let flow = v;
+        if (sign === "charge_positive") flow = -flow;
+        // flow > 0 => discharging, < 0 => charging
+        const mag = Math.abs(Math.round(flow));
+        let cls = "";
+        let extra = txt.idle;
+        if (flow > 50) {
+          cls = "neg";
+          extra = txt.discharging;
+        } else if (flow < -50) {
+          cls = "pos";
+          extra = txt.charging;
+        }
+        return `<div class="tile">${ic}<div class="k">${label}</div><div class="v ${cls}">${mag} ${unit}</div><div class="k">${extra}</div></div>`;
+      }
+      const shown = v === null ? state.state : Math.round(v * 10) / 10;
+      return `<div class="tile ${tone}">${ic}<div class="k">${label}</div><div class="v">${shown} ${unit}</div></div>`;
+    }
+
+    _render() {
+      if (!this._hass || !this._config) return;
+      if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+      const txt = t(this._hass, this._config);
+      const S = this._hass.states;
+      const e = this._entities();
+      const statusState = e.status ? S[e.status] : null;
+
+      if (!this._config.device || !statusState) {
+        this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card><div class="empty">${txt.no_device}</div></ha-card>`;
+        return;
+      }
+
+      const attrs = statusState.attributes || {};
+      const enabled = e.enabled && S[e.enabled] && S[e.enabled].state === "on";
+      const autoStart = !!(e.auto_start && S[e.auto_start] && S[e.auto_start].state === "on");
+      const mode = e.mode && S[e.mode] ? S[e.mode].state : "off";
+      const statusKey = statusState.state;
+      this._lastStatusKey = statusKey;
+      const statusLabel = txt.status[statusKey] || statusKey;
+      if (!this._fsHooked) {
+        this._fsHooked = true;
+        document.addEventListener("fullscreenchange", () => this._render());
+        document.addEventListener("webkitfullscreenchange", () => this._render());
+      }
+      const style = this._curStyle();
+      const viz =
+        this._config.show_visual === false
+          ? ""
+          : style === "flow"
+            ? this._flow(txt, S, attrs)
+            : this._visual(txt, S, attrs);
+      const graphEnt =
+        this._config.show_graph === false
+          ? null
+          : this._config.current_entity || this._chargerReadouts(attrs).current;
+
+      // source tiles
+      let tiles = "";
+      if (this._config.show_tiles) {
+        if (e.max_current && S[attrs.charger_current_entity])
+          tiles += this._tile(txt, txt.charging_current, S[attrs.charger_current_entity], {
+            icon: "mdi:ev-station",
+          });
+        if (attrs.battery_power_entity && S[attrs.battery_power_entity])
+          tiles += this._tile(txt, txt.battery, S[attrs.battery_power_entity], {
+            signed: true,
+            sign: attrs.battery_power_sign,
+            icon: "mdi:home-battery",
+          });
+        if (attrs.battery_soc_entity && S[attrs.battery_soc_entity])
+          tiles += this._tile(txt, txt.soc, S[attrs.battery_soc_entity], {
+            icon: "mdi:battery-high",
+          });
+        if (attrs.pv_power_entity && S[attrs.pv_power_entity])
+          tiles += this._tile(txt, txt.pv, S[attrs.pv_power_entity], {
+            icon: "mdi:solar-power",
+            tone: "sun",
+          });
+      }
+
+      // settings sliders (only keys relevant to the current mode)
+      let settings = "";
+      let setChips = "";
+      if (this._config.show_settings) {
+        const keys = NUMBER_KEYS.filter((k) => {
+          if (k === "min_soc") return mode === "balance";
+          if (k === "soc_start") return mode === "solar_only";
+          if (k === "auto_start_soc") return autoStart;
+          return true;
+        });
+        const rows = [];
+        for (const k of keys) {
+          const eid = e[k];
+          const st = eid ? S[eid] : null;
+          if (!st) continue;
+          rows.push({ k, eid, st });
+        }
+        let autoSlider = "";
+        let socSlider = "";
+        rows.forEach(({ k, eid, st }, i) => {
+          const a = st.attributes;
+          const unit = a.unit_of_measurement || "";
+          // Alternate colours between sliders, counting from the bottom:
+          // bottom = amber, next up = blue, next amber, …
+          const fill = (rows.length - 1 - i) % 2 === 0 ? "var(--fill-a)" : "var(--fill-b)";
+          const min = Number(a.min),
+            max = Number(a.max),
+            v = Number(st.state);
+          const pct = max > min ? ((v - min) / (max - min)) * 100 : 0;
+          const slider = `<div class="slider" data-eid="${eid}" data-unit="${unit}">
+            <span class="lab">${txt.names[k] || k}${this._info(k, txt)}</span>
+            <span class="val">${st.state} ${unit}</span>
+            <div class="track">
+              <span class="bubble"></span>
+              <input type="range" min="${a.min}" max="${a.max}" step="${a.step}" value="${st.state}" style="--fill: ${fill}; --pct: ${pct}%">
+            </div>
+          </div>`;
+          setChips += `<span class="set-chip"><b>${txt.names[k] || k}</b> ${Number(st.state)} ${unit}</span>`;
+          // the SOC-floor and auto-start sliders live inside the grouped box
+          if (k === "auto_start_soc") {
+            autoSlider = slider;
+            return;
+          }
+          if (k === "min_soc" || k === "soc_start") {
+            socSlider = slider;
+            settings += "\u0000AUTOBOX\u0000"; // box takes this slot
+            return;
+          }
+          settings += slider;
+        });
+        const toggleRow = e.auto_start
+          ? `<div class="row">
+               <span class="lbl">${txt.auto_start}${this._info("auto_start", txt)}</span>
+               <button class="toggle ${autoStart ? "on" : ""}" data-auto="1" aria-label="${txt.auto_start}"></button>
+             </div>`
+          : "";
+        const autoBox = socSlider
+          ? `<div class="auto-wrap">${socSlider}${toggleRow}${autoSlider}</div>`
+          : "";
+        settings = settings.replace("\u0000AUTOBOX\u0000", autoBox);
+      }
+
+      const modeBtns = MODES.map(
+        (m) =>
+          `<button data-mode="${m}" class="${m === mode ? "sel" : ""}"><ha-icon icon="${MODE_ICON[m]}"></ha-icon>${txt[m]}</button>`
+      ).join("");
+
+      const tone = ["active", "balanced"].includes(statusKey)
+        ? "good"
+        : ["waiting_sun", "paused_soc", "phase_limited"].includes(statusKey)
+          ? "warn"
+          : "idle";
+
+      this.shadowRoot.innerHTML = `
+        <style>${STYLE}</style>
+        <ha-card>
+          <div class="head">
+            <span class="title">${this._config.title || txt.title}</span>
+            <div class="head-meta">
+              ${this._config.subtitle ? `<span class="subtitle">${this._config.subtitle}</span>` : ""}
+              <span class="chip ${tone}">${statusLabel}</span>
+              <span class="tools">
+                <span class="wx"><span class="forecast"></span>${this._weather(S)}</span>
+                <button class="tool" data-style aria-label="${txt.style}"><ha-icon icon="${style === "flow" ? "mdi:ev-station" : "mdi:transit-connection-variant"}"></ha-icon></button>
+                <button class="tool" data-fs aria-label="${txt.fullscreen}"><ha-icon icon="${this._fsOn() ? "mdi:fullscreen-exit" : "mdi:fullscreen"}"></ha-icon></button>
+              </span>
+            </div>
+          </div>
+          ${viz}
+          <div class="row">
+            <span class="lbl">${txt.enable}${this._info("enable", txt)}</span>
+            <button class="toggle ${enabled ? "on" : ""}" data-toggle="1" aria-label="${txt.enable}"></button>
+          </div>
+          <div class="row"><span class="lbl">${txt.mode}${this._info("mode", txt)}</span></div>
+          <div class="modes">${modeBtns}</div>
+          ${tiles ? `<div class="tiles">${tiles}</div>` : ""}
+          ${graphEnt ? this._graphDetails(txt) : ""}
+          ${
+            settings
+              ? `<details class="settings-wrap">
+                   <summary>
+                     <ha-icon icon="mdi:tune-vertical"></ha-icon>
+                     <span class="set-title">${txt.settings}</span>
+                     <div class="set-chips">${setChips}</div>
+                     <ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>
+                   </summary>
+                   <div class="settings">${settings}</div>
+                 </details>`
+              : ""
+          }
+        </ha-card>
+      `;
+
+      const root = this.shadowRoot;
+      const toggle = root.querySelector('[data-toggle]');
+      if (toggle && e.enabled)
+        toggle.onclick = () => this._call("switch", "toggle", { entity_id: e.enabled });
+      const autoToggle = root.querySelector('[data-auto]');
+      if (autoToggle && e.auto_start)
+        autoToggle.onclick = () =>
+          this._call("switch", "toggle", { entity_id: e.auto_start });
+      const fsBtn = root.querySelector("[data-fs]");
+      if (fsBtn) fsBtn.onclick = () => this._toggleFs();
+      const stBtn = root.querySelector("[data-style]");
+      if (stBtn)
+        stBtn.onclick = () => {
+          this._style = this._curStyle() === "flow" ? "station" : "flow";
+          try {
+            localStorage.setItem("solar_surplus_charging_style", this._style);
+          } catch (err) {
+            /* storage may be unavailable */
+          }
+          this._render();
+        };
+      if (this._config.weather_entity) this._ensureForecast(this._config.weather_entity);
+      root.querySelectorAll('.modes button').forEach((btn) => {
+        btn.onclick = () =>
+          e.mode &&
+          this._call("select", "select_option", {
+            entity_id: e.mode,
+            option: btn.dataset.mode,
+          });
+      });
+      const leave = () => {
+        this._hovering = false;
+        if (this._pending) {
+          this._pending = false;
+          this._render();
+        }
+      };
+      root.querySelectorAll('.slider').forEach((sl) => {
+        const inp = sl.querySelector('input');
+        const track = sl.querySelector('.track');
+        const bubble = sl.querySelector('.bubble');
+        const valPill = sl.querySelector('.val');
+        const unit = sl.dataset.unit || "";
+        const THUMB = 16; // approximate native thumb width (px)
+        const place = () => {
+          const min = Number(inp.min),
+            max = Number(inp.max),
+            v = Number(inp.value);
+          const frac = max > min ? (v - min) / (max - min) : 0;
+          bubble.textContent = `${inp.value} ${unit}`.trim();
+          bubble.style.left = `calc(${frac * 100}% + ${(0.5 - frac) * THUMB}px)`;
+          inp.style.setProperty("--pct", `${frac * 100}%`);
+          if (valPill) valPill.textContent = `${inp.value} ${unit}`.trim();
+        };
+        place();
+        inp.addEventListener("input", () => {
+          this._hovering = true; // don't let a re-render snap the thumb back mid-drag
+          track.classList.add("dragging");
+          place();
+        });
+        const commit = () => {
+          track.classList.remove("dragging");
+          this._call("number", "set_value", {
+            entity_id: sl.dataset.eid,
+            value: Number(inp.value),
+          });
+          leave();
+        };
+        inp.addEventListener("change", commit);
+      });
+      root.querySelectorAll('.info').forEach((el) => {
+        el.addEventListener("pointerenter", () => (this._hovering = true));
+        el.addEventListener("focusin", () => (this._hovering = true));
+        el.addEventListener("pointerleave", leave);
+        el.addEventListener("focusout", leave);
+      });
+      // Click the car graphic to cycle through the vector variants (not when a
+      // custom image is set — then there is just the one picture).
+      const carPick = root.querySelector('.viz .car-pick');
+      if (carPick && !this._config.car_image) {
+        carPick.style.cursor = "pointer";
+        carPick.onclick = () => {
+          this._car = ((this._car || 0) + 1) % 3;
+          try {
+            localStorage.setItem("solar_surplus_charging_car", String(this._car));
+          } catch (e) {
+            /* storage may be unavailable */
+          }
+          this._render();
+        };
+      }
+      if (graphEnt) {
+        const det = root.querySelector(".graph-wrap");
+        if (det) {
+          if (this._graphOpen === undefined) {
+            try {
+              this._graphOpen =
+                localStorage.getItem("solar_surplus_charging_graph_open") === "1";
+            } catch (e) {
+              this._graphOpen = false;
+            }
+          }
+          det.open = this._graphOpen;
+          det.addEventListener("toggle", () => {
+            this._graphOpen = det.open;
+            try {
+              localStorage.setItem(
+                "solar_surplus_charging_graph_open",
+                det.open ? "1" : "0"
+              );
+            } catch (e) {
+              /* storage may be unavailable */
+            }
+            if (det.open) this._ensureGraph(graphEnt, attrs, txt);
+          });
+          if (det.open) this._ensureGraph(graphEnt, attrs, txt);
+        }
+      }
+      const setDet = root.querySelector(".settings-wrap");
+      if (setDet) {
+        if (this._setOpen === undefined) {
+          try {
+            this._setOpen =
+              localStorage.getItem("solar_surplus_charging_settings_open") === "1";
+          } catch (e) {
+            this._setOpen = false;
+          }
+        }
+        setDet.open = this._setOpen;
+        setDet.addEventListener("toggle", () => {
+          this._setOpen = setDet.open;
+          try {
+            localStorage.setItem(
+              "solar_surplus_charging_settings_open",
+              setDet.open ? "1" : "0"
+            );
+          } catch (e) {
+            /* storage may be unavailable */
+          }
+        });
+      }
+    }
+  }
+
+  class SolarSurplusChargingCardEditor extends HTMLElement {
+    setConfig(config) {
+      this._config = config;
+      this._render();
+    }
+    set hass(hass) {
+      this._hass = hass;
+      this._render();
+    }
+    _render() {
+      if (!this._hass) return;
+      if (!this._form) {
+        this._form = document.createElement("ha-form");
+        this._form.addEventListener("value-changed", (ev) => {
+          this.dispatchEvent(
+            new CustomEvent("config-changed", { detail: { config: ev.detail.value } })
+          );
+        });
+        this.appendChild(this._form);
+      }
+      this._form.hass = this._hass;
+      this._form.data = this._config;
+      this._form.schema = [
+        { name: "device", selector: { device: { integration: DOMAIN } } },
+        { name: "title", selector: { text: {} } },
+        {
+          name: "language",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "auto", label: "Auto" },
+                { value: "en", label: "English" },
+                { value: "uk", label: "Українська" },
+              ],
+            },
+          },
+        },
+        {
+          name: "visual_style",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "station", label: "Station" },
+                { value: "flow", label: "Energy flow" },
+              ],
+            },
+          },
+        },
+        { name: "show_visual", selector: { boolean: {} } },
+        { name: "show_tiles", selector: { boolean: {} } },
+        { name: "show_settings", selector: { boolean: {} } },
+        { name: "show_graph", selector: { boolean: {} } },
+        { name: "show_flow_values", selector: { boolean: {} } },
+        { name: "car_image", selector: { text: {} } },
+        {
+          name: "car_scale",
+          selector: {
+            number: { min: 40, max: 260, step: 5, mode: "slider", unit_of_measurement: "%" },
+          },
+        },
+        { name: "home_name", selector: { text: {} } },
+        { name: "subtitle", selector: { text: {} } },
+        { name: "weather_entity", selector: { entity: { domain: "weather" } } },
+        { name: "grid_power_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "grid_import_today_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "grid_export_today_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "load_power_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "sun_today_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "power_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "current_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "session_energy_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "session_time_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "connected_entity", selector: { entity: { domain: "binary_sensor" } } },
+      ];
+      this._form.computeLabel = (s) => s.name;
+      const uk = (this._hass.language || "").slice(0, 2) === "uk";
+      const HELP = {
+        car_image: uk
+          ? "Картинка авто замість малюнка. Поклади файл у /config/www/ (через Файловий редактор або SMB) і впиши шлях /local/назва.png — напр. /local/car.png. Можна й повний URL (https://…). Порожнє поле — векторне авто (клік по ньому перемикає вигляд). PNG із прозорим фоном виглядає найкраще."
+          : "Car picture instead of the drawing. Put the file in /config/www/ and enter /local/name.png — e.g. /local/car.png. A full URL (https://…) also works. Leave empty for the vector car (click it to switch). A transparent PNG looks best.",
+        car_scale: uk
+          ? "Розмір картинки авто у відсотках відносно блоку. Перетягни повзунок (деф. 110%)."
+          : "Car picture size as a percent of the panel. Drag to taste (default 110%).",
+      };
+      this._form.computeHelper = (s) => HELP[s.name] || "";
+    }
+  }
+
+  if (!customElements.get("solar-surplus-charging-card")) {
+    customElements.define("solar-surplus-charging-card", SolarSurplusChargingCard);
+    customElements.define(
+      "solar-surplus-charging-card-editor",
+      SolarSurplusChargingCardEditor
+    );
+    window.customCards = window.customCards || [];
+    window.customCards.push({
+      type: "solar-surplus-charging-card",
+      name: "Solar Surplus Charging",
+      description: "Control solar-surplus EV charging (Eveus + any inverter).",
+      preview: true,
+      documentationURL: "https://github.com/Fant0m771/ha_solar_surplus_charging",
+    });
+    console.info(`%c solar-surplus-charging-card %c ${CARD_VERSION} `, "background:#1b5e20;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
+  }
+})();

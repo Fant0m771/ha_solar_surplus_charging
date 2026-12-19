@@ -1,1 +1,1 @@
-"""Tests for the Eveus Solar Surplus integration."""
+"""Tests for the Solar Surplus Charging integration."""
