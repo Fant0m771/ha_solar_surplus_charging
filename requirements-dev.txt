@@ -1,7 +1,5 @@
 # Current HA test fixture (Python 3.13+).
-# 0.13.375 drops the obsolete habluetooth.util.recover_adapter patch that broke
-# fixture setup once a newer habluetooth removed that attribute.
-pytest-homeassistant-custom-component==0.13.375
+pytest-homeassistant-custom-component==0.13.370
 pytest-cov
 ruff==0.16.10
 mypy==2.4.0

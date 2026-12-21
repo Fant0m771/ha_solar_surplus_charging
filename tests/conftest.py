@@ -1,5 +1,7 @@
 """Shared test fixtures."""
 
+import importlib
+
 import pytest
 
 from custom_components.solar_surplus_charging.const import (
@@ -16,6 +18,25 @@ from custom_components.solar_surplus_charging.const import (
     CONF_PV_POWER,
     SIGN_DISCHARGE_POSITIVE,
 )
+
+
+def _noop_recover(*_args: object, **_kwargs: object) -> None:
+    """No-op stand-in for a removed habluetooth recovery helper."""
+    return None
+
+
+# pytest-homeassistant-custom-component's autouse ``mock_bluetooth_adapters``
+# fixture patches ``habluetooth.util.recover_adapter`` (and the
+# ``bluetooth_auto_recovery`` one). Current habluetooth no longer exposes that
+# attribute, so the patch errors at setup for every test. We don't use
+# bluetooth; define the targets so the patch resolves.
+for _mod_name in ("habluetooth.util", "bluetooth_auto_recovery"):
+    try:
+        _mod = importlib.import_module(_mod_name)
+    except ImportError:
+        continue
+    if not hasattr(_mod, "recover_adapter"):
+        _mod.recover_adapter = _noop_recover  # type: ignore[attr-defined]
 
 ENTRY_DATA = {
     CONF_BATTERY_POWER: "sensor.battery_power",
