@@ -348,11 +348,11 @@
            background: radial-gradient(130px 95px at 20% 32%, rgba(245, 182, 63, .20), transparent 70%), var(--secondary-background-color); }
     .viz.charging { background: radial-gradient(150px 110px at 20% 32%, rgba(245, 182, 63, .40), transparent 72%), var(--secondary-background-color); }
     .viz svg { width: 100%; max-width: 330px; height: auto; display: block; }
-    .viz .stage { position: relative; width: 100%; max-width: 330px; margin: 0 auto; }
+    .viz .stage { position: relative; width: 100%; max-width: none; margin: 0; align-self: stretch; }
     .viz .stage svg { max-width: none; }
-    .viz .car-img { position: absolute; left: 66%; top: 50%; transform: translate(-50%, -50%);
+    .viz .car-img { position: absolute; left: 83%; top: 50%; transform: translate(-50%, -50%);
             aspect-ratio: 1; object-fit: contain; object-position: center; pointer-events: none;
-            max-width: 64%; }
+            max-width: 60%; }
     .viz .state { font-size: .86rem; font-weight: 600; color: var(--secondary-text-color); display: inline-flex; align-items: center; gap: 7px; }
     .viz .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--secondary-text-color); }
     .viz.charging .state { color: var(--flow); }
@@ -363,21 +363,33 @@
     .readout .ri { --mdc-icon-size: 17px; color: var(--secondary-text-color); }
     .readout .rv { font-weight: 650; font-size: 1rem; }
     .readout .rk { font-size: .66rem; color: var(--secondary-text-color); }
-    .cable { fill: none; stroke: var(--secondary-text-color); stroke-width: 5; stroke-linecap: round; }
+    .cable { fill: none; stroke: var(--secondary-text-color); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .carbody { fill: var(--card-background-color); stroke: var(--primary-text-color); stroke-width: 3; stroke-linejoin: round; }
     .glass { fill: var(--primary-color); opacity: .18; }
     .wheel { fill: var(--primary-text-color); }
     .wheel-i { fill: var(--card-background-color); }
-    .box { fill: var(--card-background-color); stroke: var(--primary-text-color); stroke-width: 2.5; }
-    .screen { fill: var(--sun); opacity: .16; }
-    .bolt { fill: var(--sun); }
-    .ray { stroke: var(--sun); stroke-width: 1.8; stroke-linecap: round; }
-    .vent { stroke: var(--primary-text-color); stroke-width: 2; stroke-linecap: round; opacity: .45; }
-    .led { fill: var(--success-color, #43a047); }
+    /* inverter "screen": a Deye-style LCD with four full-circle gauges */
+    .inv-screen { fill: #ffffff; stroke: #15181d; stroke-width: 3; }
+    .inv-ring { fill: none; stroke: #20262f; stroke-width: 5; stroke-linecap: round; }
+    .inv-prog { fill: none; stroke: var(--flow); stroke-width: 5; stroke-linecap: round; }
+    .inv-cap { fill: var(--flow); }
+    .inv-val2 { font-size: 9px; font-weight: 800; fill: var(--flow); }
+    .inv-top { font-size: 8px; font-weight: 800; fill: var(--flow); }
+    .inv-unit { font-size: 5.5px; font-weight: 700; fill: #7a8089; letter-spacing: .3px; }
+    .inv-ico { fill: #20262f; }
+    .inv-ico-dk { stroke: #ffffff; stroke-width: 1.1; stroke-linecap: round; fill: #ffffff; }
+    .inv-ico-s { fill: none; stroke: #20262f; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .inv-ico-fill { fill: var(--flow); }
+    .inv-micro { fill: none; stroke: #e0455a; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .inv-c-ring { fill: none; stroke: var(--flow); stroke-width: 3; }
+    .inv-edge { fill: none; stroke: #aab0b8; stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
+    .inv-dot { fill: var(--flow); }
+    .inv-edge.on { stroke: var(--flow); animation: invdash .8s linear infinite; }
+    @keyframes invdash { to { stroke-dashoffset: -10; } }
+    .inv-car { fill: none; stroke: var(--flow); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .inv-car-l { fill: var(--flow); font-size: 7px; font-weight: 800; letter-spacing: .5px; }
     .viz.charging .cable { stroke: var(--flow); stroke-dasharray: 6 8; animation: flow .7s linear infinite; }
-    .viz.charging .bolt { animation: pulse 1.2s ease-in-out infinite; }
     @keyframes flow { to { stroke-dashoffset: -14; } }
-    @keyframes pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 
     /* header tools: style toggle, fullscreen, weather */
     .tools { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
@@ -450,9 +462,9 @@
     /* station style in fullscreen: blend into the dark, bigger, readable */
     :host(:fullscreen) .viz { background: transparent; overflow: visible;
             max-width: none; width: 100%; margin: 0; padding: 0; justify-content: center; }
-    :host(:fullscreen) .viz .stage { max-width: min(900px, 66vw); }
+    :host(:fullscreen) .viz .stage { max-width: min(1150px, 86vw); margin: 0 auto; align-self: center; }
     :host(:fullscreen) .viz .stage svg { max-width: none; width: 100%; height: auto; }
-    :host(:fullscreen) .viz .car-img { max-width: none; max-height: none; }
+    :host(:fullscreen) .viz .car-img { max-width: 60%; max-height: none; }
     :host(:fullscreen) .viz .state { color: #cdd4e0; font-size: 1.2rem; margin-top: 6px; }
     :host(:fullscreen) .readout { max-width: min(900px, 66vw); margin: 20px auto 0; }
     :host(:fullscreen) .readout .rv { color: #eef1f6; font-size: 1.45rem; }
@@ -507,35 +519,154 @@
         this._car = v === 1 || v === 2 ? v : 0;
       }
 
-      const svg = `<svg viewBox="0 0 330 150" role="img" aria-label="${label}">
-        <g transform="translate(0,17)">
-        <rect class="box" x="12" y="18" width="46" height="74" rx="7"/>
-        <rect class="screen" x="18" y="25" width="34" height="22" rx="3"/>
-        <g class="bolt">
-          <circle cx="30" cy="36" r="3.6"/>
-          <g class="ray">
-            <line x1="36" y1="36" x2="39" y2="36"/><line x1="24" y1="36" x2="21" y2="36"/>
-            <line x1="30" y1="30" x2="30" y2="27"/><line x1="30" y1="42" x2="30" y2="45"/>
-            <line x1="34.2" y1="31.8" x2="36.4" y2="29.6"/><line x1="25.8" y1="31.8" x2="23.6" y2="29.6"/>
-            <line x1="34.2" y1="40.2" x2="36.4" y2="42.4"/><line x1="25.8" y1="40.2" x2="23.6" y2="42.4"/>
-          </g>
-        </g>
-        <path class="bolt" d="M45 28 L41.5 36 L44.5 36 L43.5 44 L49 33.5 L45.5 33.5 Z"/>
-        <line class="vent" x1="19" y1="57" x2="51" y2="57"/>
-        <line class="vent" x1="19" y1="64" x2="51" y2="64"/>
-        <line class="vent" x1="19" y1="71" x2="43" y2="71"/>
-        <circle class="led" cx="48" cy="71" r="2.5"/>
-        <rect class="box" x="30" y="90" width="10" height="5" rx="2"/>
-        <rect class="box" x="146" y="66" width="9" height="12" rx="2"/>
-        <path class="cable" d="M40 94 C 72 112, 120 104, 150 78"/>
-        <g class="car-pick">${this._config.car_image ? "" : this._car_svg(this._car)}</g>
-        </g>
+      // --- inverter "screen": a dark LCD with four mini gauges ---
+      const watts = (eid) => {
+        const st = eid && S[eid];
+        if (!st) return null;
+        const v = num(st);
+        if (v === null) return null;
+        const u = (st.attributes.unit_of_measurement || "").toLowerCase();
+        return u.includes("kw") ? v * 1000 : v;
+      };
+      let pvW = watts(attrs.pv_power_entity);
+      let bW = watts(attrs.battery_power_entity);
+      if (bW !== null && attrs.battery_power_sign === "charge_positive") bW = -bW;
+      let soc = attrs.battery_soc_entity ? num(S[attrs.battery_soc_entity]) : null;
+      const gW = c.grid_power_entity ? watts(c.grid_power_entity) : null;
+      const loadW = c.load_power_entity ? watts(c.load_power_entity) : null;
+      const microW = c.microinverter_entity ? watts(c.microinverter_entity) : null;
+      const scale = Math.max(Math.abs(pvW || 0), Math.abs(gW || 0), Math.abs(loadW || 0), 1000);
+      const battSoc = soc === null ? 0 : Math.max(0, Math.min(1, soc / 100));
+      const maxKw = Math.max(1, Math.ceil(scale / 1000));
+      const gv = (w) => (w === null ? "—" : (w / 1000).toFixed(2)); // kW, 2 decimals
+
+      // one full-circle gauge (Deye "Classic"): thick dark ring with a bottom gap,
+      // green progress arc + green end caps, icon, green value, 0…max scale below.
+      const R = 27;
+      const GAP = 28; // degrees of open gap at the bottom
+      const pol = (cx, cy, r, deg) => [
+        cx + r * Math.cos((deg * Math.PI) / 180),
+        cy + r * Math.sin((deg * Math.PI) / 180),
+      ];
+      const ring = (cx, cy, frac, val, unit, scaleTxt, icon, top) => {
+        const f = Math.max(0, Math.min(1, frac || 0));
+        const a0 = 90 + GAP,
+          sweep = 360 - 2 * GAP;
+        const [sx, sy] = pol(cx, cy, R, a0);
+        const [tx, ty] = pol(cx, cy, R, a0 + sweep);
+        const [ex, ey] = pol(cx, cy, R, a0 + sweep * f);
+        const cap = (x, y) =>
+          `<rect class="inv-cap" x="${(x - 1.9).toFixed(1)}" y="${(y - 1.9).toFixed(1)}" width="3.8" height="3.8" rx=".8"/>`;
+        return `<g>
+          <path class="inv-ring" d="M${sx.toFixed(1)} ${sy.toFixed(1)} A ${R} ${R} 0 1 1 ${tx.toFixed(1)} ${ty.toFixed(1)}"/>
+          ${f > 0.004 ? `<path class="inv-prog" d="M${sx.toFixed(1)} ${sy.toFixed(1)} A ${R} ${R} 0 ${sweep * f > 180 ? 1 : 0} 1 ${ex.toFixed(1)} ${ey.toFixed(1)}"/>` : ""}
+          ${cap(sx, sy)}${cap(tx, ty)}
+          ${top ? `<text class="inv-top" x="${cx}" y="${cy - 17}" text-anchor="middle">${top}</text>` : ""}
+          <g transform="translate(${cx},${cy + (top ? -3 : -11)})">${icon}</g>
+          <text class="inv-val2" x="${cx}" y="${cy + (top ? 16 : 12)}" text-anchor="middle">${val}</text>
+          ${unit ? `<text class="inv-unit" x="${cx}" y="${cy + (top ? 23 : 20)}" text-anchor="middle">${unit}</text>` : ""}
+        </g>`;
+      };
+      // white glyphs centered at (0,0)
+      const icoPanel = `<g class="inv-ico-s"><circle cx="-7" cy="-8" r="2.3"/>
+          <line x1="-7" y1="-13" x2="-7" y2="-11.5"/><line x1="-11" y1="-8" x2="-9.6" y2="-8"/><line x1="-4.4" y1="-8" x2="-3" y2="-8"/><line x1="-9.8" y1="-10.8" x2="-8.8" y2="-9.8"/></g>
+        <path class="inv-ico" d="M-11 -4 L10 -4 L12 6 L-13 6 Z" opacity=".95"/>
+        <g class="inv-ico-dk"><line x1="-8" y1="-4" x2="-9.5" y2="6"/><line x1="-1.5" y1="-4" x2="-2.3" y2="6"/><line x1="5" y1="-4" x2="4.4" y2="6"/><line x1="-12" y1="1" x2="11" y2="1"/></g>`;
+      const icoPylon = `<g class="inv-ico-s"><line x1="-8" y1="9" x2="-3.5" y2="-8"/><line x1="8" y1="9" x2="3.5" y2="-8"/><line x1="-6" y1="-2" x2="6" y2="-2"/><line x1="-4.5" y1="3" x2="4.5" y2="3"/><line x1="-5" y1="-8" x2="5" y2="-8"/><line x1="-5" y1="-8" x2="3.5" y2="-2"/><line x1="5" y1="-8" x2="-3.5" y2="-2"/></g>`;
+      const icoBatt = `<g class="inv-ico-s"><rect x="-6.5" y="-6.5" width="13" height="14" rx="1.6"/><line x1="-2.2" y1="-9" x2="2.2" y2="-9"/></g>
+        <rect class="inv-ico-fill" x="-4.6" y="${(5.7 - 11.4 * battSoc).toFixed(1)}" width="9.2" height="${(11.4 * battSoc).toFixed(1)}" rx="1"/>
+        <path class="inv-ico-dk" d="M1 -4.5 L-2.8 1 L0 1 L-1 5.5 L3.2 -1 L0.6 -1 Z"/>`;
+      const icoHome = `<g class="inv-ico"><path d="M-10 2 L0 -9 L10 2 Z"/><rect x="-7" y="2" width="14" height="9" rx="1"/></g>`;
+
+      // gauge + centre geometry
+      const PV = { x: 48, y: 50 },
+        GR = { x: 184, y: 50 },
+        BT = { x: 48, y: 130 },
+        HM = { x: 184, y: 130 },
+        C = { x: 116, y: 90 };
+      // dotted flow edges gauge↔centre, routed orthogonally (90° elbow) like Deye
+      const edge = (g, on, into) => {
+        const left = g.x < C.x;
+        const topG = g.y < C.y;
+        const gx = left ? g.x + R + 2 : g.x - R - 2;
+        const bendX = left ? C.x - 24 : C.x + 24;
+        const entryY = C.y + (topG ? -6 : 6); // separate top/bottom so lines don't merge
+        const cEnd = left ? C.x - 16 : C.x + 16;
+        let pts = [
+          [gx, g.y],
+          [bendX, g.y],
+          [bendX, entryY],
+          [cEnd, entryY],
+        ];
+        if (!into) pts = pts.slice().reverse();
+        const d = pts.map((p, i) => `${i ? "L" : "M"} ${p[0]} ${p[1]}`).join(" ");
+        const dot = on
+          ? `<rect class="inv-dot" x="${(bendX - 1.6).toFixed(1)}" y="${(g.y - 1.6).toFixed(1)}" width="3.2" height="3.2" rx=".6"/>`
+          : "";
+        return `<path class="inv-edge ${on ? "on" : ""}" d="${d}" ${on ? 'marker-end="url(#ssFlow)"' : ""}/>${dot}`;
+      };
+      let edges = edge(PV, pvW !== null && pvW > 20, true);
+      edges += edge(HM, loadW !== null && loadW > 20, false);
+      edges +=
+        gW !== null && gW > 20
+          ? edge(GR, true, true)
+          : gW !== null && gW < -20
+            ? edge(GR, true, false)
+            : edge(GR, false, true);
+      edges +=
+        bW !== null && bW > 20
+          ? edge(BT, true, true)
+          : bW !== null && bW < -20
+            ? edge(BT, true, false)
+            : edge(BT, false, true);
+
+      // solid green "CAR" branch from the centre to the home gauge while charging —
+      // no arrowhead, and it enters the home gauge lower than the dotted load line
+      const carLine = charging
+        ? `<path class="inv-car" d="M${C.x} ${C.y + 14} V ${HM.y + 10} H ${HM.x - R - 1}"/>
+           <text class="inv-car-l" x="${C.x + 18}" y="${HM.y + 22}" text-anchor="middle">${(txt.car || "").toUpperCase()}</text>`
+        : "";
+      // microinverter (e.g. Deye GEN port) at the top-centre: value + glyph + arrow down
+      const microBlock =
+        microW !== null
+          ? `<text class="inv-val2" x="${C.x}" y="18" text-anchor="middle">${Math.round(microW)}W</text>
+             <g transform="translate(${C.x},33)">
+               <g class="inv-micro">
+                 <rect x="-10" y="-8" width="20" height="16" rx="1.5"/>
+                 <line x1="-10" y1="0" x2="10" y2="0"/>
+                 <line x1="-6" y1="-5" x2="6" y2="-5"/>
+                 <line x1="-6" y1="-2.5" x2="6" y2="-2.5" stroke-dasharray="1.6 1.6"/>
+                 <path d="M-6 4 q 3 -5 6 0 t 6 0"/>
+               </g>
+               <g class="inv-ico-s">
+                 <line x1="-10" y1="-4" x2="-16" y2="-4"/><line x1="-10" y1="4" x2="-16" y2="4"/>
+               </g>
+             </g>
+             <line class="inv-edge ${microW > 20 ? "on" : ""}" x1="${C.x}" y1="43" x2="${C.x}" y2="${C.y - 14}" ${microW > 20 ? 'marker-end="url(#ssFlow)"' : ""}/>`
+          : "";
+
+      const svg = `<svg viewBox="0 0 372 174" role="img" aria-label="${label}">
+        <defs><marker id="ssFlow" markerWidth="5" markerHeight="5" refX="2.4" refY="2.5" orient="auto">
+          <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--flow)"/></marker></defs>
+        <rect class="inv-screen" x="4" y="8" width="224" height="158" rx="16"/>
+        ${edges}
+        ${ring(PV.x, PV.y, pvW === null ? 0 : pvW / scale, gv(pvW), "KW", maxKw.toFixed(1), icoPanel)}
+        ${ring(GR.x, GR.y, gW === null ? 0 : Math.abs(gW) / scale, gv(gW === null ? null : Math.abs(gW)), "KW", maxKw.toFixed(1), icoPylon)}
+        ${ring(BT.x, BT.y, bW === null ? 0 : Math.abs(bW) / scale, gv(bW === null ? null : Math.abs(bW)), "KW", maxKw.toFixed(1), icoBatt, soc === null ? "" : `${Math.round(soc)}%`)}
+        ${ring(HM.x, HM.y, loadW === null ? 0 : Math.abs(loadW) / scale, gv(loadW === null ? null : Math.abs(loadW)), "KW", maxKw.toFixed(1), icoHome)}
+        ${microBlock}
+        ${carLine}
+        <circle class="inv-c-ring" cx="${C.x}" cy="${C.y}" r="12"/>
+        <path class="cable" d="M211 130 H 228 V 104 H 252"/>
+        <g class="car-pick" transform="translate(140,46) scale(0.63)">${this._config.car_image ? "" : this._car_svg(this._car)}</g>
       </svg>`;
       // A custom car picture renders as a real HTML <img> overlaid on the car
       // area (reliable for any format, incl. webp), not an SVG <image>.
-      const carScale = Number(this._config.car_scale) || 110;
+      // car_scale is a percentage; 100 ≈ the default car size. Sizing is by width
+      // (the image is square via aspect-ratio) so the setting always has an effect.
+      const carScale = Number(this._config.car_scale) || 100;
       const carImg = this._config.car_image
-        ? `<img class="car-img" style="height:${carScale}%" src="${this._config.car_image}${this._config.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
+        ? `<img class="car-img" style="width:${(carScale * 0.3).toFixed(1)}%" src="${this._config.car_image}${this._config.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
         : "";
 
       const r = (eid, lab, digits, icon) => {
@@ -1519,6 +1650,7 @@
         { name: "grid_import_today_entity", selector: { entity: { domain: "sensor" } } },
         { name: "grid_export_today_entity", selector: { entity: { domain: "sensor" } } },
         { name: "load_power_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "microinverter_entity", selector: { entity: { domain: "sensor" } } },
         { name: "sun_today_entity", selector: { entity: { domain: "sensor" } } },
         { name: "power_entity", selector: { entity: { domain: "sensor" } } },
         { name: "current_entity", selector: { entity: { domain: "sensor" } } },
