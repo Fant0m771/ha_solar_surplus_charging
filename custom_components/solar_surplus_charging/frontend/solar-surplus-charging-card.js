@@ -352,7 +352,7 @@
     .viz .stage svg { max-width: none; }
     .viz .car-img { position: absolute; left: 83%; top: 50%; transform: translate(-50%, -50%);
             aspect-ratio: 1; object-fit: contain; object-position: center; pointer-events: none;
-            max-width: 30%; }
+            max-width: 60%; }
     .viz .state { font-size: .86rem; font-weight: 600; color: var(--secondary-text-color); display: inline-flex; align-items: center; gap: 7px; }
     .viz .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--secondary-text-color); }
     .viz.charging .state { color: var(--flow); }
@@ -464,7 +464,7 @@
             max-width: none; width: 100%; margin: 0; padding: 0; justify-content: center; }
     :host(:fullscreen) .viz .stage { max-width: min(1150px, 86vw); margin: 0 auto; align-self: center; }
     :host(:fullscreen) .viz .stage svg { max-width: none; width: 100%; height: auto; }
-    :host(:fullscreen) .viz .car-img { max-width: 30%; max-height: none; }
+    :host(:fullscreen) .viz .car-img { max-width: 60%; max-height: none; }
     :host(:fullscreen) .viz .state { color: #cdd4e0; font-size: 1.2rem; margin-top: 6px; }
     :host(:fullscreen) .readout { max-width: min(900px, 66vw); margin: 20px auto 0; }
     :host(:fullscreen) .readout .rv { color: #eef1f6; font-size: 1.45rem; }
@@ -624,7 +624,7 @@
       // no arrowhead, and it enters the home gauge lower than the dotted load line
       const carLine = charging
         ? `<path class="inv-car" d="M${C.x} ${C.y + 14} V ${HM.y + 10} H ${HM.x - R - 1}"/>
-           <text class="inv-car-l" x="${C.x + 18}" y="${HM.y + 22}" text-anchor="middle">CAR</text>`
+           <text class="inv-car-l" x="${C.x + 18}" y="${HM.y + 22}" text-anchor="middle">${(txt.car || "").toUpperCase()}</text>`
         : "";
       // microinverter (e.g. Deye GEN port) at the top-centre: value + glyph + arrow down
       const microBlock =
@@ -662,9 +662,11 @@
       </svg>`;
       // A custom car picture renders as a real HTML <img> overlaid on the car
       // area (reliable for any format, incl. webp), not an SVG <image>.
-      const carScale = Number(this._config.car_scale) || 110;
+      // car_scale is a percentage; 100 ≈ the default car size. Sizing is by width
+      // (the image is square via aspect-ratio) so the setting always has an effect.
+      const carScale = Number(this._config.car_scale) || 100;
       const carImg = this._config.car_image
-        ? `<img class="car-img" style="height:${carScale}%" src="${this._config.car_image}${this._config.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
+        ? `<img class="car-img" style="width:${(carScale * 0.3).toFixed(1)}%" src="${this._config.car_image}${this._config.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
         : "";
 
       const r = (eid, lab, digits, icon) => {
