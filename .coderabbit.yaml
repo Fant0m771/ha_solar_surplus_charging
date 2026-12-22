@@ -1,0 +1,13 @@
+# CodeRabbit configuration — https://docs.coderabbit.ai/reference/configuration
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+language: en-US
+reviews:
+  profile: chill
+  auto_review:
+    enabled: true
+    # Review pull requests while they are still drafts, not only once marked ready.
+    drafts: true
+  auto_approvals:
+    # Submit the review as "request changes" when there are blocking findings,
+    # and approve automatically once the required comment threads are resolved.
+    enabled: true
