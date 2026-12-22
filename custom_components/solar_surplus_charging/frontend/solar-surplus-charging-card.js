@@ -535,7 +535,12 @@
       const gW = c.grid_power_entity ? watts(c.grid_power_entity) : null;
       const loadW = c.load_power_entity ? watts(c.load_power_entity) : null;
       const microW = c.microinverter_entity ? watts(c.microinverter_entity) : null;
-      const scale = Math.max(Math.abs(pvW || 0), Math.abs(gW || 0), Math.abs(loadW || 0), 1000);
+      // Gauge full-scale (W): the configured max_power (kW) if set, else adapt to the
+      // largest current flow. Fixed max_power keeps each arc proportional to a real
+      // ceiling (e.g. the inverter's 15 kW) instead of to whatever is biggest now.
+      const maxW = (Number(c.max_power) || 0) * 1000;
+      const scale =
+        maxW > 0 ? maxW : Math.max(Math.abs(pvW || 0), Math.abs(gW || 0), Math.abs(loadW || 0), 1000);
       const battSoc = soc === null ? 0 : Math.max(0, Math.min(1, soc / 100));
       const maxKw = Math.max(1, Math.ceil(scale / 1000));
       const gv = (w) => (w === null ? "—" : (w / 1000).toFixed(2)); // kW, 2 decimals
@@ -1651,6 +1656,7 @@
         { name: "grid_export_today_entity", selector: { entity: { domain: "sensor" } } },
         { name: "load_power_entity", selector: { entity: { domain: "sensor" } } },
         { name: "microinverter_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "max_power", selector: { number: { min: 1, max: 100, step: 0.5, unit_of_measurement: "kW", mode: "box" } } },
         { name: "sun_today_entity", selector: { entity: { domain: "sensor" } } },
         { name: "power_entity", selector: { entity: { domain: "sensor" } } },
         { name: "current_entity", selector: { entity: { domain: "sensor" } } },
