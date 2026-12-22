@@ -1,7 +1,7 @@
 """The pure control law (decide) — no Home Assistant needed."""
 
 from custom_components.solar_surplus_charging.const import Status
-from custom_components.solar_surplus_charging.coordinator import decide
+from custom_components.solar_surplus_charging.coordinator import auto_start_tick, decide
 
 
 def d(**kw):
@@ -103,3 +103,66 @@ def test_solar_only_regulates_when_soc_ok():
 def test_solar_only_never_disables():
     r = d(mode="solar_only", soc=50, soc_start=95)
     assert r.disable is False  # unlike balance, solar_only only pauses
+
+
+# --- auto-start (edge-triggered) ---------------------------------------------
+
+
+def a(**kw):
+    base = dict(auto_start=True, enabled=False, armed=False, soc=90.0, threshold=90.0)
+    base.update(kw)
+    return auto_start_tick(**base)
+
+
+def test_auto_start_arms_below_threshold():
+    # Below the level it never enables, and it arms for the next crossing.
+    assert a(soc=80, threshold=90) == (False, True)
+
+
+def test_auto_start_fires_on_upward_crossing():
+    # Armed (battery was below) and now at/above the level -> fire once.
+    assert a(soc=92, threshold=90, armed=True) == (True, False)
+
+
+def test_auto_start_does_not_fire_without_arming():
+    # At/above the level but never dipped below (armed False) -> stay off.
+    assert a(soc=92, threshold=90, armed=False) == (False, False)
+
+
+def test_auto_start_respects_manual_off_at_full():
+    # The bug: manual off while the battery sits above the level must stick.
+    # After running above the level the flag is consumed (armed False), so the
+    # off is not undone.
+    assert a(enabled=False, armed=False, soc=100, threshold=90) == (False, False)
+
+
+def test_auto_start_consumes_arm_while_running():
+    # While the diversion runs above the level, a stray arm is cleared so a
+    # later manual off is not immediately reversed.
+    assert a(enabled=True, armed=True, soc=100, threshold=90) == (False, False)
+
+
+def test_auto_start_re_enables_after_balance_self_disable():
+    # Self-disable happens at the floor (below the level) -> arms; once the
+    # battery recovers above the level it fires again.
+    _, armed = a(enabled=True, armed=False, soc=70, threshold=90)  # floor
+    assert armed is True
+    assert a(enabled=False, armed=armed, soc=95, threshold=90) == (True, False)
+
+
+def test_auto_start_ignores_unknown_soc():
+    assert a(soc=None, armed=True) == (False, True)
+    assert a(soc=None, armed=False) == (False, False)
+
+
+def test_auto_start_ignores_non_finite_soc():
+    # A "nan" sensor reading arrives here as NaN (float("nan")), which satisfies
+    # neither comparison; treat it like unknown -> never enable, keep the arm.
+    assert a(soc=float("nan"), armed=True) == (False, True)
+    assert a(soc=float("nan"), armed=False) == (False, False)
+
+
+def test_auto_start_off_never_fires_but_keeps_arm():
+    # With the feature off it never enables, but a pending crossing is kept so
+    # turning it on later behaves correctly.
+    assert a(auto_start=False, armed=True, soc=95, threshold=90) == (False, True)

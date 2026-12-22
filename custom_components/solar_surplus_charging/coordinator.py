@@ -135,6 +135,35 @@ def decide(
     return Decision(Status.BALANCED.value, pause=pause_out)
 
 
+def auto_start_tick(
+    *,
+    auto_start: bool,
+    enabled: bool,
+    armed: bool,
+    soc: float | None,
+    threshold: float,
+) -> tuple[bool, bool]:
+    """Edge-triggered auto-start.
+
+    Returns ``(enable, armed_next)``. ``enable`` is True only on an upward
+    crossing of the PV-SOC threshold while armed, so a manual off made at or
+    above the threshold is respected instead of being switched straight back
+    on. The flag re-arms whenever the battery is below the threshold (e.g.
+    after a balance-floor self-disable), so the diversion starts again once the
+    battery recovers, and is consumed once the diversion runs above the
+    threshold.
+    """
+    if soc is None or not math.isfinite(soc):
+        return False, armed  # unknown or non-finite (NaN) → never enable, keep arm
+    if soc < threshold:
+        return False, True  # below the level → (re)arm, never enable
+    if enabled:
+        return False, False  # running above the level → crossing consumed
+    if auto_start and armed:
+        return True, False  # fresh upward crossing → fire once
+    return False, armed
+
+
 class SurplusController:
     """Reads states on a schedule, decides, and acts on the charger."""
 
@@ -143,6 +172,7 @@ class SurplusController:
         self.entry = entry
         self.enabled: bool = DEFAULT_ENABLED
         self.auto_start: bool = False
+        self._auto_armed: bool = False
         self.mode: str = DEFAULT_MODE
         self.values: dict[str, float] = dict(NUMBER_DEFAULTS)
         self.status: str = Status.DISABLED.value
@@ -192,6 +222,12 @@ class SurplusController:
             if self._paused:
                 self._paused = False
                 self.hass.async_create_task(self._set_stop(False))
+        else:
+            # A manual off also cancels a pending auto-start arm, so a crossing
+            # the user turned off is not switched back on by the next tick. The
+            # balance self-disable path writes self.enabled directly (see
+            # _apply), so its re-arm is preserved.
+            self._auto_armed = False
         self.request_tick()
 
     @callback
@@ -295,14 +331,17 @@ class SurplusController:
     async def _run(self) -> None:
         async with self._lock:
             soc_now = self._num(self.conf(CONF_BATTERY_SOC))
-            # Optional auto-start: when the PV (home) battery reaches the
-            # threshold, turn the surplus diversion on by itself.
-            if (
-                self.auto_start
-                and not self.enabled
-                and soc_now is not None
-                and soc_now >= self.values.get("auto_start_soc", 100.0)
-            ):
+            # Optional auto-start: turn the surplus diversion on by itself when
+            # the PV (home) battery rises through the threshold. Edge-triggered,
+            # so a manual off at/above the threshold is not immediately undone.
+            enable_now, self._auto_armed = auto_start_tick(
+                auto_start=self.auto_start,
+                enabled=self.enabled,
+                armed=self._auto_armed,
+                soc=soc_now,
+                threshold=self.values.get("auto_start_soc", 100.0),
+            )
+            if enable_now:
                 self.set_enabled(True)
             cur_raw = self._num(self.conf(CONF_CHARGER_CURRENT))
             cur = int(cur_raw) if cur_raw is not None else None
