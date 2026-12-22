@@ -358,7 +358,7 @@
     .viz.charging .state { color: var(--flow); }
     .viz.charging .dot { background: var(--flow); }
     .viz .car-pick:hover { opacity: .85; }
-    .readout { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+    .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
     .readout .r { display: flex; flex-direction: column; align-items: center; gap: 1px; }
     .readout .ri { --mdc-icon-size: 17px; color: var(--secondary-text-color); }
     .readout .rv { font-weight: 650; font-size: clamp(.78rem, 3vw, 1rem); white-space: nowrap; }
