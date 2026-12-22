@@ -361,7 +361,7 @@
     .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
     .readout .r { display: flex; flex-direction: column; align-items: center; gap: 1px; }
     .readout .ri { --mdc-icon-size: 17px; color: var(--secondary-text-color); }
-    .readout .rv { font-weight: 650; font-size: clamp(.78rem, 3vw, 1rem); white-space: nowrap; }
+    .readout .rv { font-weight: 650; font-size: clamp(.78rem, 3vw, 1rem); }
     .readout .rk { font-size: .66rem; color: var(--secondary-text-color); }
     .cable { fill: none; stroke: var(--secondary-text-color); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .carbody { fill: var(--card-background-color); stroke: var(--primary-text-color); stroke-width: 3; stroke-linejoin: round; }
@@ -684,7 +684,10 @@
         const v = num(st);
         const u = st.attributes.unit_of_measurement || "";
         const shown = v === null ? st.state : Number(v.toFixed(digits));
-        return `<div class="r"><ha-icon class="ri" icon="${icon}"></ha-icon><div class="rv">${shown} ${u}</div><div class="rk">${lab}</div></div>`;
+        // Bind value and unit with a non-breaking space so the unit never
+        // orphans to a second line; the grid cell may still wrap long raw
+        // values (e.g. a session time) at their own spaces instead of clipping.
+        return `<div class="r"><ha-icon class="ri" icon="${icon}"></ha-icon><div class="rv">${shown} ${u}</div><div class="rk">${lab}</div></div>`;
       };
       let readout = r(powerE, txt.power, 2, "mdi:flash");
       readout += r(currentE, txt.cur, 1, "mdi:sine-wave");
