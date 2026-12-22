@@ -361,7 +361,7 @@
     .readout { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
     .readout .r { display: flex; flex-direction: column; align-items: center; gap: 1px; }
     .readout .ri { --mdc-icon-size: 17px; color: var(--secondary-text-color); }
-    .readout .rv { font-weight: 650; font-size: 1rem; }
+    .readout .rv { font-weight: 650; font-size: clamp(.78rem, 3vw, 1rem); white-space: nowrap; }
     .readout .rk { font-size: .66rem; color: var(--secondary-text-color); }
     .cable { fill: none; stroke: var(--secondary-text-color); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .carbody { fill: var(--card-background-color); stroke: var(--primary-text-color); stroke-width: 3; stroke-linejoin: round; }
