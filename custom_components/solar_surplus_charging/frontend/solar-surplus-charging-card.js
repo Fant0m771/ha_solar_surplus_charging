@@ -358,10 +358,10 @@
     .viz.charging .state { color: var(--flow); }
     .viz.charging .dot { background: var(--flow); }
     .viz .car-pick:hover { opacity: .85; }
-    .readout { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+    .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
     .readout .r { display: flex; flex-direction: column; align-items: center; gap: 1px; }
     .readout .ri { --mdc-icon-size: 17px; color: var(--secondary-text-color); }
-    .readout .rv { font-weight: 650; font-size: 1rem; }
+    .readout .rv { font-weight: 650; font-size: clamp(.78rem, 3vw, 1rem); }
     .readout .rk { font-size: .66rem; color: var(--secondary-text-color); }
     .cable { fill: none; stroke: var(--secondary-text-color); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .carbody { fill: var(--card-background-color); stroke: var(--primary-text-color); stroke-width: 3; stroke-linejoin: round; }
@@ -535,7 +535,12 @@
       const gW = c.grid_power_entity ? watts(c.grid_power_entity) : null;
       const loadW = c.load_power_entity ? watts(c.load_power_entity) : null;
       const microW = c.microinverter_entity ? watts(c.microinverter_entity) : null;
-      const scale = Math.max(Math.abs(pvW || 0), Math.abs(gW || 0), Math.abs(loadW || 0), 1000);
+      // Gauge full-scale (W): the configured max_power (kW) if set, else adapt to the
+      // largest current flow. Fixed max_power keeps each arc proportional to a real
+      // ceiling (e.g. the inverter's 15 kW) instead of to whatever is biggest now.
+      const maxW = (Number(c.max_power) || 0) * 1000;
+      const scale =
+        maxW > 0 ? maxW : Math.max(Math.abs(pvW || 0), Math.abs(gW || 0), Math.abs(loadW || 0), 1000);
       const battSoc = soc === null ? 0 : Math.max(0, Math.min(1, soc / 100));
       const maxKw = Math.max(1, Math.ceil(scale / 1000));
       const gv = (w) => (w === null ? "—" : (w / 1000).toFixed(2)); // kW, 2 decimals
@@ -621,10 +626,14 @@
             : edge(BT, false, true);
 
       // solid green "CAR" branch from the centre to the home gauge while charging —
-      // no arrowhead, and it enters the home gauge lower than the dotted load line
+      // no arrowhead, and it enters the home gauge lower than the dotted load line.
+      // "CAR" sits at the left; the charging power (kW into the car) to its right.
+      const chgW = watts(powerE);
+      const carMid = (C.x + (HM.x - R - 1)) / 2; // centre of the horizontal CAR segment
       const carLine = charging
         ? `<path class="inv-car" d="M${C.x} ${C.y + 14} V ${HM.y + 10} H ${HM.x - R - 1}"/>
-           <text class="inv-car-l" x="${C.x + 18}" y="${HM.y + 22}" text-anchor="middle">${(txt.car || "").toUpperCase()}</text>`
+           <text class="inv-car-l" x="${carMid - 8}" y="${HM.y + 4}" text-anchor="middle">CAR</text>
+           ${chgW === null ? "" : `<text class="inv-car-l" x="${carMid}" y="${HM.y + 24}" text-anchor="middle">${(chgW / 1000).toFixed(2)} kW</text>`}`
         : "";
       // microinverter (e.g. Deye GEN port) at the top-centre: value + glyph + arrow down
       const microBlock =
@@ -657,7 +666,7 @@
         ${microBlock}
         ${carLine}
         <circle class="inv-c-ring" cx="${C.x}" cy="${C.y}" r="12"/>
-        <path class="cable" d="M211 130 H 228 V 104 H 252"/>
+        <path class="cable" d="M211 130 H 228 V 104 H 252"${charging ? ' marker-end="url(#ssFlow)"' : ""}/>
         <g class="car-pick" transform="translate(140,46) scale(0.63)">${this._config.car_image ? "" : this._car_svg(this._car)}</g>
       </svg>`;
       // A custom car picture renders as a real HTML <img> overlaid on the car
@@ -675,7 +684,10 @@
         const v = num(st);
         const u = st.attributes.unit_of_measurement || "";
         const shown = v === null ? st.state : Number(v.toFixed(digits));
-        return `<div class="r"><ha-icon class="ri" icon="${icon}"></ha-icon><div class="rv">${shown} ${u}</div><div class="rk">${lab}</div></div>`;
+        // Bind value and unit with a non-breaking space so the unit never
+        // orphans to a second line; the grid cell may still wrap long raw
+        // values (e.g. a session time) at their own spaces instead of clipping.
+        return `<div class="r"><ha-icon class="ri" icon="${icon}"></ha-icon><div class="rv">${shown} ${u}</div><div class="rk">${lab}</div></div>`;
       };
       let readout = r(powerE, txt.power, 2, "mdi:flash");
       readout += r(currentE, txt.cur, 1, "mdi:sine-wave");
@@ -1651,6 +1663,7 @@
         { name: "grid_export_today_entity", selector: { entity: { domain: "sensor" } } },
         { name: "load_power_entity", selector: { entity: { domain: "sensor" } } },
         { name: "microinverter_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "max_power", selector: { number: { min: 1, max: 100, step: 0.5, unit_of_measurement: "kW", mode: "box" } } },
         { name: "sun_today_entity", selector: { entity: { domain: "sensor" } } },
         { name: "power_entity", selector: { entity: { domain: "sensor" } } },
         { name: "current_entity", selector: { entity: { domain: "sensor" } } },
