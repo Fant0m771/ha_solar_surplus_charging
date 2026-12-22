@@ -626,10 +626,14 @@
             : edge(BT, false, true);
 
       // solid green "CAR" branch from the centre to the home gauge while charging —
-      // no arrowhead, and it enters the home gauge lower than the dotted load line
+      // no arrowhead, and it enters the home gauge lower than the dotted load line.
+      // "CAR" sits at the left; the charging power (kW into the car) to its right.
+      const chgW = watts(powerE);
+      const carMid = (C.x + (HM.x - R - 1)) / 2; // centre of the horizontal CAR segment
       const carLine = charging
         ? `<path class="inv-car" d="M${C.x} ${C.y + 14} V ${HM.y + 10} H ${HM.x - R - 1}"/>
-           <text class="inv-car-l" x="${C.x + 18}" y="${HM.y + 22}" text-anchor="middle">${(txt.car || "").toUpperCase()}</text>`
+           <text class="inv-car-l" x="${carMid - 8}" y="${HM.y + 4}" text-anchor="middle">CAR</text>
+           ${chgW === null ? "" : `<text class="inv-car-l" x="${carMid}" y="${HM.y + 24}" text-anchor="middle">${(chgW / 1000).toFixed(2)} kW</text>`}`
         : "";
       // microinverter (e.g. Deye GEN port) at the top-centre: value + glyph + arrow down
       const microBlock =
@@ -662,7 +666,7 @@
         ${microBlock}
         ${carLine}
         <circle class="inv-c-ring" cx="${C.x}" cy="${C.y}" r="12"/>
-        <path class="cable" d="M211 130 H 228 V 104 H 252"/>
+        <path class="cable" d="M211 130 H 228 V 104 H 252"${charging ? ' marker-end="url(#ssFlow)"' : ""}/>
         <g class="car-pick" transform="translate(140,46) scale(0.63)">${this._config.car_image ? "" : this._car_svg(this._car)}</g>
       </svg>`;
       // A custom car picture renders as a real HTML <img> overlaid on the car
