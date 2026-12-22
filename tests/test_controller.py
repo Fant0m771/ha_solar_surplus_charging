@@ -155,6 +155,13 @@ def test_auto_start_ignores_unknown_soc():
     assert a(soc=None, armed=False) == (False, False)
 
 
+def test_auto_start_ignores_non_finite_soc():
+    # A "nan" sensor reading arrives here as NaN (float("nan")), which satisfies
+    # neither comparison; treat it like unknown -> never enable, keep the arm.
+    assert a(soc=float("nan"), armed=True) == (False, True)
+    assert a(soc=float("nan"), armed=False) == (False, False)
+
+
 def test_auto_start_off_never_fires_but_keeps_arm():
     # With the feature off it never enables, but a pending crossing is kept so
     # turning it on later behaves correctly.

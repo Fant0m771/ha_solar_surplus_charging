@@ -153,8 +153,8 @@ def auto_start_tick(
     battery recovers, and is consumed once the diversion runs above the
     threshold.
     """
-    if soc is None:
-        return False, armed
+    if soc is None or not math.isfinite(soc):
+        return False, armed  # unknown or non-finite (NaN) → never enable, keep arm
     if soc < threshold:
         return False, True  # below the level → (re)arm, never enable
     if enabled:
@@ -222,6 +222,12 @@ class SurplusController:
             if self._paused:
                 self._paused = False
                 self.hass.async_create_task(self._set_stop(False))
+        else:
+            # A manual off also cancels a pending auto-start arm, so a crossing
+            # the user turned off is not switched back on by the next tick. The
+            # balance self-disable path writes self.enabled directly (see
+            # _apply), so its re-arm is preserved.
+            self._auto_armed = False
         self.request_tick()
 
     @callback
