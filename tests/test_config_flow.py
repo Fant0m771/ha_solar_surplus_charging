@@ -10,6 +10,7 @@ from custom_components.solar_surplus_charging.chargers import (
     charger_type_options,
     resolve_from_device,
 )
+from custom_components.solar_surplus_charging.config_flow import _finalize_inverter
 from custom_components.solar_surplus_charging.const import (
     CHARGER_TYPE_CUSTOM,
     CONF_BATTERY_POWER,
@@ -23,6 +24,7 @@ from custom_components.solar_surplus_charging.const import (
     CONF_CHARGER_TYPE,
     CONF_CHARGING_VALUE,
     CONF_GRID,
+    CONF_INVERTER_DEVICE,
     CONF_INVERTER_TYPE,
     CONF_PHASE_POWER,
     CONF_PV_POWER,
@@ -138,6 +140,36 @@ def test_resolve_solarman_three_phase_skips_phase(monkeypatch):
     assert out[CONF_BATTERY_POWER] == "sensor.deye_15k_battery_power"
     # three-phase: phase power is left to the user, not auto-resolved
     assert CONF_PHASE_POWER not in out
+
+
+def test_preset_finalizer_requires_mandatory_sensors(monkeypatch):
+    # A preset that resolves battery power + PV but not SOC must not save a
+    # half-mapping (missing SOC would silently skip the controller's SOC gates).
+    monkeypatch.setattr(
+        inverters,
+        "resolve_from_device",
+        lambda hass, dev, key: {
+            CONF_BATTERY_POWER: "sensor.bp",
+            CONF_PV_POWER: "sensor.pv",
+            CONF_BATTERY_POWER_SIGN: SIGN_DISCHARGE_POSITIVE,
+        },
+    )
+    assert _finalize_inverter("solarman", None, {CONF_INVERTER_DEVICE: "dev"}) is None
+
+    # All three mandatory sensors present → accepted.
+    monkeypatch.setattr(
+        inverters,
+        "resolve_from_device",
+        lambda hass, dev, key: {
+            CONF_BATTERY_POWER: "sensor.bp",
+            CONF_BATTERY_SOC: "sensor.soc",
+            CONF_PV_POWER: "sensor.pv",
+            CONF_BATTERY_POWER_SIGN: SIGN_DISCHARGE_POSITIVE,
+        },
+    )
+    out = _finalize_inverter("solarman", None, {CONF_INVERTER_DEVICE: "dev"})
+    assert out is not None
+    assert out[CONF_BATTERY_SOC] == "sensor.soc"
 
 
 def test_resolve_eveus_from_device(monkeypatch):

@@ -81,10 +81,15 @@ def _find(entries: list[Any], domain: str, suffix: str | None) -> str | None:
 
 
 def is_three_phase(hass: HomeAssistant, device_id: str) -> bool:
-    """True when the device exposes per-phase power sensors (L1/L2/L3)."""
+    """True when the device exposes per-phase power sensors (L1/L2/L3).
+
+    Disabled entities count: phase count is a property of the hardware, so a
+    disabled per-phase sensor must not make a three-phase inverter look
+    single-phase (which would wrongly map its total load to the phase limit).
+    """
     reg = er.async_get(hass)
     entries = er.async_entries_for_device(
-        reg, device_id, include_disabled_entities=False
+        reg, device_id, include_disabled_entities=True
     )
     return any(
         e.entity_id.startswith("sensor.") and _PER_PHASE.search(e.entity_id)
@@ -118,10 +123,7 @@ def resolve_from_device(
     put(CONF_BATTERY_SOC, "sensor", itype.battery_soc)
     put(CONF_PV_POWER, "sensor", itype.pv_power)
     put(CONF_GRID, "binary_sensor", itype.grid)
-    if not any(
-        e.entity_id.startswith("sensor.") and _PER_PHASE.search(e.entity_id)
-        for e in entries
-    ):
+    if not is_three_phase(hass, device_id):
         # single-phase: the single load-power sensor is the phase to protect
         put(CONF_PHASE_POWER, "sensor", itype.load_power)
     return out

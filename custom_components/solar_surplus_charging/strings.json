@@ -20,7 +20,7 @@
           "battery_soc": "PV battery SOC sensor",
           "pv_power": "Solar (PV) power sensor",
           "grid": "Grid-connected sensor (optional)",
-          "phase_power": "Charger phase power sensor (3-phase)"
+          "phase_power": "Charger phase power sensor (optional; three-phase, or if not auto-detected)"
         }
       },
       "charger": {
@@ -65,7 +65,7 @@
           "battery_soc": "PV battery SOC sensor",
           "pv_power": "Solar (PV) power sensor",
           "grid": "Grid-connected sensor (optional)",
-          "phase_power": "Charger phase power sensor (3-phase)"
+          "phase_power": "Charger phase power sensor (optional; three-phase, or if not auto-detected)"
         }
       },
       "charger": {

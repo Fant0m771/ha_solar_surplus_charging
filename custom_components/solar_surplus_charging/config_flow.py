@@ -132,7 +132,13 @@ def _finalize_inverter(
     if type_key != INVERTER_TYPE_CUSTOM:
         device_id = user_input[CONF_INVERTER_DEVICE]
         resolved = inverters.resolve_from_device(hass, device_id, type_key)
-        if CONF_BATTERY_POWER not in resolved:
+        # Battery power, SOC and PV are all mandatory for the control law; grid
+        # and phase power stay optional. A preset that resolves only some of them
+        # must not save a half-mapping (missing SOC skips the SOC gates, missing
+        # PV leaves the controller stuck in WAITING_SUN).
+        if not all(
+            k in resolved for k in (CONF_BATTERY_POWER, CONF_BATTERY_SOC, CONF_PV_POWER)
+        ):
             return None
         out[CONF_INVERTER_DEVICE] = device_id
         out.update(resolved)
@@ -258,11 +264,16 @@ class SurplusOptionsFlow(OptionsFlow):
         if user_input is not None:
             self._base = user_input
             return await self.async_step_inverter()
+        # Entries created before the inverter adapter have no CONF_INVERTER_TYPE;
+        # fall back to "custom" so they reopen on their manual sensor mapping
+        # instead of the (default) preset device picker. Stored types win.
+        suggested = {
+            CONF_INVERTER_TYPE: INVERTER_TYPE_CUSTOM,
+            **self.config_entry.data,
+        }
         return self.async_show_form(
             step_id="init",
-            data_schema=self.add_suggested_values_to_schema(
-                _types_schema(), self.config_entry.data
-            ),
+            data_schema=self.add_suggested_values_to_schema(_types_schema(), suggested),
         )
 
     async def async_step_inverter(

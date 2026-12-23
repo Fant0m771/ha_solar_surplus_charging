@@ -65,14 +65,15 @@ fights deliberate night/grid charging.
 1. Add this repository as a custom repository (category *Integration*) or find it
    in the Marketplace, then install.
 2. Restart Home Assistant.
-3. **Settings → Devices & Services → Add Integration → Solar Surplus Charging**,
-   then two steps — the **inverter** and the **charger**. For a preset, pick the
-   device and the integration auto‑resolves its entities (on a three‑phase
-   inverter, also pick the phase to protect); for **Other / Custom**, map the
-   entities by hand — the inverter's battery‑power (+ sign), SOC, PV, optional
-   grid and phase sensors, and the charger's charging‑current `number`, a
-   charging‑state entity (and the value that means "charging"), with an optional
-   pause switch and readout sensors.
+3. **Settings → Devices & Services → Add Integration → Solar Surplus Charging**.
+   First choose the **inverter type** and **charger type** — a preset, or
+   **Other (from entities)** to map by hand — then map each on its own step. For
+   a preset, pick the device and the integration auto‑resolves its entities (on a
+   three‑phase inverter, also pick the phase to protect); for **Other**, enter the
+   entities — the inverter's battery‑power (+ sign), SOC, PV, optional grid and
+   phase sensors, and the charger's charging‑current `number`, a charging‑state
+   entity (and the value that means "charging"), with an optional pause switch and
+   readout sensors.
 
 ### The card
 
@@ -86,8 +87,10 @@ power with direction, SOC, PV) and sliders for the settings. Card options:
 - **Battery power sign**: Deye reports discharging as positive — pick the option
   that matches your inverter.
 - Set a **Phase power sensor** so the controller can protect the inverter phase
-  when the grid is down — the Deye preset fills this automatically on a
-  single‑phase inverter; on three‑phase you pick the phase.
+  when the grid is down. The Deye preset fills it on a single‑phase inverter when
+  the load‑power entity is enabled, and asks you to pick the phase on three‑phase.
+  Phase protection is optional, so if the status sensor's `phase_power_entity`
+  ends up empty, set it yourself (enable or choose the sensor via **Configure**).
 
 ### Development
 
@@ -143,12 +146,13 @@ If this integration is useful to you, you can buy me a coffee through [monobank]
    Marketplace та встановіть.
 2. Перезапустіть Home Assistant.
 3. **Налаштування → Пристрої та служби → Додати інтеграцію → Solar Surplus
-   Charging**, далі два кроки — **інвертор** і **зарядка**. Для пресета оберіть
-   пристрій, і інтеграція сама знайде його сутності (на трифазному інверторі ще
-   оберіть фазу для захисту); для **Іншої / власної** — вкажіть сутності вручну:
-   для інвертора — потужність батареї (+ знак), SOC, PV, опційно grid і сенсор
-   фази; для зарядки — `number` струму, сутність стану заряджання (і значення
-   «заряджає»), за бажанням вимикач паузи й сенсори показників.
+   Charging**. Спершу оберіть **тип інвертора** і **тип зарядки** — пресет або
+   **Інший (з сенсорів)** для ручного задання — далі вкажіть кожен на своєму
+   кроці. Для пресета оберіть пристрій, і інтеграція сама знайде його сутності (на
+   трифазному інверторі ще оберіть фазу для захисту); для **Іншого** — вкажіть
+   сутності вручну: для інвертора — потужність батареї (+ знак), SOC, PV, опційно
+   grid і сенсор фази; для зарядки — `number` струму, сутність стану заряджання (і
+   значення «заряджає»), за бажанням вимикач паузи й сенсори показників.
 
 ### Картка
 
@@ -162,7 +166,9 @@ SOC, PV) і повзунки налаштувань. Опції: `device`, `titl
 - **Знак потужності батареї**: Deye показує розряд як «плюс» — оберіть варіант під
   свій інвертор.
 - Задайте **сенсор потужності фази**, щоб контролер беріг фазу інвертора без
-  мережі — пресет Deye заповнює його автоматично на однофазному інверторі; на
-  трифазному фазу обираєте ви.
+  мережі. Пресет Deye заповнює його на однофазному інверторі, якщо сенсор
+  load‑power увімкнений, а на трифазному просить обрати фазу. Захист фази —
+  опційний, тож якщо `phase_power_entity` у статус‑сенсорі лишився порожнім,
+  задайте його самі (увімкніть або оберіть сенсор через **Налаштувати**).
 
 Якщо інтеграція корисна — можеш пригостити мене кавою через [monobank](https://send.monobank.ua/jar/9U2n9h97ti) ☕
