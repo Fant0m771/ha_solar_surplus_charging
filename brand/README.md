@@ -1,36 +1,39 @@
 # Brand assets
 
-Icon for the integration (amber sun + charge bolt), used by Home Assistant /
-HACS once it is merged into the [home-assistant/brands](https://github.com/home-assistant/brands)
-repository.
+Source for the integration icon (amber sun + charge bolt). This folder holds the
+editable source only; the icons Home Assistant actually serves are bundled inside
+the integration (see below).
 
 Files:
 
-- `icon.svg` — source.
-- `icon.png` — 256×256, transparent (required by brands).
-- `icon@2x.png` — 512×512, transparent (required by brands).
-- `brands-pr/` — ready-to-copy tree for the brands PR.
+- `icon.svg` — editable source.
 
-## Submitting to home-assistant/brands
+The rendered PNGs live with the integration, at
+`custom_components/solar_surplus_charging/brand/`:
 
-A custom (HACS) integration's brand lives under `custom_integrations/<domain>/`.
+- `icon.png` — 256×256, transparent.
+- `icon@2x.png` — 512×512, transparent.
 
-1. Fork <https://github.com/home-assistant/brands> and clone your fork.
-2. Copy this folder's `brands-pr/custom_integrations/solar_surplus_charging/`
-   (both `icon.png` and `icon@2x.png`) into the fork at the same path:
-   `custom_integrations/solar_surplus_charging/icon.png`
-   `custom_integrations/solar_surplus_charging/icon@2x.png`
-3. Commit and open a PR titled `Add solar_surplus_charging`.
-4. After it is merged, drop `ignore: brands` from
-   `.github/workflows/validate.yml` so the HACS check validates the brand too.
+## How the icon reaches Home Assistant / HACS
 
-Brands requirements met: square PNGs (256 and 512), transparent background,
-small file size.
+Since Home Assistant **2026.3** a custom integration ships its own brand icons in
+a `brand/` directory inside the integration folder, and HA serves them locally at
+`/api/brands/integration/solar_surplus_charging/icon.png` (local files take
+priority over the brands CDN). HACS installs that directory with the rest of the
+integration, so nothing extra is needed. On HA older than 2026.3 (our minimum is
+2025.1) no icon shows — a harmless, graceful fallback.
+
+The `home-assistant/brands` repository **no longer accepts** brand icons for
+custom integrations, so there is no brands PR and `ignore: brands` stays in
+`.github/workflows/validate.yml` permanently (the HACS brands check looks for the
+domain on the CDN, where custom integrations are not listed).
+See <https://contributors.home-assistant.io/blog/2026/02/24/brands-proxy-api/>.
 
 ## Regenerate from the SVG (macOS)
 
 ```sh
+DEST=custom_components/solar_surplus_charging/brand
 qlmanage -t -s 512 -o /tmp/ql brand/icon.svg
-cp /tmp/ql/icon.svg.png brand/icon@2x.png
-cp /tmp/ql/icon.svg.png brand/icon.png && sips -z 256 256 brand/icon.png
+cp /tmp/ql/icon.svg.png "$DEST/icon@2x.png"
+cp /tmp/ql/icon.svg.png "$DEST/icon.png" && sips -z 256 256 "$DEST/icon.png"
 ```
