@@ -14,8 +14,10 @@ from custom_components.solar_surplus_charging.const import (
     CONF_CHARGER_STOP,
     CONF_CHARGER_TYPE,
     CONF_CHARGING_VALUE,
+    CONF_INVERTER_TYPE,
     CONF_PHASE_POWER,
     CONF_PV_POWER,
+    INVERTER_TYPE_CUSTOM,
     SIGN_DISCHARGE_POSITIVE,
 )
 
@@ -39,6 +41,7 @@ for _mod_name in ("habluetooth.util", "bluetooth_auto_recovery"):
         _mod.recover_adapter = _noop_recover  # type: ignore[attr-defined]
 
 ENTRY_DATA = {
+    CONF_INVERTER_TYPE: INVERTER_TYPE_CUSTOM,
     CONF_BATTERY_POWER: "sensor.battery_power",
     CONF_BATTERY_POWER_SIGN: SIGN_DISCHARGE_POSITIVE,
     CONF_BATTERY_SOC: "sensor.battery_soc",

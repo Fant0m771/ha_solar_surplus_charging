@@ -29,6 +29,11 @@ bugs.
 - `chargers.py`: the charger adapter registry. Each `ChargerType` preset knows the
   entity‑id suffixes of a charger so `resolve_from_device()` can auto‑map its
   control/readout entities from one device pick. Add a charger = add a preset here.
+- `inverters.py`: the same pattern for inverters. Each `InverterType` preset
+  (currently `solarman` = Deye) auto‑maps battery‑power/SOC/PV/grid + the battery
+  sign from one device pick; single‑phase also auto‑maps phase power (`_load_power`),
+  three‑phase leaves it to the user (`is_three_phase()`). Add an inverter = add a
+  preset here.
 - Platforms expose the tunables as the integration's own entities:
   `switch.py` (enable), `select.py` (mode), `number.py` (deadband, min_soc,
   soc_start, max_current, pv_threshold, phase_limit, step_max), `sensor.py`
@@ -36,10 +41,10 @@ bugs.
   All use `RestoreEntity`/`RestoreNumber` and write back into the controller.
 - `entity.py`: shared base — `has_entity_name`, `unique_id = f"{entry_id}_{key}"`,
   one device per instance, `sw_version` from the loaded integration version.
-- `config_flow.py`: two steps — `user` (name + inverter sensors + charger type),
-  then `charger` (a preset picks its device and auto‑resolves entities; `custom`
-  maps the generic `charger_*` entities + the charging‑state value by hand). The
-  options flow mirrors both steps.
+- `config_flow.py`: three steps — `user` (name + inverter type + charger type),
+  then `inverter` and `charger`. Each: a preset picks its device and auto‑resolves
+  entities, or `custom` maps them by hand (inverter sensors / generic `charger_*`
+  + charging‑state value). The options flow mirrors all three steps.
 - `card.py` + `frontend/solar-surplus-charging-card.js`: the bundled Lovelace card.
   `card.py` serves it and registers a storage‑mode dashboard resource with a
   versioned+hashed URL (YAML‑mode fallback: `add_extra_js_url`, incl. `es5=True`).

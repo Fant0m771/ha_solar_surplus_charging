@@ -17,13 +17,19 @@ DATA_CARD_URL = f"{DOMAIN}_card_url"
 # Dispatcher signal (per entry) fired when the controller status changes.
 SIGNAL_UPDATE = f"{DOMAIN}_update"
 
-# --- Config entry keys (chosen by the user in the config flow) ---
+# --- inverter (pluggable adapter) ---
+CONF_INVERTER_TYPE = "inverter_type"  # a key from inverters.INVERTER_TYPES, or "custom"
+CONF_INVERTER_DEVICE = "inverter_device"  # device_id, for a preset's auto-resolve
+
+# --- Config entry keys (inverter sensors; a preset fills these, or set by hand) ---
 CONF_BATTERY_POWER = "battery_power"
 CONF_BATTERY_POWER_SIGN = "battery_power_sign"
 CONF_BATTERY_SOC = "battery_soc"
 CONF_PV_POWER = "pv_power"
 CONF_GRID = "grid"
 CONF_PHASE_POWER = "phase_power"
+
+INVERTER_TYPE_CUSTOM = "custom"
 
 # --- charger (pluggable adapter) ---
 CONF_CHARGER_TYPE = "charger_type"  # a key from chargers.CHARGER_TYPES, or "custom"
