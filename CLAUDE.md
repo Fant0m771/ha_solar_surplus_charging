@@ -102,8 +102,13 @@ Commits are signed via the 1Password SSH agent; if signing fails, unlock
 
 ## Brand icon
 
-The in‑repo `brand/` icons are local only. To show an icon in HA/HACS, submit a PR
-to `home-assistant/brands` (`custom_integrations/solar_surplus_charging/`).
+The integration ships its own icons in `custom_components/solar_surplus_charging/brand/`
+(`icon.png` 256², `icon@2x.png` 512²); HA 2026.3+ serves them locally at
+`/api/brands/integration/solar_surplus_charging/icon.png` (local files beat the
+CDN), and HACS installs them with the integration — no brands PR. `home-assistant/brands`
+no longer accepts custom‑integration icons, so `ignore: brands` stays in
+`validate.yml`. The repo‑root `brand/` keeps only the editable `icon.svg` source;
+see `brand/README.md`. On HA < 2026.3 no icon shows (graceful).
 
 ## Communication
 
