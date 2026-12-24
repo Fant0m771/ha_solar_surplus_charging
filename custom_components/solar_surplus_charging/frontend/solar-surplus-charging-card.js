@@ -1806,14 +1806,27 @@
         { name: "session_energy_entity", selector: { entity: { domain: "sensor" } } },
         { name: "session_time_entity", selector: { entity: { domain: "sensor" } } },
         { name: "connected_entity", selector: { entity: { domain: "binary_sensor" } } },
-        { name: "car_soc_entity", selector: { entity: { domain: "sensor" } } },
-        { name: "car_charging_entity", selector: { entity: { domain: "binary_sensor" } } },
-        { name: "car_parked_entity", selector: { entity: { domain: "binary_sensor" } } },
-        { name: "car_power_entity", selector: { entity: { domain: "sensor" } } },
-        { name: "car_current_entity", selector: { entity: { domain: "sensor" } } },
-        { name: "car_range_entity", selector: { entity: { domain: "sensor" } } },
-        { name: "car_odometer_entity", selector: { entity: { domain: "sensor" } } },
-        { name: "car_temp_entity", selector: { entity: { domain: "sensor" } } },
+        {
+          // All car-view options in one collapsible group, collapsed by default.
+          // flatten keeps the values at the top level (car_soc_entity, …) so the
+          // card reads them as before instead of nesting them under "car".
+          name: "car",
+          type: "expandable",
+          flatten: true,
+          expanded: false,
+          title: "Car view & metrics",
+          icon: "mdi:car-electric",
+          schema: [
+            { name: "car_soc_entity", selector: { entity: { domain: "sensor" } } },
+            { name: "car_charging_entity", selector: { entity: { domain: "binary_sensor" } } },
+            { name: "car_parked_entity", selector: { entity: { domain: "binary_sensor" } } },
+            { name: "car_power_entity", selector: { entity: { domain: "sensor" } } },
+            { name: "car_current_entity", selector: { entity: { domain: "sensor" } } },
+            { name: "car_range_entity", selector: { entity: { domain: "sensor" } } },
+            { name: "car_odometer_entity", selector: { entity: { domain: "sensor" } } },
+            { name: "car_temp_entity", selector: { entity: { domain: "sensor" } } },
+          ],
+        },
       ];
       this._form.computeLabel = (s) => s.name;
       const uk = (this._hass.language || "").slice(0, 2) === "uk";
