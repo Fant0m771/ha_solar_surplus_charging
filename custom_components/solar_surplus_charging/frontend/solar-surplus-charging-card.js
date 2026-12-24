@@ -1815,6 +1815,7 @@
       }
       this._form.hass = this._hass;
       this._form.data = this._config;
+      const uk = (this._hass.language || "").slice(0, 2) === "uk";
       this._form.schema = [
         { name: "device", selector: { device: { integration: DOMAIN } } },
         { name: "title", selector: { text: {} } },
@@ -1879,7 +1880,7 @@
           type: "expandable",
           flatten: true,
           expanded: false,
-          title: "Car view & metrics",
+          title: uk ? "Вигляд «Авто» та показники" : "Car view & metrics",
           icon: "mdi:car-electric",
           schema: [
             { name: "car_soc_entity", selector: { entity: { domain: "sensor" } } },
@@ -1893,19 +1894,189 @@
           ],
         },
       ];
-      this._form.computeLabel = (s) => s.name;
-      const uk = (this._hass.language || "").slice(0, 2) === "uk";
-      const HELP = {
-        car_image: uk
-          ? "Картинка авто замість малюнка. Поклади файл у /config/www/ (через Файловий редактор або SMB) і впиши шлях /local/назва.png — напр. /local/car.png. Можна й повний URL (https://…). Порожнє поле — векторне авто (клік по ньому перемикає вигляд). PNG із прозорим фоном виглядає найкраще."
-          : "Car picture instead of the drawing. Put the file in /config/www/ and enter /local/name.png — e.g. /local/car.png. A full URL (https://…) also works. Leave empty for the vector car (click it to switch). A transparent PNG looks best.",
-        car_scale: uk
-          ? "Розмір картинки авто у відсотках відносно блоку. Перетягни повзунок (деф. 110%)."
-          : "Car picture size as a percent of the panel. Drag to taste (default 110%).",
-        car_soc_entity: uk
-          ? "Сенсор заряду батареї авто (%) з інтеграції твого авто. Щойно він заданий — у перемикачі вигляду та в полі «Стиль» зʼявляється режим «Авто» (велике кільце SOC + стан + плитки). Решта полів car_* — необовʼязкові, кожне додає свою плитку."
-          : "Your car's battery-SOC sensor (%) from your car integration. Once set, a third 'Car' view appears in the style toggle and picker (big SOC ring + status + tiles). The other car_* fields are optional; each adds its own tile.",
-      };
+      const LABELS = uk
+        ? {
+            device: "Екземпляр контролера",
+            title: "Заголовок картки",
+            language: "Мова картки",
+            visual_style: "Головний вигляд",
+            show_visual: "Показувати діаграму",
+            show_tiles: "Показувати плитки показників",
+            show_settings: "Показувати налаштування",
+            show_graph: "Показувати графік історії",
+            show_flow_values: "Показувати значення на схемі потоку",
+            car_image: "Картинка авто",
+            car_scale: "Розмір картинки авто",
+            home_name: "Підпис дому",
+            subtitle: "Підзаголовок",
+            weather_entity: "Сутність погоди",
+            grid_power_entity: "Сенсор потужності мережі",
+            grid_import_today_entity: "Імпорт з мережі сьогодні",
+            grid_export_today_entity: "Експорт у мережу сьогодні",
+            load_power_entity: "Сенсор споживання дому",
+            microinverter_entity: "Сенсор потужності мікроінвертора",
+            max_power: "Максимум шкали діаграми",
+            sun_today_entity: "Сонячна енергія сьогодні",
+            power_entity: "Потужність зарядки (показ)",
+            current_entity: "Струм зарядки (показ)",
+            session_energy_entity: "Енергія сесії (показ)",
+            session_time_entity: "Час сесії (показ)",
+            connected_entity: "Сенсор під'єднання авто",
+            car_soc_entity: "Заряд батареї авто (SOC)",
+            car_charging_entity: "Сенсор заряджання авто",
+            car_parked_entity: "Сенсор паркування авто",
+            car_power_entity: "Потужність зарядки авто",
+            car_current_entity: "Струм зарядки авто",
+            car_range_entity: "Запас ходу авто",
+            car_odometer_entity: "Пробіг авто",
+            car_temp_entity: "Температура батареї авто",
+          }
+        : {
+            device: "Controller instance",
+            title: "Card title",
+            language: "Card language",
+            visual_style: "Main view",
+            show_visual: "Show the diagram",
+            show_tiles: "Show metric tiles",
+            show_settings: "Show settings",
+            show_graph: "Show history graph",
+            show_flow_values: "Show values on the flow diagram",
+            car_image: "Car picture",
+            car_scale: "Car picture size",
+            home_name: "Home label",
+            subtitle: "Subtitle",
+            weather_entity: "Weather entity",
+            grid_power_entity: "Grid power sensor",
+            grid_import_today_entity: "Grid imported today",
+            grid_export_today_entity: "Grid exported today",
+            load_power_entity: "House load power sensor",
+            microinverter_entity: "Microinverter power sensor",
+            max_power: "Diagram full scale",
+            sun_today_entity: "Solar energy today",
+            power_entity: "Charging power (readout)",
+            current_entity: "Charging current (readout)",
+            session_energy_entity: "Session energy (readout)",
+            session_time_entity: "Session time (readout)",
+            connected_entity: "Car plugged-in sensor",
+            car_soc_entity: "Car battery SOC",
+            car_charging_entity: "Car charging sensor",
+            car_parked_entity: "Car parked sensor",
+            car_power_entity: "Car charging power",
+            car_current_entity: "Car charging current",
+            car_range_entity: "Car range",
+            car_odometer_entity: "Car odometer",
+            car_temp_entity: "Car battery temperature",
+          };
+      this._form.computeLabel = (s) => LABELS[s.name] || s.name;
+      const HELP = uk
+        ? {
+            device: "Який екземпляр Solar Surplus Charging показує ця картка.",
+            title: "Текст заголовка. Порожнє — назва за замовчуванням.",
+            language: "Мова тексту. «Auto» — як у Home Assistant.",
+            visual_style: "Головна діаграма: «Станція», «Потік енергії» або «Авто».",
+            show_visual: "Показувати головну діаграму.",
+            show_tiles: "Показувати ряд плиток показників під діаграмою.",
+            show_settings: "Показувати згортний блок повзунків (мертва зона, SOC, ліміти…).",
+            show_graph: "Показувати графік історії.",
+            show_flow_values: "Показувати числові значення (Вт) на схемі «Потік енергії».",
+            car_image:
+              "Картинка авто замість малюнка. Поклади файл у /config/www/ (через Файловий редактор або SMB) і впиши шлях /local/назва.png — напр. /local/car.png. Можна й повний URL (https://…). Порожнє поле — векторне авто (клік по ньому перемикає вигляд). PNG із прозорим фоном виглядає найкраще.",
+            car_scale:
+              "Розмір картинки авто у відсотках відносно блоку. Перетягни повзунок (деф. 110%).",
+            home_name: "Підпис під вузлом «Дім» (деф. «Дім»).",
+            subtitle: "Дрібний текст під заголовком картки.",
+            weather_entity:
+              "Сутність погоди для чипа в шапці, прогнозу та неба день/ніч.",
+            grid_power_entity:
+              "Сенсор потужності мережі (Вт) — значення вузла «Мережа» (+імпорт / −експорт). Необовʼязково; лише показ.",
+            grid_import_today_entity:
+              "Імпортована енергія за сьогодні (кВт·год), під вузлом «Мережа».",
+            grid_export_today_entity:
+              "Експортована енергія за сьогодні (кВт·год), під вузлом «Мережа».",
+            load_power_entity:
+              "Сенсор споживання дому (Вт) — значення вузла «Дім».",
+            microinverter_entity:
+              "Потужність мікроінвертора (Вт), напр. порт GEN Deye — показується згори в хаб.",
+            max_power: "Максимум шкали гейджів/дуг діаграми, кВт.",
+            sun_today_entity:
+              "Сонячна енергія за сьогодні (кВт·год), під вузлом «Сонце».",
+            power_entity:
+              "Виміряна потужність зарядки (Вт). Перекриває авто-значення із зарядки.",
+            current_entity:
+              "Виміряний струм зарядки (А). Перекриває авто-значення із зарядки.",
+            session_energy_entity:
+              "Енергія сесії зарядки (кВт·год). Перекриває авто-значення.",
+            session_time_entity:
+              "Тривалість сесії зарядки. Перекриває авто-значення.",
+            connected_entity:
+              "Сенсор під'єднання авто; показує «Під'єднано» vs «Очікування», коли заряд не йде. Перекриває авто-значення.",
+            car_soc_entity:
+              "Сенсор заряду батареї авто (%) з інтеграції твого авто. Щойно він заданий — у перемикачі вигляду та в полі «Стиль» зʼявляється режим «Авто» (велике кільце SOC + стан + плитки). Решта полів car_* — необовʼязкові, кожне додає свою плитку.",
+            car_charging_entity:
+              "Власний сенсор заряджання авто (стан у вигляді «Авто»).",
+            car_parked_entity:
+              "Сенсор паркування/дому авто (стан у вигляді «Авто»).",
+            car_power_entity: "Потужність зарядки авто — додає плитку у вигляді «Авто».",
+            car_current_entity: "Струм зарядки авто — додає плитку у вигляді «Авто».",
+            car_range_entity: "Запас ходу авто — додає плитку у вигляді «Авто».",
+            car_odometer_entity: "Пробіг авто — додає плитку у вигляді «Авто».",
+            car_temp_entity:
+              "Температура батареї авто — додає плитку у вигляді «Авто».",
+          }
+        : {
+            device: "Which Solar Surplus Charging instance this card shows.",
+            title: "Header text. Leave empty for the default name.",
+            language: "Text language. Auto follows Home Assistant.",
+            visual_style:
+              "The main diagram: Station gauges, Energy flow, or the Car view.",
+            show_visual: "Show the main diagram.",
+            show_tiles: "Show the row of metric tiles under the diagram.",
+            show_settings:
+              "Show the collapsible tuning sliders (deadband, SOC, limits…).",
+            show_graph: "Show the history graph.",
+            show_flow_values: "Show numeric watt values on the Energy flow diagram.",
+            car_image:
+              "Car picture instead of the drawing. Put the file in /config/www/ and enter /local/name.png — e.g. /local/car.png. A full URL (https://…) also works. Leave empty for the vector car (click it to switch). A transparent PNG looks best.",
+            car_scale:
+              "Car picture size as a percent of the panel. Drag to taste (default 110%).",
+            home_name: "Label under the Home node (default 'Home').",
+            subtitle: "Small text under the card title.",
+            weather_entity:
+              "Weather entity for the header chip, forecast and day/night sky.",
+            grid_power_entity:
+              "Grid power sensor (W) — the Grid node value (+import / −export). Optional; display only.",
+            grid_import_today_entity:
+              "Today's imported energy (kWh), shown under the Grid node.",
+            grid_export_today_entity:
+              "Today's exported energy (kWh), shown under the Grid node.",
+            load_power_entity:
+              "House load power sensor (W) — the Home node value.",
+            microinverter_entity:
+              "Microinverter power (W), e.g. Deye GEN port — shown entering the hub from the top.",
+            max_power: "Full scale of the diagram gauges/arcs, in kW.",
+            sun_today_entity:
+              "Today's solar energy (kWh), shown under the Sun node.",
+            power_entity:
+              "Measured charging power (W). Overrides the value auto-filled from the charger.",
+            current_entity:
+              "Measured charging current (A). Overrides the value auto-filled from the charger.",
+            session_energy_entity:
+              "Charging-session energy (kWh). Overrides the auto-filled value.",
+            session_time_entity:
+              "Charging-session duration. Overrides the auto-filled value.",
+            connected_entity:
+              "Car plugged-in sensor; shows 'Plugged in' vs 'Standby' when not charging. Overrides the auto-filled value.",
+            car_soc_entity:
+              "Your car's battery-SOC sensor (%) from your car integration. Once set, a third 'Car' view appears in the style toggle and picker (big SOC ring + status + tiles). The other car_* fields are optional; each adds its own tile.",
+            car_charging_entity: "Car's own charging sensor (Car view status).",
+            car_parked_entity: "Car parked/home sensor (Car view status).",
+            car_power_entity: "Car charging power — adds a tile in the Car view.",
+            car_current_entity: "Car charging current — adds a tile in the Car view.",
+            car_range_entity: "Car range — adds a tile in the Car view.",
+            car_odometer_entity: "Car odometer — adds a tile in the Car view.",
+            car_temp_entity:
+              "Car battery temperature — adds a tile in the Car view.",
+          };
       this._form.computeHelper = (s) => HELP[s.name] || "";
     }
   }
