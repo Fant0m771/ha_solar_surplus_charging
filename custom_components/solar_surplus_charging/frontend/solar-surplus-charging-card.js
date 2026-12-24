@@ -95,6 +95,8 @@
       fuel: "Fuel",
       invOn: "ON",
       invErr: "ERR",
+      invHealthy: "inverter OK",
+      invFaulted: "inverter fault",
       range: "Range",
       odometer: "Odometer",
       temp: "Battery temp",
@@ -186,6 +188,8 @@
       fuel: "Fuel",
       invOn: "ON",
       invErr: "ERR",
+      invHealthy: "інвертор ОК",
+      invFaulted: "несправність інвертора",
       range: "Запас ходу",
       odometer: "Пробіг",
       temp: "Темп. батареї",
@@ -744,14 +748,19 @@
         attrs.inverter_fault_entity && S[attrs.inverter_fault_entity];
       let hubCls = "";
       let hubLabel = "";
+      let hubAria = "";
       if (faultEnt && !UNAVAIL(faultEnt)) {
         const fv = String(faultEnt.state).trim().toLowerCase();
         const ok = ["0", "", "no fault", "no faults", "none", "normal", "ok", "off", "no"].includes(fv);
         hubCls = ok ? "ok" : "err";
         hubLabel = `<text class="inv-hub-t ${hubCls}" x="${C.x}" y="${C.y}" text-anchor="middle" dominant-baseline="central">${ok ? txt.invOn : txt.invErr}</text>`;
+        // SVG children are presentational under role="img", so surface the
+        // inverter health in the accessible label too.
+        hubAria = ok ? txt.invHealthy : txt.invFaulted;
       }
+      const svgLabel = hubAria ? `${label} · ${hubAria}` : label;
 
-      const svg = `<svg viewBox="0 0 372 174" role="img" aria-label="${label}">
+      const svg = `<svg viewBox="0 0 372 174" role="img" aria-label="${svgLabel}">
         <defs><marker id="ssFlow" markerWidth="5" markerHeight="5" refX="2.4" refY="2.5" orient="auto">
           <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--flow)"/></marker></defs>
         <rect class="inv-screen" x="4" y="8" width="224" height="158" rx="16"/>
