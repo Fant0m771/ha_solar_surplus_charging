@@ -66,6 +66,7 @@
       time: "Time",
       connected: "Plugged in",
       standby: "Standby",
+      unavailable: "Charger unavailable",
       settings: "Settings",
       style: "View",
       fullscreen: "Fullscreen",
@@ -145,6 +146,7 @@
       time: "Час",
       connected: "Під'єднано",
       standby: "Очікування",
+      unavailable: "Зарядка недоступна",
       settings: "Налаштування",
       style: "Вигляд",
       fullscreen: "На весь екран",
@@ -220,6 +222,14 @@
     if (!state) return null;
     const v = Number(state.state);
     return Number.isFinite(v) ? v : null;
+  };
+
+  // True when an entity exists but reports no data (HA `unavailable`/`unknown`),
+  // so the card can show its `—` placeholder instead of the raw state string.
+  const UNAVAIL = (state) => {
+    if (!state) return false;
+    const s = String(state.state).toLowerCase();
+    return s === "unavailable" || s === "unknown";
   };
 
   const STYLE = `
@@ -357,6 +367,8 @@
     .viz .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--secondary-text-color); }
     .viz.charging .state { color: var(--flow); }
     .viz.charging .dot { background: var(--flow); }
+    .viz .state.na { color: var(--disabled-text-color, var(--secondary-text-color)); opacity: .85; }
+    .viz .state.na .dot { background: var(--disabled-text-color, var(--secondary-text-color)); }
     .viz .car-pick:hover { opacity: .85; }
     .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
     .readout .r { display: flex; flex-direction: column; align-items: center; gap: 1px; }
@@ -507,7 +519,12 @@
       const charging = raw.toLowerCase() === String(attrs.charging_value || "charging").toLowerCase();
       const connEnt = connE && S[connE];
       const connected = charging || (connEnt && connEnt.state === "on");
-      const label = this._cstate(raw, txt) || (connected ? txt.connected : txt.standby);
+      // When the charger's state entity reports no data, show a distinct muted
+      // "unavailable" status instead of an idle/standby label.
+      const offline = stateEnt ? UNAVAIL(stateEnt) : false;
+      const label = offline
+        ? txt.unavailable
+        : this._cstate(raw, txt) || (connected ? txt.connected : txt.standby);
 
       if (this._car === undefined) {
         let v = 0;
@@ -683,21 +700,24 @@
         if (!st) return "";
         const v = num(st);
         const u = st.attributes.unit_of_measurement || "";
-        const shown = v === null ? st.state : Number(v.toFixed(digits));
         // Bind value and unit with a non-breaking space so the unit never
         // orphans to a second line; the grid cell may still wrap long raw
         // values (e.g. a session time) at their own spaces instead of clipping.
-        return `<div class="r"><ha-icon class="ri" icon="${icon}"></ha-icon><div class="rv">${shown} ${u}</div><div class="rk">${lab}</div></div>`;
+        // No data (unavailable/unknown) collapses to the `—` placeholder.
+        const rv = UNAVAIL(st)
+          ? "—"
+          : `${v === null ? st.state : Number(v.toFixed(digits))} ${u}`.trim();
+        return `<div class="r"><ha-icon class="ri" icon="${icon}"></ha-icon><div class="rv">${rv}</div><div class="rk">${lab}</div></div>`;
       };
       let readout = r(powerE, txt.power, 2, "mdi:flash");
       readout += r(currentE, txt.cur, 1, "mdi:sine-wave");
       readout += r(sessE, txt.session, 1, "mdi:counter");
       if (timeE && S[timeE])
-        readout += `<div class="r"><ha-icon class="ri" icon="mdi:timer-outline"></ha-icon><div class="rv">${S[timeE].state}</div><div class="rk">${txt.time}</div></div>`;
+        readout += `<div class="r"><ha-icon class="ri" icon="mdi:timer-outline"></ha-icon><div class="rv">${UNAVAIL(S[timeE]) ? "—" : S[timeE].state}</div><div class="rk">${txt.time}</div></div>`;
 
       return `<div class="viz ${charging ? "charging" : ""}">
         <div class="stage">${svg}${carImg}</div>
-        <span class="state"><span class="dot"></span>${label}</span>
+        <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
         ${readout ? `<div class="readout">${readout}</div>` : ""}
       </div>`;
     }
@@ -1019,6 +1039,7 @@
         if (!st) return "";
         const v = num(st);
         const u = st.attributes.unit_of_measurement || "";
+        if (UNAVAIL(st)) return "—";
         if (v === null) return st.state;
         const r = Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 100) / 100;
         return `${r} ${u}`.trim();
@@ -1156,7 +1177,10 @@
       const sunTodayE = c.sun_today_entity;
       const sunSub = sunTodayE && S[sunTodayE] ? `${txt.today} ${vu(sunTodayE)}` : "";
       const sessE = c.session_energy_entity || auto.session;
-      const carState = this._cstate(raw, txt) || (charging ? txt.charging : txt.standby);
+      const carState =
+        stateEnt && UNAVAIL(stateEnt)
+          ? txt.unavailable
+          : this._cstate(raw, txt) || (charging ? txt.charging : txt.standby);
       const carSub = sessE && S[sessE] ? `${carState} · ${vu(sessE)}` : carState;
 
       const night = !!pvE && pvW < 5 && this._isNight(S);
@@ -1271,8 +1295,11 @@
         }
         return `<div class="tile">${ic}<div class="k">${label}</div><div class="v ${cls}">${mag} ${unit}</div><div class="k">${extra}</div></div>`;
       }
-      const shown = v === null ? state.state : Math.round(v * 10) / 10;
-      return `<div class="tile ${tone}">${ic}<div class="k">${label}</div><div class="v">${shown} ${unit}</div></div>`;
+      // No data (unavailable/unknown) collapses to the `—` placeholder.
+      const vtxt = UNAVAIL(state)
+        ? "—"
+        : `${v === null ? state.state : Math.round(v * 10) / 10} ${unit}`.trim();
+      return `<div class="tile ${tone}">${ic}<div class="k">${label}</div><div class="v">${vtxt}</div></div>`;
     }
 
     _render() {
