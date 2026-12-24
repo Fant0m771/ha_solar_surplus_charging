@@ -11,3 +11,48 @@ reviews:
     # Submit the review as "request changes" when there are blocking findings,
     # and approve automatically once the required comment threads are resolved.
     enabled: true
+    # Only auto-approve when CodeRabbit rates the merge risk Minimal or Low.
+    # Moderate/High/Critical PRs are left for a human to approve.
+    max_merge_risk: low
+  # Guide how CodeRabbit rates merge risk in this codebase (feeds max_merge_risk).
+  merge_risk_instructions: |
+    Higher risk: changes to the control law in `decide()` in coordinator.py and
+    to SurplusController's side effects (setting charger current, pausing,
+    self-disabling, notifying); changes to entity keys, unique IDs, status enum
+    values, or the status sensor's attribute names, since the bundled card
+    depends on them staying stable after release; changes to the config/options
+    flow (config_flow.py) or the adapter registries (chargers.py, inverters.py)
+    that affect how an entry is set up or resolved.
+    Lower risk: version bumps (manifest.json version, CARD_VERSION); docs
+    (README.md, CLAUDE.md, brand/); translation strings; and test-only changes.
+  pre_merge_checks:
+    custom_checks:
+      # Each check mirrors a rule in CLAUDE.md. Start in warning mode.
+      - name: Control-law test coverage
+        mode: warning
+        instructions: |
+          If the PR changes the control law in `decide()` in
+          custom_components/solar_surplus_charging/coordinator.py, it must also
+          add or update a test in tests/test_controller.py covering that change.
+          Pass if decide() is unchanged, or if a matching test change is present.
+      - name: Stable card-facing interface
+        mode: warning
+        instructions: |
+          Warn if the PR renames or removes entity keys, unique IDs, Status enum
+          values, or the status sensor's attribute names, because the bundled
+          Lovelace card depends on them staying stable after release. Pass if
+          none of these are changed, or if the change is purely additive.
+      - name: Version bump parity
+        mode: warning
+        instructions: |
+          If the PR changes the `version` field in
+          custom_components/solar_surplus_charging/manifest.json or CARD_VERSION
+          in the card JavaScript, it must change both to the same value. Pass if
+          neither changes, or if both change to an identical version string.
+      - name: Translations in sync
+        mode: warning
+        instructions: |
+          If the PR adds or changes user-visible strings, the matching keys must
+          exist in strings.json, translations/en.json and translations/uk.json.
+          Pass if no user-visible strings change, or if all three files are kept
+          in sync.
