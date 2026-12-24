@@ -82,6 +82,15 @@ the status, a master toggle, the mode, source tiles (charging current, battery
 power with direction, SOC, PV) and sliders for the settings. Card options:
 `device`, `title`, `language` (auto/en/uk), `show_tiles`, `show_settings`.
 
+The top view has switchable styles (`visual_style`): **Station** (an inverter LCD
+with four gauges), **Energy flow** (a flow diagram), and — when you map your car's
+SOC sensor via `car_soc_entity` — a third **Car** view with a large charge ring, the
+car's status (charging / parked / driving) and a tile per mapped metric
+(`car_power_entity`, `car_current_entity`, `car_range_entity`, `car_odometer_entity`,
+`car_temp_entity`; plus `car_charging_entity` / `car_parked_entity` binary sensors).
+The Car view appears only once `car_soc_entity` is set, so it stays out of the way
+until you connect a car integration.
+
 ### Configuration tips
 
 - **Battery power sign**: Deye reports discharging as positive — pick the option
@@ -160,6 +169,15 @@ If this integration is useful to you, you can buy me a coffee through [monobank]
 головний перемикач, режим, плитки джерел (струм, потужність батареї з напрямком,
 SOC, PV) і повзунки налаштувань. Опції: `device`, `title`, `language`,
 `show_tiles`, `show_settings`.
+
+Верхній блок має перемикані стилі (`visual_style`): **Station** (LCD інвертора з
+чотирма гейджами), **Energy flow** (схема потоків) і — якщо задати сенсор заряду
+авто через `car_soc_entity` — третій стиль **Авто**: велике кільце заряду, стан авто
+(заряджання / припарковано / у русі) і по плитці на кожен замаплений показник
+(`car_power_entity`, `car_current_entity`, `car_range_entity`, `car_odometer_entity`,
+`car_temp_entity`; плюс бінарні `car_charging_entity` / `car_parked_entity`). Стиль
+«Авто» зʼявляється лише коли задано `car_soc_entity`, тож не заважає, доки ви не
+підключите інтеграцію з авто.
 
 ### Поради
 

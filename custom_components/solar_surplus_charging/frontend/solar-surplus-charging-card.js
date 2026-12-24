@@ -67,6 +67,12 @@
       connected: "Plugged in",
       standby: "Standby",
       unavailable: "Charger unavailable",
+      car_charging: "Charging",
+      car_parked: "Parked",
+      car_driving: "Driving",
+      range: "Range",
+      odometer: "Odometer",
+      temp: "Battery temp",
       settings: "Settings",
       style: "View",
       fullscreen: "Fullscreen",
@@ -147,6 +153,12 @@
       connected: "Під'єднано",
       standby: "Очікування",
       unavailable: "Зарядка недоступна",
+      car_charging: "Заряджання",
+      car_parked: "Припарковано",
+      car_driving: "У русі",
+      range: "Запас ходу",
+      odometer: "Пробіг",
+      temp: "Темп. батареї",
       settings: "Налаштування",
       style: "Вигляд",
       fullscreen: "На весь екран",
@@ -369,6 +381,16 @@
     .viz.charging .dot { background: var(--flow); }
     .viz .state.na { color: var(--disabled-text-color, var(--secondary-text-color)); opacity: .85; }
     .viz .state.na .dot { background: var(--disabled-text-color, var(--secondary-text-color)); }
+    /* car style */
+    .viz.car .car-top { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; width: 100%; }
+    .car-soc-ring { width: 148px; height: 148px; flex: 0 0 auto; }
+    .car-soc-ring .cs-track { fill: none; stroke: var(--track-bg); stroke-width: 11; }
+    .car-soc-ring .cs-prog { fill: none; stroke: var(--flow); stroke-width: 11; stroke-linecap: round; transition: stroke-dasharray .4s ease; }
+    .car-soc-ring .cs-val { fill: var(--primary-text-color); font-size: 34px; font-weight: 750; text-anchor: middle; dominant-baseline: central; }
+    .car-soc-ring .cs-unit { fill: var(--secondary-text-color); font-size: 13px; font-weight: 600; text-anchor: middle; }
+    .viz.car .car-ph { --mdc-icon-size: 74px; color: var(--secondary-text-color); }
+    .viz.car .car-img { width: 44%; max-width: 230px; object-fit: contain; }
+    .viz.car .tiles { width: 100%; }
     .viz .car-pick:hover { opacity: .85; }
     .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
     .readout .r { display: flex; flex-direction: column; align-items: center; gap: 1px; }
@@ -896,7 +918,15 @@
       </svg>`;
     }
 
-    // ---- visual style (station / flow) ----
+    // ---- visual style (station / flow / car) ----
+    // The "car" style is only offered when the user has mapped the car's SOC
+    // entity, i.e. explicitly connected a car integration to the card.
+    _carEnabled() {
+      return !!(this._config && this._config.car_soc_entity);
+    }
+    _styleOrder() {
+      return this._carEnabled() ? ["station", "flow", "car"] : ["station", "flow"];
+    }
     _curStyle() {
       if (this._style === undefined) {
         let s;
@@ -907,7 +937,8 @@
         }
         this._style = s || this._config.visual_style || "station";
       }
-      return this._style === "flow" ? "flow" : "station";
+      const order = this._styleOrder();
+      return order.includes(this._style) ? this._style : "station";
     }
 
     _fsOn() {
@@ -1273,6 +1304,73 @@
       this._hass.callService(domain, service, data);
     }
 
+    // Car style: the car's own metrics, shown only when car_soc_entity is mapped.
+    // All entities are generic card options, so it works for any car integration.
+    _car(txt, S, attrs) {
+      const c = this._config;
+      const g = (eid) => eid && S[eid];
+      const socSt = g(c.car_soc_entity);
+      const soc = socSt ? num(socSt) : null;
+      const chgSt = g(c.car_charging_entity);
+      const parkedSt = g(c.car_parked_entity);
+      const charging = chgSt ? String(chgSt.state).toLowerCase() === "on" : false;
+      const parked = parkedSt ? String(parkedSt.state).toLowerCase() === "on" : null;
+
+      // Status: no SOC data -> unavailable; else charging > parked > driving.
+      const offline = !socSt || UNAVAIL(socSt);
+      const label = offline
+        ? txt.unavailable
+        : charging
+          ? txt.car_charging
+          : parked === true
+            ? txt.car_parked
+            : parked === false
+              ? txt.car_driving
+              : txt.car_parked;
+
+      // SOC donut (0..100 %), progress from the top, clockwise.
+      const R = 60;
+      const CIRC = 2 * Math.PI * R;
+      const frac = soc === null ? 0 : Math.max(0, Math.min(1, soc / 100));
+      const ring = `<svg class="car-soc-ring" viewBox="0 0 150 150" role="img" aria-label="${label}">
+        <circle class="cs-track" cx="75" cy="75" r="${R}"/>
+        <circle class="cs-prog" cx="75" cy="75" r="${R}" transform="rotate(-90 75 75)"
+          stroke-dasharray="${(CIRC * frac).toFixed(1)} ${CIRC.toFixed(1)}"/>
+        <text class="cs-val" x="75" y="72">${soc === null ? "—" : Math.round(soc)}</text>
+        <text class="cs-unit" x="75" y="98">%</text>
+      </svg>`;
+
+      const carScale = Number(c.car_scale) || 100;
+      const carPic = c.car_image
+        ? `<img class="car-img" style="width:${(carScale * 0.44).toFixed(1)}%" src="${c.car_image}${c.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
+        : `<ha-icon class="car-ph" icon="mdi:car-electric"></ha-icon>`;
+
+      // One metric tile per mapped entity; missing/unavailable values show "—".
+      const ct = (eid, lab, icon, digits = 0) => {
+        const st = g(eid);
+        if (!st) return "";
+        const u = st.attributes.unit_of_measurement || "";
+        const v = num(st);
+        const val = UNAVAIL(st)
+          ? "—"
+          : v === null
+            ? st.state
+            : `${Number(v.toFixed(digits))} ${u}`.trim();
+        return `<div class="tile">${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ""}<div class="k">${lab}</div><div class="v">${val}</div></div>`;
+      };
+      let tiles = ct(c.car_power_entity, txt.power, "mdi:flash", 2);
+      tiles += ct(c.car_current_entity, txt.cur, "mdi:sine-wave", 1);
+      tiles += ct(c.car_range_entity, txt.range, "mdi:map-marker-distance", 0);
+      tiles += ct(c.car_odometer_entity, txt.odometer, "mdi:counter", 0);
+      tiles += ct(c.car_temp_entity, txt.temp, "mdi:thermometer", 0);
+
+      return `<div class="viz car ${charging && !offline ? "charging" : ""}">
+        <div class="car-top">${ring}${carPic}</div>
+        <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
+        ${tiles ? `<div class="tiles">${tiles}</div>` : ""}
+      </div>`;
+    }
+
     _tile(txt, label, state, opts = {}) {
       if (!state) return "";
       const { signed = false, sign = "discharge_positive", icon = "", tone = "" } = opts;
@@ -1333,7 +1431,9 @@
           ? ""
           : style === "flow"
             ? this._flow(txt, S, attrs)
-            : this._visual(txt, S, attrs);
+            : style === "car"
+              ? this._car(txt, S, attrs)
+              : this._visual(txt, S, attrs);
       const graphEnt =
         this._config.show_graph === false
           ? null
@@ -1446,7 +1546,7 @@
               <span class="chip ${tone}">${statusLabel}</span>
               <span class="tools">
                 <span class="wx"><span class="forecast"></span>${this._weather(S)}</span>
-                <button class="tool" data-style aria-label="${txt.style}"><ha-icon icon="${style === "flow" ? "mdi:ev-station" : "mdi:transit-connection-variant"}"></ha-icon></button>
+                <button class="tool" data-style aria-label="${txt.style}"><ha-icon icon="${style === "flow" ? "mdi:ev-station" : style === "car" ? "mdi:car-electric" : "mdi:transit-connection-variant"}"></ha-icon></button>
                 <button class="tool" data-fs aria-label="${txt.fullscreen}"><ha-icon icon="${this._fsOn() ? "mdi:fullscreen-exit" : "mdi:fullscreen"}"></ha-icon></button>
               </span>
             </div>
@@ -1489,7 +1589,8 @@
       const stBtn = root.querySelector("[data-style]");
       if (stBtn)
         stBtn.onclick = () => {
-          this._style = this._curStyle() === "flow" ? "station" : "flow";
+          const order = this._styleOrder();
+          this._style = order[(order.indexOf(this._curStyle()) + 1) % order.length];
           try {
             localStorage.setItem("solar_surplus_charging_style", this._style);
           } catch (err) {
@@ -1666,6 +1767,7 @@
               options: [
                 { value: "station", label: "Station" },
                 { value: "flow", label: "Energy flow" },
+                { value: "car", label: "Car" },
               ],
             },
           },
@@ -1697,6 +1799,14 @@
         { name: "session_energy_entity", selector: { entity: { domain: "sensor" } } },
         { name: "session_time_entity", selector: { entity: { domain: "sensor" } } },
         { name: "connected_entity", selector: { entity: { domain: "binary_sensor" } } },
+        { name: "car_soc_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "car_charging_entity", selector: { entity: { domain: "binary_sensor" } } },
+        { name: "car_parked_entity", selector: { entity: { domain: "binary_sensor" } } },
+        { name: "car_power_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "car_current_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "car_range_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "car_odometer_entity", selector: { entity: { domain: "sensor" } } },
+        { name: "car_temp_entity", selector: { entity: { domain: "sensor" } } },
       ];
       this._form.computeLabel = (s) => s.name;
       const uk = (this._hass.language || "").slice(0, 2) === "uk";
@@ -1707,6 +1817,9 @@
         car_scale: uk
           ? "Розмір картинки авто у відсотках відносно блоку. Перетягни повзунок (деф. 110%)."
           : "Car picture size as a percent of the panel. Drag to taste (default 110%).",
+        car_soc_entity: uk
+          ? "Сенсор заряду батареї авто (%) з інтеграції твого авто. Щойно він заданий — у перемикачі вигляду та в полі «Стиль» зʼявляється режим «Авто» (велике кільце SOC + стан + плитки). Решта полів car_* — необовʼязкові, кожне додає свою плитку."
+          : "Your car's battery-SOC sensor (%) from your car integration. Once set, a third 'Car' view appears in the style toggle and picker (big SOC ring + status + tiles). The other car_* fields are optional; each adds its own tile.",
       };
       this._form.computeHelper = (s) => HELP[s.name] || "";
     }
