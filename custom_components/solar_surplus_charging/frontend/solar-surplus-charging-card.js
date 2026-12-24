@@ -70,6 +70,7 @@
       car_charging: "Charging",
       car_parked: "Parked",
       car_driving: "Driving",
+      car_unavailable: "Car data unavailable",
       range: "Range",
       odometer: "Odometer",
       temp: "Battery temp",
@@ -156,6 +157,7 @@
       car_charging: "Заряджання",
       car_parked: "Припарковано",
       car_driving: "У русі",
+      car_unavailable: "Дані авто недоступні",
       range: "Запас ходу",
       odometer: "Пробіг",
       temp: "Темп. батареї",
@@ -1319,7 +1321,7 @@
       // Status: no SOC data -> unavailable; else charging > parked > driving.
       const offline = !socSt || UNAVAIL(socSt);
       const label = offline
-        ? txt.unavailable
+        ? txt.car_unavailable
         : charging
           ? txt.car_charging
           : parked === true
