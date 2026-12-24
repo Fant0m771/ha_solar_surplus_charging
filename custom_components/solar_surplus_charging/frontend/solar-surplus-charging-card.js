@@ -389,7 +389,8 @@
     .viz .state.na .dot { background: var(--disabled-text-color, var(--secondary-text-color)); }
     /* car style */
     .viz.car .car-hero { display: flex; align-items: center; justify-content: center; width: 100%; padding: 2px 0; }
-    .viz.car .car-hero .car-img { width: 62%; max-width: 320px; object-fit: contain; }
+    .viz.car .car-hero .car-img { position: static; left: auto; top: auto; transform: none;
+            aspect-ratio: auto; width: 62%; max-width: 320px; object-fit: contain; pointer-events: auto; }
     .viz.car .car-hero .car-ph { --mdc-icon-size: 110px; color: var(--secondary-text-color); }
     .viz.car .car-soc { width: 100%; max-width: 430px; margin: 2px auto 0; }
     .viz.car .car-soc-num { text-align: center; font-size: 30px; font-weight: 750; line-height: 1; color: var(--primary-text-color); }
