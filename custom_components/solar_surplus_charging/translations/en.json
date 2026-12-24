@@ -20,7 +20,8 @@
           "battery_soc": "PV battery SOC sensor",
           "pv_power": "Solar (PV) power sensor",
           "grid": "Grid-connected sensor (optional)",
-          "phase_power": "Charger phase power sensor (optional; three-phase, or if not auto-detected)"
+          "phase_power": "Charger phase power sensor (optional; three-phase, or if not auto-detected)",
+          "inverter_fault": "Inverter fault / error sensor (optional; the card shows ON when it reads OK, ERR on a fault)"
         }
       },
       "charger": {
@@ -65,7 +66,8 @@
           "battery_soc": "PV battery SOC sensor",
           "pv_power": "Solar (PV) power sensor",
           "grid": "Grid-connected sensor (optional)",
-          "phase_power": "Charger phase power sensor (optional; three-phase, or if not auto-detected)"
+          "phase_power": "Charger phase power sensor (optional; three-phase, or if not auto-detected)",
+          "inverter_fault": "Inverter fault / error sensor (optional; the card shows ON when it reads OK, ERR on a fault)"
         }
       },
       "charger": {

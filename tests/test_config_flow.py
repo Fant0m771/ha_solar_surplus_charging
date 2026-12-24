@@ -25,6 +25,7 @@ from custom_components.solar_surplus_charging.const import (
     CONF_CHARGING_VALUE,
     CONF_GRID,
     CONF_INVERTER_DEVICE,
+    CONF_INVERTER_FAULT,
     CONF_INVERTER_TYPE,
     CONF_PHASE_POWER,
     CONF_PV_POWER,
@@ -108,6 +109,7 @@ def test_resolve_solarman_single_phase(monkeypatch):
         SimpleNamespace(entity_id="sensor.deye_15k_pv_power"),
         SimpleNamespace(entity_id="binary_sensor.deye_15k_grid"),
         SimpleNamespace(entity_id="sensor.deye_15k_load_power"),
+        SimpleNamespace(entity_id="sensor.deye_15k_device_fault"),
     ]
     monkeypatch.setattr(inverters.er, "async_get", lambda hass: object())
     monkeypatch.setattr(
@@ -121,6 +123,45 @@ def test_resolve_solarman_single_phase(monkeypatch):
     assert out[CONF_BATTERY_POWER_SIGN] == SIGN_DISCHARGE_POSITIVE
     # single-phase: phase power auto-resolved to the load-power sensor
     assert out[CONF_PHASE_POWER] == "sensor.deye_15k_load_power"
+    # optional inverter fault sensor auto-resolved too
+    assert out[CONF_INVERTER_FAULT] == "sensor.deye_15k_device_fault"
+
+
+def test_resolve_solarman_without_fault_sensor(monkeypatch):
+    # No device_fault sensor on the device → the key is simply absent (optional).
+    entries = [
+        SimpleNamespace(entity_id="sensor.deye_15k_battery_power"),
+        SimpleNamespace(entity_id="sensor.deye_15k_battery"),
+        SimpleNamespace(entity_id="sensor.deye_15k_pv_power"),
+    ]
+    monkeypatch.setattr(inverters.er, "async_get", lambda hass: object())
+    monkeypatch.setattr(
+        inverters.er, "async_entries_for_device", lambda reg, dev, **kw: entries
+    )
+    out = inverters.resolve_from_device(None, "dev", "solarman")
+    assert CONF_INVERTER_FAULT not in out
+
+
+def test_preset_finalizer_keeps_manual_fault_override(monkeypatch):
+    # A manual fault-sensor pick in the preset step overrides the auto-resolved one.
+    monkeypatch.setattr(
+        inverters,
+        "resolve_from_device",
+        lambda hass, dev, key: {
+            CONF_BATTERY_POWER: "sensor.bp",
+            CONF_BATTERY_SOC: "sensor.soc",
+            CONF_PV_POWER: "sensor.pv",
+            CONF_INVERTER_FAULT: "sensor.auto_fault",
+            CONF_BATTERY_POWER_SIGN: SIGN_DISCHARGE_POSITIVE,
+        },
+    )
+    out = _finalize_inverter(
+        "solarman",
+        None,
+        {CONF_INVERTER_DEVICE: "dev", CONF_INVERTER_FAULT: "sensor.manual_fault"},
+    )
+    assert out is not None
+    assert out[CONF_INVERTER_FAULT] == "sensor.manual_fault"
 
 
 def test_resolve_solarman_three_phase_skips_phase(monkeypatch):
