@@ -28,8 +28,11 @@ reviews:
   pre_merge_checks:
     custom_checks:
       # Each check mirrors a rule in CLAUDE.md. Start in warning mode.
+      # uses_linked_issues: false — these are repository-only checks, so they
+      # must not wait on linked-issue context that may be unreadable.
       - name: Control-law test coverage
         mode: warning
+        uses_linked_issues: false
         instructions: |
           If the PR changes the control law in `decide()` in
           custom_components/solar_surplus_charging/coordinator.py, it must also
@@ -37,6 +40,7 @@ reviews:
           Pass if decide() is unchanged, or if a matching test change is present.
       - name: Stable card-facing interface
         mode: warning
+        uses_linked_issues: false
         instructions: |
           Warn if the PR renames or removes entity keys, unique IDs, Status enum
           values, or the status sensor's attribute names, because the bundled
@@ -44,6 +48,7 @@ reviews:
           none of these are changed, or if the change is purely additive.
       - name: Version bump parity
         mode: warning
+        uses_linked_issues: false
         instructions: |
           If the PR changes the `version` field in
           custom_components/solar_surplus_charging/manifest.json or CARD_VERSION
@@ -51,8 +56,13 @@ reviews:
           neither changes, or if both change to an identical version string.
       - name: Translations in sync
         mode: warning
+        uses_linked_issues: false
         instructions: |
-          If the PR adds or changes user-visible strings, the matching keys must
-          exist in strings.json, translations/en.json and translations/uk.json.
-          Pass if no user-visible strings change, or if all three files are kept
-          in sync.
+          If the PR adds or changes user-visible integration strings, the
+          matching keys must exist in strings.json, translations/en.json and
+          translations/uk.json. If the PR adds or changes user-visible card
+          strings, the matching keys must exist in both the English and
+          Ukrainian TEXT tables in the card JavaScript (the card carries its own
+          TEXT table, not the integration JSON files). Pass if no user-visible
+          strings change, or if the relevant translation sources are kept in
+          sync.
