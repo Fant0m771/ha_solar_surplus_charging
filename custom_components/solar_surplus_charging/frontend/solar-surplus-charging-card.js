@@ -67,6 +67,15 @@
       connected: "Plugged in",
       standby: "Standby",
       unavailable: "Charger unavailable",
+      car_charging: "Charging",
+      car_parked: "Parked",
+      car_driving: "Driving",
+      car_unavailable: "Car data unavailable",
+      low: "Low",
+      fuel: "Fuel",
+      range: "Range",
+      odometer: "Odometer",
+      temp: "Battery temp",
       settings: "Settings",
       style: "View",
       fullscreen: "Fullscreen",
@@ -147,6 +156,15 @@
       connected: "Під'єднано",
       standby: "Очікування",
       unavailable: "Зарядка недоступна",
+      car_charging: "Заряджання",
+      car_parked: "Припарковано",
+      car_driving: "У русі",
+      car_unavailable: "Дані авто недоступні",
+      low: "Low",
+      fuel: "Fuel",
+      range: "Запас ходу",
+      odometer: "Пробіг",
+      temp: "Темп. батареї",
       settings: "Налаштування",
       style: "Вигляд",
       fullscreen: "На весь екран",
@@ -369,6 +387,19 @@
     .viz.charging .dot { background: var(--flow); }
     .viz .state.na { color: var(--disabled-text-color, var(--secondary-text-color)); opacity: .85; }
     .viz .state.na .dot { background: var(--disabled-text-color, var(--secondary-text-color)); }
+    /* car style */
+    .viz.car .car-hero { display: flex; align-items: center; justify-content: center; width: 100%; padding: 2px 0; }
+    .viz.car .car-hero .car-img { position: static; left: auto; top: auto; transform: none;
+            aspect-ratio: auto; width: 62%; max-width: 320px; object-fit: contain; pointer-events: auto; }
+    .viz.car .car-hero .car-ph { --mdc-icon-size: 110px; color: var(--secondary-text-color); }
+    .viz.car .car-soc { width: 100%; max-width: 430px; margin: 2px auto 0; }
+    .viz.car .car-soc-num { text-align: center; font-size: 30px; font-weight: 750; line-height: 1; color: var(--primary-text-color); }
+    .viz.car .car-soc-num .u { font-size: 15px; font-weight: 600; color: var(--secondary-text-color); margin-left: 2px; }
+    .viz.car .car-bar { position: relative; height: 16px; border-radius: 9px; margin-top: 8px; overflow: hidden;
+            background: linear-gradient(90deg, #e5534b 0 25%, #f5b63f 25% 60%, var(--flow) 60% 100%); }
+    .viz.car .car-bar-empty { position: absolute; top: 0; right: 0; bottom: 0; background: var(--track-bg); transition: left .4s ease; }
+    .viz.car .car-bar-ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: .68rem; font-weight: 600; color: var(--secondary-text-color); }
+    .viz.car .tiles { width: 100%; }
     .viz .car-pick:hover { opacity: .85; }
     .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
     .readout .r { display: flex; flex-direction: column; align-items: center; gap: 1px; }
@@ -896,7 +927,15 @@
       </svg>`;
     }
 
-    // ---- visual style (station / flow) ----
+    // ---- visual style (station / flow / car) ----
+    // The "car" style is only offered when the user has mapped the car's SOC
+    // entity, i.e. explicitly connected a car integration to the card.
+    _carEnabled() {
+      return !!(this._config && this._config.car_soc_entity);
+    }
+    _styleOrder() {
+      return this._carEnabled() ? ["station", "flow", "car"] : ["station", "flow"];
+    }
     _curStyle() {
       if (this._style === undefined) {
         let s;
@@ -907,7 +946,8 @@
         }
         this._style = s || this._config.visual_style || "station";
       }
-      return this._style === "flow" ? "flow" : "station";
+      const order = this._styleOrder();
+      return order.includes(this._style) ? this._style : "station";
     }
 
     _fsOn() {
@@ -1273,6 +1313,72 @@
       this._hass.callService(domain, service, data);
     }
 
+    // Car style: the car's own metrics, shown only when car_soc_entity is mapped.
+    // All entities are generic card options, so it works for any car integration.
+    _car(txt, S, attrs) {
+      const c = this._config;
+      const g = (eid) => eid && S[eid];
+      const socSt = g(c.car_soc_entity);
+      const soc = socSt ? num(socSt) : null;
+      const chgSt = g(c.car_charging_entity);
+      const parkedSt = g(c.car_parked_entity);
+      const charging = chgSt ? String(chgSt.state).toLowerCase() === "on" : false;
+      const parked = parkedSt ? String(parkedSt.state).toLowerCase() === "on" : null;
+
+      // Status: no SOC data -> unavailable; else charging > parked > driving.
+      const offline = !socSt || UNAVAIL(socSt);
+      const label = offline
+        ? txt.car_unavailable
+        : charging
+          ? txt.car_charging
+          : parked === true
+            ? txt.car_parked
+            : parked === false
+              ? txt.car_driving
+              : txt.car_parked;
+
+      const pct = soc === null ? 0 : Math.max(0, Math.min(100, soc));
+
+      const carScale = Number(c.car_scale) || 100;
+      const carPic = c.car_image
+        ? `<img class="car-img" style="width:${(carScale * 0.62).toFixed(1)}%" src="${c.car_image}${c.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
+        : `<ha-icon class="car-ph" icon="mdi:car-electric"></ha-icon>`;
+
+      // Charge as a straight bar: a fixed three-zone background (Low -> Fuel) with
+      // a grey overlay hiding the part above the current charge.
+      const bar = `<div class="car-soc">
+        <div class="car-soc-num">${soc === null ? "—" : Math.round(soc)}<span class="u">%</span></div>
+        <div class="car-bar" role="img" aria-label="${pct}%"><div class="car-bar-empty" style="left:${pct}%"></div></div>
+        <div class="car-bar-ends"><span>${txt.low}</span><span>${txt.fuel}</span></div>
+      </div>`;
+
+      // One metric tile per mapped entity; missing/unavailable values show "—".
+      const ct = (eid, lab, icon, digits = 0) => {
+        const st = g(eid);
+        if (!st) return "";
+        const u = st.attributes.unit_of_measurement || "";
+        const v = num(st);
+        const val = UNAVAIL(st)
+          ? "—"
+          : v === null
+            ? st.state
+            : `${Number(v.toFixed(digits))} ${u}`.trim();
+        return `<div class="tile">${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ""}<div class="k">${lab}</div><div class="v">${val}</div></div>`;
+      };
+      let tiles = ct(c.car_power_entity, txt.power, "mdi:flash", 2);
+      tiles += ct(c.car_current_entity, txt.cur, "mdi:sine-wave", 1);
+      tiles += ct(c.car_range_entity, txt.range, "mdi:map-marker-distance", 0);
+      tiles += ct(c.car_odometer_entity, txt.odometer, "mdi:counter", 0);
+      tiles += ct(c.car_temp_entity, txt.temp, "mdi:thermometer", 0);
+
+      return `<div class="viz car ${charging && !offline ? "charging" : ""}">
+        <div class="car-hero">${carPic}</div>
+        ${bar}
+        <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
+        ${tiles ? `<div class="tiles">${tiles}</div>` : ""}
+      </div>`;
+    }
+
     _tile(txt, label, state, opts = {}) {
       if (!state) return "";
       const { signed = false, sign = "discharge_positive", icon = "", tone = "" } = opts;
@@ -1333,7 +1439,9 @@
           ? ""
           : style === "flow"
             ? this._flow(txt, S, attrs)
-            : this._visual(txt, S, attrs);
+            : style === "car"
+              ? this._car(txt, S, attrs)
+              : this._visual(txt, S, attrs);
       const graphEnt =
         this._config.show_graph === false
           ? null
@@ -1446,7 +1554,7 @@
               <span class="chip ${tone}">${statusLabel}</span>
               <span class="tools">
                 <span class="wx"><span class="forecast"></span>${this._weather(S)}</span>
-                <button class="tool" data-style aria-label="${txt.style}"><ha-icon icon="${style === "flow" ? "mdi:ev-station" : "mdi:transit-connection-variant"}"></ha-icon></button>
+                <button class="tool" data-style aria-label="${txt.style}"><ha-icon icon="${style === "flow" ? "mdi:ev-station" : style === "car" ? "mdi:car-electric" : "mdi:transit-connection-variant"}"></ha-icon></button>
                 <button class="tool" data-fs aria-label="${txt.fullscreen}"><ha-icon icon="${this._fsOn() ? "mdi:fullscreen-exit" : "mdi:fullscreen"}"></ha-icon></button>
               </span>
             </div>
@@ -1489,7 +1597,8 @@
       const stBtn = root.querySelector("[data-style]");
       if (stBtn)
         stBtn.onclick = () => {
-          this._style = this._curStyle() === "flow" ? "station" : "flow";
+          const order = this._styleOrder();
+          this._style = order[(order.indexOf(this._curStyle()) + 1) % order.length];
           try {
             localStorage.setItem("solar_surplus_charging_style", this._style);
           } catch (err) {
@@ -1666,6 +1775,7 @@
               options: [
                 { value: "station", label: "Station" },
                 { value: "flow", label: "Energy flow" },
+                { value: "car", label: "Car" },
               ],
             },
           },
@@ -1697,6 +1807,27 @@
         { name: "session_energy_entity", selector: { entity: { domain: "sensor" } } },
         { name: "session_time_entity", selector: { entity: { domain: "sensor" } } },
         { name: "connected_entity", selector: { entity: { domain: "binary_sensor" } } },
+        {
+          // All car-view options in one collapsible group, collapsed by default.
+          // flatten keeps the values at the top level (car_soc_entity, …) so the
+          // card reads them as before instead of nesting them under "car".
+          name: "car",
+          type: "expandable",
+          flatten: true,
+          expanded: false,
+          title: "Car view & metrics",
+          icon: "mdi:car-electric",
+          schema: [
+            { name: "car_soc_entity", selector: { entity: { domain: "sensor" } } },
+            { name: "car_charging_entity", selector: { entity: { domain: "binary_sensor" } } },
+            { name: "car_parked_entity", selector: { entity: { domain: "binary_sensor" } } },
+            { name: "car_power_entity", selector: { entity: { domain: "sensor" } } },
+            { name: "car_current_entity", selector: { entity: { domain: "sensor" } } },
+            { name: "car_range_entity", selector: { entity: { domain: "sensor" } } },
+            { name: "car_odometer_entity", selector: { entity: { domain: "sensor" } } },
+            { name: "car_temp_entity", selector: { entity: { domain: "sensor" } } },
+          ],
+        },
       ];
       this._form.computeLabel = (s) => s.name;
       const uk = (this._hass.language || "").slice(0, 2) === "uk";
@@ -1707,6 +1838,9 @@
         car_scale: uk
           ? "Розмір картинки авто у відсотках відносно блоку. Перетягни повзунок (деф. 110%)."
           : "Car picture size as a percent of the panel. Drag to taste (default 110%).",
+        car_soc_entity: uk
+          ? "Сенсор заряду батареї авто (%) з інтеграції твого авто. Щойно він заданий — у перемикачі вигляду та в полі «Стиль» зʼявляється режим «Авто» (велике кільце SOC + стан + плитки). Решта полів car_* — необовʼязкові, кожне додає свою плитку."
+          : "Your car's battery-SOC sensor (%) from your car integration. Once set, a third 'Car' view appears in the style toggle and picker (big SOC ring + status + tiles). The other car_* fields are optional; each adds its own tile.",
       };
       this._form.computeHelper = (s) => HELP[s.name] || "";
     }
