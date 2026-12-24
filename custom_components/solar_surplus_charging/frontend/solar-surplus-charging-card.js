@@ -315,7 +315,10 @@
             border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .15s; }
     .toggle.on::after { transform: translateX(21px); }
     .settings { display: flex; flex-direction: column; gap: 12px; }
-    .settings-wrap { border: 1px solid var(--divider-color, rgba(0, 0, 0, .12)); border-radius: 12px; overflow: hidden; }
+    .settings-wrap { border: 1px solid var(--divider-color, rgba(0, 0, 0, .12)); border-radius: 12px; }
+    /* Settings sits at the card bottom; open its tooltips upward so they aren't
+       clipped. The box no longer sets overflow:hidden (it clipped the tooltip). */
+    .settings-wrap .info .tip { top: auto; bottom: 160%; }
     .settings-wrap > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 7px;
             padding: 10px 12px; user-select: none; }
     .settings-wrap > summary::-webkit-details-marker { display: none; }
