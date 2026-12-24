@@ -46,6 +46,7 @@ from .const import (
     CONF_CHARGING_VALUE,
     CONF_GRID,
     CONF_INVERTER_DEVICE,
+    CONF_INVERTER_FAULT,
     CONF_INVERTER_TYPE,
     CONF_PHASE_POWER,
     CONF_PV_POWER,
@@ -105,6 +106,7 @@ def _inv_preset_schema(type_key: str) -> vol.Schema:
                 selector.DeviceSelectorConfig(integration=type_key)
             ),
             vol.Optional(CONF_PHASE_POWER): _entity("sensor"),
+            vol.Optional(CONF_INVERTER_FAULT): _entity(["sensor", "binary_sensor"]),
         }
     )
 
@@ -120,6 +122,7 @@ def _inv_custom_schema() -> vol.Schema:
             vol.Required(CONF_PV_POWER): _entity("sensor"),
             vol.Optional(CONF_GRID): _entity("binary_sensor"),
             vol.Optional(CONF_PHASE_POWER): _entity("sensor"),
+            vol.Optional(CONF_INVERTER_FAULT): _entity(["sensor", "binary_sensor"]),
         }
     )
 
@@ -144,6 +147,8 @@ def _finalize_inverter(
         out.update(resolved)
         if user_input.get(CONF_PHASE_POWER):  # manual phase override (3-phase)
             out[CONF_PHASE_POWER] = user_input[CONF_PHASE_POWER]
+        if user_input.get(CONF_INVERTER_FAULT):  # manual fault-sensor override
+            out[CONF_INVERTER_FAULT] = user_input[CONF_INVERTER_FAULT]
     else:
         out.update(user_input)
     return out

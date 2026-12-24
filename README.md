@@ -100,6 +100,11 @@ until you connect a car integration.
   the load‑power entity is enabled, and asks you to pick the phase on three‑phase.
   Phase protection is optional, so if the status sensor's `phase_power_entity`
   ends up empty, set it yourself (enable or choose the sensor via **Configure**).
+- **Inverter fault sensor** (optional): map a fault/error sensor and the Station
+  view shows a green **ON** in the centre hub when it reads OK, a red **ERR** on a
+  fault, and nothing when it is unmapped or unavailable. The Deye preset fills it
+  from the inverter's *device fault* sensor; any state like `0`, `No fault`,
+  `Normal`, `OK` or a binary `off` counts as OK.
 
 ### Development
 
@@ -188,5 +193,10 @@ SOC, PV) і повзунки налаштувань. Опції: `device`, `titl
   load‑power увімкнений, а на трифазному просить обрати фазу. Захист фази —
   опційний, тож якщо `phase_power_entity` у статус‑сенсорі лишився порожнім,
   задайте його самі (увімкніть або оберіть сенсор через **Налаштувати**).
+- **Сенсор несправності інвертора** (опційно): задайте fault/error‑сенсор — і у
+  вигляді «Станція» центральний кружок показує зелений **ON**, коли все ОК,
+  червоний **ERR** при несправності, і нічого, коли сенсор не задано чи
+  недоступний. Пресет Deye бере його з *device fault* інвертора; станом «ОК»
+  вважаються `0`, `No fault`, `Normal`, `OK` або бінарний `off`.
 
 Якщо інтеграція корисна — можеш пригостити мене кавою через [monobank](https://send.monobank.ua/jar/9U2n9h97ti) ☕

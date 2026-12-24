@@ -28,6 +28,9 @@ CONF_BATTERY_SOC = "battery_soc"
 CONF_PV_POWER = "pv_power"
 CONF_GRID = "grid"
 CONF_PHASE_POWER = "phase_power"
+CONF_INVERTER_FAULT = (
+    "inverter_fault"  # sensor/binary_sensor: fault indicator (optional)
+)
 
 INVERTER_TYPE_CUSTOM = "custom"
 

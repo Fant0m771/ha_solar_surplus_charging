@@ -93,6 +93,10 @@
       car_unavailable: "Car data unavailable",
       low: "Low",
       fuel: "Fuel",
+      invOn: "ON",
+      invErr: "ERR",
+      invHealthy: "inverter OK",
+      invFaulted: "inverter fault",
       range: "Range",
       odometer: "Odometer",
       temp: "Battery temp",
@@ -182,6 +186,10 @@
       car_unavailable: "Дані авто недоступні",
       low: "Low",
       fuel: "Fuel",
+      invOn: "ON",
+      invErr: "ERR",
+      invHealthy: "інвертор ОК",
+      invFaulted: "несправність інвертора",
       range: "Запас ходу",
       odometer: "Пробіг",
       temp: "Темп. батареї",
@@ -450,6 +458,10 @@
     .inv-ico-fill { fill: var(--flow); }
     .inv-micro { fill: none; stroke: #e0455a; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
     .inv-c-ring { fill: none; stroke: var(--flow); stroke-width: 3; }
+    .inv-c-ring.err { stroke: #e5534b; }
+    .inv-hub-t { font-size: 7px; font-weight: 800; }
+    .inv-hub-t.ok { fill: var(--flow); }
+    .inv-hub-t.err { fill: #e5534b; }
     .inv-edge { fill: none; stroke: #aab0b8; stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
     .inv-dot { fill: var(--flow); }
     .inv-edge.on { stroke: var(--flow); animation: invdash .8s linear infinite; }
@@ -729,7 +741,26 @@
              <line class="inv-edge ${microW > 20 ? "on" : ""}" x1="${C.x}" y1="43" x2="${C.x}" y2="${C.y - 14}" ${microW > 20 ? 'marker-end="url(#ssFlow)"' : ""}/>`
           : "";
 
-      const svg = `<svg viewBox="0 0 372 174" role="img" aria-label="${label}">
+      // Inverter health in the centre hub, from the optional fault sensor:
+      // green ON when it reads OK, red ERR on a fault. When the sensor is not
+      // mapped (or unavailable) the hub stays as it was — no label.
+      const faultEnt =
+        attrs.inverter_fault_entity && S[attrs.inverter_fault_entity];
+      let hubCls = "";
+      let hubLabel = "";
+      let hubAria = "";
+      if (faultEnt && !UNAVAIL(faultEnt)) {
+        const fv = String(faultEnt.state).trim().toLowerCase();
+        const ok = ["0", "", "no fault", "no faults", "none", "normal", "ok", "off", "no"].includes(fv);
+        hubCls = ok ? "ok" : "err";
+        hubLabel = `<text class="inv-hub-t ${hubCls}" x="${C.x}" y="${C.y}" text-anchor="middle" dominant-baseline="central">${ok ? txt.invOn : txt.invErr}</text>`;
+        // SVG children are presentational under role="img", so surface the
+        // inverter health in the accessible label too.
+        hubAria = ok ? txt.invHealthy : txt.invFaulted;
+      }
+      const svgLabel = hubAria ? `${label} · ${hubAria}` : label;
+
+      const svg = `<svg viewBox="0 0 372 174" role="img" aria-label="${svgLabel}">
         <defs><marker id="ssFlow" markerWidth="5" markerHeight="5" refX="2.4" refY="2.5" orient="auto">
           <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--flow)"/></marker></defs>
         <rect class="inv-screen" x="4" y="8" width="224" height="158" rx="16"/>
@@ -740,7 +771,8 @@
         ${ring(HM.x, HM.y, loadW === null ? 0 : Math.abs(loadW) / scale, gv(loadW === null ? null : Math.abs(loadW)), "KW", maxKw.toFixed(1), icoHome)}
         ${microBlock}
         ${carLine}
-        <circle class="inv-c-ring" cx="${C.x}" cy="${C.y}" r="12"/>
+        <circle class="inv-c-ring ${hubCls === "err" ? "err" : ""}" cx="${C.x}" cy="${C.y}" r="12"/>
+        ${hubLabel}
         <path class="cable" d="M211 130 H 228 V 104 H 252"${charging ? ' marker-end="url(#ssFlow)"' : ""}/>
         <g class="car-pick" transform="translate(140,46) scale(0.63)">${this._config.car_image ? "" : this._car_svg(this._car)}</g>
       </svg>`;

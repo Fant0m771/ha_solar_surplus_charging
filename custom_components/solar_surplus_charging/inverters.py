@@ -25,6 +25,7 @@ from .const import (
     CONF_BATTERY_POWER_SIGN,
     CONF_BATTERY_SOC,
     CONF_GRID,
+    CONF_INVERTER_FAULT,
     CONF_PHASE_POWER,
     CONF_PV_POWER,
     INVERTER_TYPE_CUSTOM,
@@ -48,6 +49,7 @@ class InverterType:
     pv_power: str  # sensor suffix — PV/solar power
     grid: str | None = None  # binary_sensor suffix — grid connected
     load_power: str | None = None  # sensor suffix — single-phase load/phase power
+    fault: str | None = None  # sensor suffix — inverter fault/error (optional)
 
 
 SOLARMAN = InverterType(
@@ -59,6 +61,7 @@ SOLARMAN = InverterType(
     pv_power="_pv_power",
     grid="_grid",
     load_power="_load_power",
+    fault="_device_fault",
 )
 
 # Registry of known inverters. Add new presets here.
@@ -123,6 +126,7 @@ def resolve_from_device(
     put(CONF_BATTERY_SOC, "sensor", itype.battery_soc)
     put(CONF_PV_POWER, "sensor", itype.pv_power)
     put(CONF_GRID, "binary_sensor", itype.grid)
+    put(CONF_INVERTER_FAULT, "sensor", itype.fault)
     if not is_three_phase(hass, device_id):
         # single-phase: the single load-power sensor is the phase to protect
         put(CONF_PHASE_POWER, "sensor", itype.load_power)
