@@ -74,7 +74,7 @@ NUMBERS: tuple[NumberEntityDescription, ...] = (
         key="phase_limit",
         translation_key="phase_limit",
         native_min_value=3000,
-        native_max_value=6000,
+        native_max_value=20000,
         native_step=100,
         **_POWER,
     ),
