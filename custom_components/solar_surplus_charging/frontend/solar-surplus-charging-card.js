@@ -71,6 +71,8 @@
       car_parked: "Parked",
       car_driving: "Driving",
       car_unavailable: "Car data unavailable",
+      low: "Low",
+      fuel: "Fuel",
       range: "Range",
       odometer: "Odometer",
       temp: "Battery temp",
@@ -158,6 +160,8 @@
       car_parked: "Припарковано",
       car_driving: "У русі",
       car_unavailable: "Дані авто недоступні",
+      low: "Low",
+      fuel: "Fuel",
       range: "Запас ходу",
       odometer: "Пробіг",
       temp: "Темп. батареї",
@@ -384,14 +388,16 @@
     .viz .state.na { color: var(--disabled-text-color, var(--secondary-text-color)); opacity: .85; }
     .viz .state.na .dot { background: var(--disabled-text-color, var(--secondary-text-color)); }
     /* car style */
-    .viz.car .car-top { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; width: 100%; }
-    .car-soc-ring { width: 148px; height: 148px; flex: 0 0 auto; }
-    .car-soc-ring .cs-track { fill: none; stroke: var(--track-bg); stroke-width: 11; }
-    .car-soc-ring .cs-prog { fill: none; stroke: var(--flow); stroke-width: 11; stroke-linecap: round; transition: stroke-dasharray .4s ease; }
-    .car-soc-ring .cs-val { fill: var(--primary-text-color); font-size: 34px; font-weight: 750; text-anchor: middle; dominant-baseline: central; }
-    .car-soc-ring .cs-unit { fill: var(--secondary-text-color); font-size: 13px; font-weight: 600; text-anchor: middle; }
-    .viz.car .car-ph { --mdc-icon-size: 74px; color: var(--secondary-text-color); }
-    .viz.car .car-img { width: 44%; max-width: 230px; object-fit: contain; }
+    .viz.car .car-hero { display: flex; align-items: center; justify-content: center; width: 100%; padding: 2px 0; }
+    .viz.car .car-hero .car-img { width: 62%; max-width: 320px; object-fit: contain; }
+    .viz.car .car-hero .car-ph { --mdc-icon-size: 110px; color: var(--secondary-text-color); }
+    .viz.car .car-soc { width: 100%; max-width: 430px; margin: 2px auto 0; }
+    .viz.car .car-soc-num { text-align: center; font-size: 30px; font-weight: 750; line-height: 1; color: var(--primary-text-color); }
+    .viz.car .car-soc-num .u { font-size: 15px; font-weight: 600; color: var(--secondary-text-color); margin-left: 2px; }
+    .viz.car .car-bar { position: relative; height: 16px; border-radius: 9px; margin-top: 8px; overflow: hidden;
+            background: linear-gradient(90deg, #e5534b 0 25%, #f5b63f 25% 60%, var(--flow) 60% 100%); }
+    .viz.car .car-bar-empty { position: absolute; top: 0; right: 0; bottom: 0; background: var(--track-bg); transition: left .4s ease; }
+    .viz.car .car-bar-ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: .68rem; font-weight: 600; color: var(--secondary-text-color); }
     .viz.car .tiles { width: 100%; }
     .viz .car-pick:hover { opacity: .85; }
     .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
@@ -1330,22 +1336,20 @@
               ? txt.car_driving
               : txt.car_parked;
 
-      // SOC donut (0..100 %), progress from the top, clockwise.
-      const R = 60;
-      const CIRC = 2 * Math.PI * R;
-      const frac = soc === null ? 0 : Math.max(0, Math.min(1, soc / 100));
-      const ring = `<svg class="car-soc-ring" viewBox="0 0 150 150" role="img" aria-label="${label}">
-        <circle class="cs-track" cx="75" cy="75" r="${R}"/>
-        <circle class="cs-prog" cx="75" cy="75" r="${R}" transform="rotate(-90 75 75)"
-          stroke-dasharray="${(CIRC * frac).toFixed(1)} ${CIRC.toFixed(1)}"/>
-        <text class="cs-val" x="75" y="72">${soc === null ? "—" : Math.round(soc)}</text>
-        <text class="cs-unit" x="75" y="98">%</text>
-      </svg>`;
+      const pct = soc === null ? 0 : Math.max(0, Math.min(100, soc));
 
       const carScale = Number(c.car_scale) || 100;
       const carPic = c.car_image
-        ? `<img class="car-img" style="width:${(carScale * 0.44).toFixed(1)}%" src="${c.car_image}${c.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
+        ? `<img class="car-img" style="width:${(carScale * 0.62).toFixed(1)}%" src="${c.car_image}${c.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
         : `<ha-icon class="car-ph" icon="mdi:car-electric"></ha-icon>`;
+
+      // Charge as a straight bar: a fixed three-zone background (Low -> Fuel) with
+      // a grey overlay hiding the part above the current charge.
+      const bar = `<div class="car-soc">
+        <div class="car-soc-num">${soc === null ? "—" : Math.round(soc)}<span class="u">%</span></div>
+        <div class="car-bar" role="img" aria-label="${pct}%"><div class="car-bar-empty" style="left:${pct}%"></div></div>
+        <div class="car-bar-ends"><span>${txt.low}</span><span>${txt.fuel}</span></div>
+      </div>`;
 
       // One metric tile per mapped entity; missing/unavailable values show "—".
       const ct = (eid, lab, icon, digits = 0) => {
@@ -1367,7 +1371,8 @@
       tiles += ct(c.car_temp_entity, txt.temp, "mdi:thermometer", 0);
 
       return `<div class="viz car ${charging && !offline ? "charging" : ""}">
-        <div class="car-top">${ring}${carPic}</div>
+        <div class="car-hero">${carPic}</div>
+        ${bar}
         <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
         ${tiles ? `<div class="tiles">${tiles}</div>` : ""}
       </div>`;
