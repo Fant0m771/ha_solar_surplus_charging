@@ -1,7 +1,26 @@
-/* Solar Surplus Charging — dashboard card (no build step). */
+/* Solar Surplus Charging — dashboard card (no build step).
+ *
+ * One bundled file, served by card.py as a single static resource. Sections,
+ * top to bottom:
+ *   - Constants      — version, domain, number keys, mode/weather icons, colours
+ *   - Translations   — TEXT (en + uk); the card carries its own strings
+ *   - Helpers        — t() pick text, num() safe number, UNAVAIL() state guard
+ *   - Styles         — STYLE (the card's CSS)
+ *   - Card element   — SolarSurplusChargingCard: setConfig; the three view
+ *                      renderers (_visual = station, _flow, _car) + _tile; the
+ *                      session graph; weather/forecast; display-style switching;
+ *                      _render (picks the view and draws the card chrome)
+ *   - Editor element — SolarSurplusChargingCardEditor (GUI config form)
+ *   - Registration   — customElements.define + window.customCards
+ *
+ * Kept as one file on purpose (no bundler); see CLAUDE.md. Entity keys, status
+ * enum values and the status sensor's attribute names must stay stable — the
+ * card depends on them.
+ */
 (() => {
   "use strict";
 
+  // ── Constants ───────────────────────────────────────────────────────────────
   const CARD_VERSION = "0.4.0";
   const DOMAIN = "solar_surplus_charging";
 
@@ -37,6 +56,7 @@
   };
   const GRID_COLOR = "#5b84a8";
 
+  // ── Translations (the card carries its own strings: en + uk) ─────────────────
   const TEXT = {
     en: {
       title: "Solar surplus charging",
@@ -231,6 +251,7 @@
     },
   };
 
+  // ── Helpers ─────────────────────────────────────────────────────────────────
   const t = (hass, cfg) => {
     const lang = cfg.language && cfg.language !== "auto" ? cfg.language : hass.language;
     return TEXT[(lang || "en").slice(0, 2)] || TEXT.en;
@@ -250,6 +271,7 @@
     return s === "unavailable" || s === "unknown";
   };
 
+  // ── Styles (the card's CSS) ─────────────────────────────────────────────────
   const STYLE = `
     :host { display: block; overflow: visible; overflow-x: clip;
             --sun: #f5b63f; --flow: var(--success-color, #37b57f);
@@ -519,6 +541,7 @@
     :host(:fullscreen) .weather { color: #e7ebf2; }
   `;
 
+  // ══ Card element ══════════════════════════════════════════════════════════════
   class SolarSurplusChargingCard extends HTMLElement {
     setConfig(config) {
       this._config = {
@@ -537,6 +560,7 @@
       return `<span class="info" tabindex="0" role="img" aria-label="${tip}">i<span class="tip">${tip}</span></span>`;
     }
 
+    // --- Station view: gauges + charger readouts ---
     _visual(txt, S, attrs) {
       const c = this._config;
       const auto = this._chargerReadouts(attrs);
@@ -1054,6 +1078,7 @@
       return m || raw;
     }
 
+    // --- Energy-flow view ---
     _flow(txt, S, attrs) {
       const c = this._config;
       const auto = this._chargerReadouts(attrs);
@@ -1281,6 +1306,8 @@
     getGridOptions() {
       return { columns: 12, min_columns: 6, rows: "auto" };
     }
+
+    // --- Config element, entity map, service calls ---
     static getConfigElement() {
       return document.createElement("solar-surplus-charging-card-editor");
     }
@@ -1408,6 +1435,7 @@
       return `<div class="tile ${tone}">${ic}<div class="k">${label}</div><div class="v">${vtxt}</div></div>`;
     }
 
+    // --- Main render: pick the view, draw the card chrome ---
     _render() {
       if (!this._hass || !this._config) return;
       if (!this.shadowRoot) this.attachShadow({ mode: "open" });
@@ -1729,6 +1757,7 @@
     }
   }
 
+  // ══ Editor element (GUI config form) ══════════════════════════════════════════
   class SolarSurplusChargingCardEditor extends HTMLElement {
     setConfig(config) {
       this._config = config;
@@ -1847,6 +1876,7 @@
   }
 
   if (!customElements.get("solar-surplus-charging-card")) {
+    // ══ Registration ══════════════════════════════════════════════════════════════
     customElements.define("solar-surplus-charging-card", SolarSurplusChargingCard);
     customElements.define(
       "solar-surplus-charging-card-editor",
