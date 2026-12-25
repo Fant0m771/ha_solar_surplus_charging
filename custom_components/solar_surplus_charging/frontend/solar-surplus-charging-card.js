@@ -516,6 +516,8 @@
     .inv-edge { fill: none; stroke: var(--lcd-flow); stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
     .inv-dot { fill: var(--lcd-accent); }
     .inv-edge.on { stroke: var(--lcd-ico); animation: invdash .8s linear infinite; }
+    .inv-vedge { fill: none; stroke: var(--lcd-flow); stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
+    .inv-vedge.on { stroke: var(--lcd-accent); animation: invdash .8s linear infinite; }
     @keyframes invdash { to { stroke-dashoffset: -10; } }
     .inv-car { fill: none; stroke: var(--flow); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .inv-car-l { fill: var(--flow); font-size: 7px; font-weight: 800; letter-spacing: .5px; }
@@ -803,7 +805,7 @@
                  <line x1="-10" y1="-4" x2="-16" y2="-4"/><line x1="-10" y1="4" x2="-16" y2="4"/>
                </g>
              </g>
-             <line class="inv-edge ${prod ? "on" : ""}" x1="${C.x}" y1="50" x2="${C.x}" y2="${C.y - 15}" ${prod ? 'marker-end="url(#ssFlow)"' : ""}/>`;
+             <line class="inv-vedge ${prod ? "on" : ""}" x1="${C.x}" y1="50" x2="${C.x}" y2="${C.y - 15}" ${prod ? 'marker-end="url(#ssFlowA)"' : ""}/>`;
 
       // Centre hub: a running "ON" state by default (like the real screen); red
       // "ERR" only when a mapped fault sensor reports a fault.
@@ -856,6 +858,8 @@
       const svg = `<svg viewBox="0 0 240 174" role="img" aria-label="${svgLabel}">
         <defs><marker id="ssFlow" markerWidth="5" markerHeight="5" refX="2.4" refY="2.5" orient="auto">
           <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--lcd-ico)"/></marker>
+          <marker id="ssFlowA" markerWidth="5" markerHeight="5" refX="2.4" refY="2.5" orient="auto">
+          <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--lcd-accent)"/></marker>
           <filter id="ssCarCharge" color-interpolation-filters="sRGB">
             <feFlood class="car-charge-flood" result="fl"/>
             <feBlend in="SourceGraphic" in2="fl" mode="multiply"/>
@@ -866,10 +870,10 @@
         <text class="inv-clock inv-wk" x="196" y="19" text-anchor="middle">${wkday}</text>
         ${gear}
         ${edges}
-        ${ring(PV.x, PV.y, pvW === null ? 0 : pvW / scale, gv(pvW), "KW", maxKw.toFixed(1), icoPanel)}
-        ${ring(GR.x, GR.y, gW === null ? 0 : Math.abs(gW) / scale, gv(gW === null ? null : Math.abs(gW)), "KW", maxKw.toFixed(1), icoPylon)}
-        ${ring(BT.x, BT.y, bW === null ? 0 : Math.abs(bW) / scale, gv(bW === null ? null : Math.abs(bW)), "KW", maxKw.toFixed(1), icoBatt, soc === null ? "" : `${Math.round(soc)}%`)}
-        ${ring(HM.x, HM.y, loadW === null ? 0 : Math.abs(loadW) / scale, gv(loadW === null ? null : Math.abs(loadW)), "KW", maxKw.toFixed(1), icoHome)}
+        ${ring(PV.x, PV.y, pvW === null ? 0 : pvW / scale, gv(pvW), "KW", maxKw, icoPanel)}
+        ${ring(GR.x, GR.y, gW === null ? 0 : Math.abs(gW) / scale, gv(gW === null ? null : Math.abs(gW)), "KW", maxKw, icoPylon)}
+        ${ring(BT.x, BT.y, bW === null ? 0 : Math.abs(bW) / scale, gv(bW === null ? null : Math.abs(bW)), "KW", maxKw, icoBatt, soc === null ? "" : `${Math.round(soc)}%`)}
+        ${ring(HM.x, HM.y, loadW === null ? 0 : Math.abs(loadW) / scale, gv(loadW === null ? null : Math.abs(loadW)), "KW", maxKw, icoHome)}
         ${topBlock}
         ${carLine}
         ${offGridMark}
