@@ -81,6 +81,30 @@ def test_card_has_cable_overlay():
     assert "prefers-reduced-motion" in js
 
 
+def test_inverter_slide_mimics_real_lcd():
+    js = _card_js()
+    # Digital clock header (date + time + weekday) like the real Deye LCD.
+    assert "inv-clock" in js
+    # Decorative settings gear, top-right.
+    assert "inv-gear" in js
+    # 0…max scale labels at the ring ends.
+    assert "inv-scale" in js
+    # The centre hub shows a running ("ON") state by default, not only when a
+    # fault sensor is configured.
+    assert "inv-run" in js
+
+
+def test_inverter_lcd_has_day_and_night_themes():
+    js = _card_js()
+    # Two LCD palettes selected by a class on the screen container.
+    assert "lcd-day" in js
+    assert "lcd-night" in js
+    # Palette driven by CSS custom properties, not hard-coded per element.
+    assert "--lcd-accent" in js
+    # The editor exposes a theme switch bound to the lcd_theme config key.
+    assert "lcd_theme" in js
+
+
 def test_carousel_animates_in_place_and_is_drag_safe():
     js = _card_js()
     # Navigation updates the mounted deck in place so the CSS track transition runs

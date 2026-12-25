@@ -479,27 +479,43 @@
     @media (prefers-reduced-motion: reduce) {
       .viz.charging .car-photo, .viz.charging .car-art, .flow.charging .car-photo { animation: none; } }
     .viz.charging .car-art { fill: var(--flow); }
-    /* inverter "screen": a Deye-style LCD with four full-circle gauges */
-    .inv-screen { fill: #ffffff; stroke: #15181d; stroke-width: 3; }
-    .inv-ring { fill: none; stroke: #20262f; stroke-width: 5; stroke-linecap: round; }
-    .inv-prog { fill: none; stroke: var(--flow); stroke-width: 5; stroke-linecap: round; }
-    .inv-cap { fill: var(--flow); }
-    .inv-val2 { font-size: 9px; font-weight: 800; fill: var(--flow); }
-    .inv-top { font-size: 8px; font-weight: 800; fill: var(--flow); }
-    .inv-unit { font-size: 5.5px; font-weight: 700; fill: #7a8089; letter-spacing: .3px; }
-    .inv-ico { fill: #20262f; }
-    .inv-ico-dk { stroke: #ffffff; stroke-width: 1.1; stroke-linecap: round; fill: #ffffff; }
-    .inv-ico-s { fill: none; stroke: #20262f; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-    .inv-ico-fill { fill: var(--flow); }
-    .inv-micro { fill: none; stroke: #e0455a; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-    .inv-c-ring { fill: none; stroke: var(--flow); stroke-width: 3; }
+    /* inverter "screen": a Deye-style LCD with four full-circle gauges. Two
+       palettes (day / night) are set as CSS custom properties on the .stage
+       theme class; every element below paints from those variables. */
+    .stage.lcd-day {
+      --lcd-bg: #d7ddd1; --lcd-frame: #aeb6a7; --lcd-ring: #171c24;
+      --lcd-ico: #20262f; --lcd-ico-neg: #d7ddd1; --lcd-accent: var(--flow);
+      --lcd-scale: #6b7280; --lcd-flow: #9098a0;
+    }
+    .stage.lcd-night {
+      --lcd-bg: #1c1026; --lcd-frame: #000000; --lcd-ring: #ffffff;
+      --lcd-ico: #ffffff; --lcd-ico-neg: #1c1026; --lcd-accent: #d63bd6;
+      --lcd-scale: #e8e0ee; --lcd-flow: #8a7d94;
+    }
+    .inv-screen { fill: var(--lcd-bg); stroke: var(--lcd-frame); stroke-width: 3; }
+    .inv-ring { fill: none; stroke: var(--lcd-ring); stroke-width: 6; stroke-linecap: round; }
+    .inv-prog { fill: none; stroke: var(--lcd-accent); stroke-width: 6; stroke-linecap: round; }
+    .inv-cap { fill: var(--lcd-accent); }
+    .inv-val2 { font-size: 9px; font-weight: 800; fill: var(--lcd-accent); }
+    .inv-top { font-size: 8px; font-weight: 800; fill: var(--lcd-accent); }
+    .inv-unit { font-size: 5.5px; font-weight: 700; fill: var(--lcd-scale); letter-spacing: .3px; }
+    .inv-scale { font-size: 6px; font-weight: 700; fill: var(--lcd-scale); }
+    .inv-clock { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 8px; font-weight: 800; fill: var(--lcd-accent); letter-spacing: .2px; }
+    .inv-wk { letter-spacing: .4px; }
+    .inv-gear { stroke: var(--lcd-ico); stroke-width: 1.3; fill: none; stroke-linecap: round; }
+    .inv-gear-h { fill: var(--lcd-ico); stroke: none; }
+    .inv-ico { fill: var(--lcd-ico); }
+    .inv-ico-dk { stroke: var(--lcd-ico-neg); stroke-width: 1.1; stroke-linecap: round; fill: var(--lcd-ico-neg); }
+    .inv-ico-s { fill: none; stroke: var(--lcd-ico); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .inv-ico-fill { fill: var(--lcd-accent); }
+    .inv-conv { fill: none; stroke: var(--lcd-ico); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .inv-c-ring { fill: none; stroke: var(--lcd-accent); stroke-width: 3; }
     .inv-c-ring.err { stroke: #e5534b; }
-    .inv-hub-t { font-size: 7px; font-weight: 800; }
-    .inv-hub-t.ok { fill: var(--flow); }
-    .inv-hub-t.err { fill: #e5534b; }
-    .inv-edge { fill: none; stroke: #aab0b8; stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
-    .inv-dot { fill: var(--flow); }
-    .inv-edge.on { stroke: var(--flow); animation: invdash .8s linear infinite; }
+    .inv-run { font-size: 8px; font-weight: 800; fill: var(--lcd-accent); }
+    .inv-run.err { fill: #e5534b; }
+    .inv-edge { fill: none; stroke: var(--lcd-flow); stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
+    .inv-dot { fill: var(--lcd-accent); }
+    .inv-edge.on { stroke: var(--lcd-accent); animation: invdash .8s linear infinite; }
     @keyframes invdash { to { stroke-dashoffset: -10; } }
     .inv-car { fill: none; stroke: var(--flow); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .inv-car-l { fill: var(--flow); font-size: 7px; font-weight: 800; letter-spacing: .5px; }
@@ -682,6 +698,8 @@
           <path class="inv-ring" d="M${sx.toFixed(1)} ${sy.toFixed(1)} A ${R} ${R} 0 1 1 ${tx.toFixed(1)} ${ty.toFixed(1)}"/>
           ${f > 0.004 ? `<path class="inv-prog" d="M${sx.toFixed(1)} ${sy.toFixed(1)} A ${R} ${R} 0 ${sweep * f > 180 ? 1 : 0} 1 ${ex.toFixed(1)} ${ey.toFixed(1)}"/>` : ""}
           ${cap(sx, sy)}${cap(tx, ty)}
+          <text class="inv-scale" x="${(sx - 2).toFixed(1)}" y="${(sy + 5).toFixed(1)}" text-anchor="end">0</text>
+          <text class="inv-scale" x="${(tx + 2).toFixed(1)}" y="${(ty + 5).toFixed(1)}" text-anchor="start">${scaleTxt}</text>
           ${top ? `<text class="inv-top" x="${cx}" y="${cy - 17}" text-anchor="middle">${top}</text>` : ""}
           <g transform="translate(${cx},${cy + (top ? -3 : -11)})">${icon}</g>
           <text class="inv-val2" x="${cx}" y="${cy + (top ? 16 : 12)}" text-anchor="middle">${val}</text>
@@ -751,62 +769,89 @@
            <text class="inv-car-l" x="${carMid - 8}" y="${HM.y + 4}" text-anchor="middle">CAR</text>
            ${chgW === null ? "" : `<text class="inv-car-l" x="${carMid}" y="${HM.y + 24}" text-anchor="middle">${(chgW / 1000).toFixed(2)} kW</text>`}`
         : "";
-      // microinverter (e.g. Deye GEN port) at the top-centre: value + glyph + arrow down
-      const microBlock =
+      // Top-centre inverter/converter glyph with a downward flow arrow to the ON
+      // hub, like the real Deye LCD. A mapped microinverter (GEN-port) sensor
+      // shows its wattage above the glyph.
+      const prod = (pvW !== null && pvW > 20) || (microW !== null && microW > 20);
+      const topBlock = `${
         microW !== null
-          ? `<text class="inv-val2" x="${C.x}" y="18" text-anchor="middle">${Math.round(microW)}W</text>
-             <g transform="translate(${C.x},33)">
-               <g class="inv-micro">
-                 <rect x="-10" y="-8" width="20" height="16" rx="1.5"/>
-                 <line x1="-10" y1="0" x2="10" y2="0"/>
-                 <line x1="-6" y1="-5" x2="6" y2="-5"/>
-                 <line x1="-6" y1="-2.5" x2="6" y2="-2.5" stroke-dasharray="1.6 1.6"/>
-                 <path d="M-6 4 q 3 -5 6 0 t 6 0"/>
-               </g>
-               <g class="inv-ico-s">
-                 <line x1="-10" y1="-4" x2="-16" y2="-4"/><line x1="-10" y1="4" x2="-16" y2="4"/>
-               </g>
+          ? `<text class="inv-val2" x="${C.x}" y="28" text-anchor="middle">${Math.round(microW)}W</text>`
+          : ""
+      }
+             <g class="inv-conv" transform="translate(${C.x},40)">
+               <rect x="-11" y="-8" width="22" height="16" rx="1.5"/>
+               <line x1="-11" y1="0" x2="11" y2="0"/>
+               <line x1="-6" y1="-5" x2="6" y2="-5"/>
+               <line x1="-6" y1="-2.5" x2="6" y2="-2.5" stroke-dasharray="1.6 1.6"/>
+               <path d="M-6 4 q 3 -5 6 0 t 6 0"/>
+               <line x1="-11" y1="-4" x2="-17" y2="-4"/><line x1="-11" y1="4" x2="-17" y2="4"/>
              </g>
-             <line class="inv-edge ${microW > 20 ? "on" : ""}" x1="${C.x}" y1="43" x2="${C.x}" y2="${C.y - 14}" ${microW > 20 ? 'marker-end="url(#ssFlow)"' : ""}/>`
-          : "";
+             <line class="inv-edge ${prod ? "on" : ""}" x1="${C.x}" y1="50" x2="${C.x}" y2="${C.y - 15}" ${prod ? 'marker-end="url(#ssFlow)"' : ""}/>`;
 
-      // Inverter health in the centre hub, from the optional fault sensor:
-      // green ON when it reads OK, red ERR on a fault. When the sensor is not
-      // mapped (or unavailable) the hub stays as it was — no label.
+      // Centre hub: a running "ON" state by default (like the real screen); red
+      // "ERR" only when a mapped fault sensor reports a fault.
       const faultEnt =
         attrs.inverter_fault_entity && S[attrs.inverter_fault_entity];
-      let hubCls = "";
-      let hubLabel = "";
+      let faulted = false;
       let hubAria = "";
       if (faultEnt && !UNAVAIL(faultEnt)) {
         const fv = String(faultEnt.state).trim().toLowerCase();
         const ok = ["0", "", "no fault", "no faults", "none", "normal", "ok", "off", "no"].includes(fv);
-        hubCls = ok ? "ok" : "err";
-        hubLabel = `<text class="inv-hub-t ${hubCls}" x="${C.x}" y="${C.y}" text-anchor="middle" dominant-baseline="central">${ok ? txt.invOn : txt.invErr}</text>`;
+        faulted = !ok;
         // SVG children are presentational under role="img", so surface the
         // inverter health in the accessible label too.
         hubAria = ok ? txt.invHealthy : txt.invFaulted;
       }
+      const hubCls = faulted ? "err" : "";
+      const runTxt = faulted ? txt.invErr : txt.invOn;
       const svgLabel = hubAria ? `${label} · ${hubAria}` : label;
+
+      // Digital clock header + weekday + a decorative settings gear, like the
+      // real LCD. It refreshes each render (~30 s), so it isn't a live seconds
+      // ticker. The LCD palette (day / night) is a CSS theme class; "auto"
+      // follows Home Assistant's dark mode.
+      const now = new Date();
+      const p2 = (n) => String(n).padStart(2, "0");
+      const clock = `${p2(now.getMonth() + 1)}/${p2(now.getDate())}/${now.getFullYear()} ${p2(now.getHours())}:${p2(now.getMinutes())}:${p2(now.getSeconds())}`;
+      const wkday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][now.getDay()];
+      const gear = `<g class="inv-gear" transform="translate(216,16)">
+        <circle cx="0" cy="0" r="3.1" fill="none"/><circle class="inv-gear-h" cx="0" cy="0" r="1.1"/>
+        ${[0, 45, 90, 135, 180, 225, 270, 315]
+          .map((a) => {
+            const rad = (a * Math.PI) / 180;
+            return `<line x1="${(3.1 * Math.cos(rad)).toFixed(1)}" y1="${(3.1 * Math.sin(rad)).toFixed(1)}" x2="${(5.2 * Math.cos(rad)).toFixed(1)}" y2="${(5.2 * Math.sin(rad)).toFixed(1)}"/>`;
+          })
+          .join("")}
+      </g>`;
+      let lcdTheme = this._config.lcd_theme || "day";
+      if (lcdTheme === "auto")
+        lcdTheme =
+          this._hass && this._hass.themes && this._hass.themes.darkMode
+            ? "night"
+            : "day";
+      if (lcdTheme !== "night") lcdTheme = "day";
 
       const svg = `<svg viewBox="0 0 240 174" role="img" aria-label="${svgLabel}">
         <defs><marker id="ssFlow" markerWidth="5" markerHeight="5" refX="2.4" refY="2.5" orient="auto">
-          <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--flow)"/></marker>
+          <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--lcd-accent)"/></marker>
           <filter id="ssCarCharge" color-interpolation-filters="sRGB">
             <feFlood class="car-charge-flood" result="fl"/>
             <feBlend in="SourceGraphic" in2="fl" mode="multiply"/>
             <feComposite in2="SourceGraphic" operator="in"/>
           </filter></defs>
         <rect class="inv-screen" x="4" y="8" width="224" height="158" rx="16"/>
+        <text class="inv-clock" x="110" y="19" text-anchor="middle">${clock}</text>
+        <text class="inv-clock inv-wk" x="196" y="19" text-anchor="middle">${wkday}</text>
+        ${gear}
         ${edges}
         ${ring(PV.x, PV.y, pvW === null ? 0 : pvW / scale, gv(pvW), "KW", maxKw.toFixed(1), icoPanel)}
         ${ring(GR.x, GR.y, gW === null ? 0 : Math.abs(gW) / scale, gv(gW === null ? null : Math.abs(gW)), "KW", maxKw.toFixed(1), icoPylon)}
         ${ring(BT.x, BT.y, bW === null ? 0 : Math.abs(bW) / scale, gv(bW === null ? null : Math.abs(bW)), "KW", maxKw.toFixed(1), icoBatt, soc === null ? "" : `${Math.round(soc)}%`)}
         ${ring(HM.x, HM.y, loadW === null ? 0 : Math.abs(loadW) / scale, gv(loadW === null ? null : Math.abs(loadW)), "KW", maxKw.toFixed(1), icoHome)}
-        ${microBlock}
+        ${topBlock}
         ${carLine}
-        <circle class="inv-c-ring ${hubCls === "err" ? "err" : ""}" cx="${C.x}" cy="${C.y}" r="12"/>
-        ${hubLabel}
+        <circle class="inv-c-ring ${hubCls}" cx="${C.x}" cy="${C.y}" r="13"/>
+        <text class="inv-run ${hubCls}" x="${C.x}" y="${C.y}" text-anchor="middle" dominant-baseline="central">${runTxt}</text>
         <path class="cable" d="M211 130 H 228 V 104 H 240"${charging ? ' marker-end="url(#ssFlow)"' : ""}/>
         <circle class="port" data-port="inv" cx="240" cy="104" r="0.01" fill="none"/>
       </svg>`;
@@ -830,7 +875,7 @@
         readout += `<div class="r"><ha-icon class="ri" icon="mdi:timer-outline"></ha-icon><div class="rv">${UNAVAIL(S[timeE]) ? "—" : S[timeE].state}</div><div class="rk">${txt.time}</div></div>`;
 
       return `<div class="viz ${charging ? "charging" : ""}">
-        <div class="stage">${svg}</div>
+        <div class="stage lcd-${lcdTheme}">${svg}</div>
         <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
         ${readout ? `<div class="readout">${readout}</div>` : ""}
       </div>`;
@@ -2102,6 +2147,19 @@
             { name: "home_name", selector: { text: {} } },
             { name: "subtitle", selector: { text: {} } },
             { name: "weather_entity", selector: { entity: { domain: "weather" } } },
+            {
+              name: "lcd_theme",
+              selector: {
+                select: {
+                  mode: "dropdown",
+                  options: [
+                    { value: "day", label: uk ? "Денна" : "Day" },
+                    { value: "night", label: uk ? "Нічна" : "Night" },
+                    { value: "auto", label: uk ? "Авто (за темою HA)" : "Auto (HA theme)" },
+                  ],
+                },
+              },
+            },
             { name: "max_power", selector: { number: { min: 1, max: 100, step: 0.5, unit_of_measurement: "kW", mode: "box" } } },
           ],
         },
@@ -2184,6 +2242,7 @@
             home_name: "Підпис дому",
             subtitle: "Підзаголовок",
             weather_entity: "Сутність погоди",
+            lcd_theme: "Тема екрана інвертора",
             grid_power_entity: "Сенсор потужності мережі",
             grid_import_today_entity: "Імпорт з мережі сьогодні",
             grid_export_today_entity: "Експорт у мережу сьогодні",
@@ -2223,6 +2282,7 @@
             home_name: "Home label",
             subtitle: "Subtitle",
             weather_entity: "Weather entity",
+            lcd_theme: "Inverter screen theme",
             grid_power_entity: "Grid power sensor",
             grid_import_today_entity: "Grid imported today",
             grid_export_today_entity: "Grid exported today",
@@ -2279,6 +2339,8 @@
             microinverter_entity:
               "Потужність мікроінвертора (Вт), напр. порт GEN Deye — показується згори в хаб.",
             max_power: "Максимум шкали гейджів/дуг діаграми, кВт.",
+            lcd_theme:
+              "Палітра екрана інвертора: денна (світла), нічна (темна) або авто — за темною темою HA.",
             sun_today_entity:
               "Сонячна енергія за сьогодні (кВт·год), під вузлом «Сонце».",
             power_entity:
@@ -2341,6 +2403,8 @@
             microinverter_entity:
               "Microinverter power (W), e.g. Deye GEN port — shown entering the hub from the top.",
             max_power: "Full scale of the diagram gauges/arcs, in kW.",
+            lcd_theme:
+              "Inverter screen palette: day (light), night (dark) or auto — follows Home Assistant's dark mode.",
             sun_today_entity:
               "Today's solar energy (kWh), shown under the Sun node.",
             power_entity:
