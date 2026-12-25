@@ -454,9 +454,16 @@
     .viz.car .car-soc { width: 100%; max-width: 430px; margin: 2px auto 0; }
     .viz.car .car-soc-num { text-align: center; font-size: 30px; font-weight: 750; line-height: 1; color: var(--primary-text-color); }
     .viz.car .car-soc-num .u { font-size: 15px; font-weight: 600; color: var(--secondary-text-color); margin-left: 2px; }
-    .viz.car .car-bar { position: relative; height: 16px; border-radius: 9px; margin-top: 8px; overflow: hidden;
-            background: linear-gradient(90deg, #e5534b 0 25%, #f5b63f 25% 60%, var(--flow) 60% 100%); }
-    .viz.car .car-bar-empty { position: absolute; top: 0; right: 0; bottom: 0; background: var(--track-bg); transition: left .4s ease; }
+    .viz.car .car-bar { position: relative; height: 18px; border-radius: 9px; margin-top: 16px; overflow: visible;
+            background: linear-gradient(90deg, #e5534b 0 25%, #f5b63f 25% 60%, var(--flow) 60% 100%);
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+    .viz.car .car-bar-empty { position: absolute; top: 0; right: 0; bottom: 0; border-radius: 0 9px 9px 0;
+            background: var(--ha-card-background, var(--card-background-color, #fff)); opacity: .66; transition: left .4s ease; }
+    .viz.car .car-bar-mark { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px;
+            background: var(--primary-text-color);
+            box-shadow: 0 0 0 2px var(--ha-card-background, var(--card-background-color, #fff)); transition: left .4s ease; }
+    .viz.car .car-bar-mark::after { content: ""; position: absolute; left: 50%; top: -7px; transform: translateX(-50%);
+            border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid var(--primary-text-color); }
     .viz.car .car-bar-ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: .68rem; font-weight: 600; color: var(--secondary-text-color); }
     .viz.car .tiles { width: 100%; }
     .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 6px; width: 100%; }
@@ -1544,7 +1551,7 @@
       // a grey overlay hiding the part above the current charge.
       const bar = `<div class="car-soc">
         <div class="car-soc-num">${offline || soc === null ? "—" : Math.round(soc)}<span class="u">%</span></div>
-        <div class="car-bar" role="img" aria-label="${pct}%"><div class="car-bar-empty" style="left:${pct}%"></div></div>
+        <div class="car-bar" role="img" aria-label="${pct}%"><div class="car-bar-empty" style="left:${pct}%"></div>${offline || soc === null ? "" : `<div class="car-bar-mark" style="left:${pct}%"></div>`}</div>
         <div class="car-bar-ends"><span>${txt.low}</span><span>${txt.fuel}</span></div>
       </div>`;
 
