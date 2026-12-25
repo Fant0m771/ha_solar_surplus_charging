@@ -547,8 +547,7 @@
     .viz.station .readout .rk, .viz.station .readout .ri { color: #aab3c4; }
     .inv-car-a { fill: var(--flow); }
     .inv-car-l { fill: var(--flow); font-size: 13px; font-weight: 700; letter-spacing: .5px; text-anchor: middle; }
-    .viz.charging .cable { stroke: var(--flow); stroke-dasharray: 6 8; animation: flow .7s linear infinite; }
-    @keyframes flow { to { stroke-dashoffset: -14; } }
+    .viz.charging .cable { stroke: var(--flow); }
 
     /* header tools: style toggle, fullscreen, weather */
     .tools { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
