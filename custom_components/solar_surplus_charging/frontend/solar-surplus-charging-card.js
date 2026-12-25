@@ -99,11 +99,13 @@
       invErr: "ERR",
       invHealthy: "inverter OK",
       invFaulted: "inverter fault",
+      offGrid: "Off grid",
       range: "Range",
       odometer: "Odometer",
       temp: "Battery temp",
       settings: "Settings",
       style: "View",
+      slideDots: { station: "Inverter", car: "Car", flow: "Energy flow" },
       fullscreen: "Fullscreen",
       graph: "Session current",
       g_loading: "Loading…",
@@ -192,11 +194,13 @@
       invErr: "ERR",
       invHealthy: "інвертор ОК",
       invFaulted: "несправність інвертора",
+      offGrid: "Поза мережею",
       range: "Запас ходу",
       odometer: "Пробіг",
       temp: "Темп. батареї",
       settings: "Налаштування",
       style: "Вигляд",
+      slideDots: { station: "Інвертор", car: "Авто", flow: "Потік енергії" },
       fullscreen: "На весь екран",
       graph: "Струм за сесію",
       g_loading: "Завантаження…",
@@ -406,6 +410,26 @@
       .info .tip { background: #2a2b2e; color: #ededed; border-color: rgba(255, 255, 255, .14);
             box-shadow: 0 6px 20px rgba(0, 0, 0, .6); }
     }
+    /* Swipe carousel: three slides in one flex track; the deck clips, its
+       height is the tallest slide, so it stays stable across slides. */
+    .deck { position: relative; overflow: hidden; touch-action: pan-y; user-select: none; }
+    .deck img { -webkit-user-drag: none; user-drag: none; }
+    .track.dragging { transition: none; }
+    .track { display: flex; align-items: stretch; transition: transform .35s ease; will-change: transform; }
+    .slide { flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+    .dots { display: flex; justify-content: center; gap: 7px; margin-top: 8px; }
+    .dots .dot { width: 8px; height: 8px; border-radius: 50%; border: none; padding: 0; cursor: pointer;
+            background: var(--disabled-text-color, #9aa0a6); opacity: .45; transition: opacity .15s, transform .15s; }
+    .dots .dot.on { opacity: 1; transform: scale(1.3); background: var(--primary-color); }
+    @media (prefers-reduced-motion: reduce) { .track { transition: none; } }
+    /* The charging cable's car-side stub: a static, right-angle (horizontal)
+       segment from the slide's left edge to the car's charge port. It lives
+       inside the car slide, so it moves with the slide (no overlay geometry).
+       The inverter slide draws its own exit stub inside its SVG (.cable). */
+    .viz.car .car-cable { position: absolute; left: 0; top: 50%; width: 17%; height: 4px; border-radius: 2px; transform: translateY(-50%); background: var(--secondary-text-color); opacity: .85; z-index: 1; }
+    .viz.car.charging .car-cable { opacity: 1; background: linear-gradient(90deg, rgba(255,255,255,.55) 0 4px, transparent 4px 12px), var(--flow); background-size: 12px 100%, auto; background-repeat: repeat-x, no-repeat; animation: ssCarCable .7s linear infinite; }
+    @keyframes ssCarCable { to { background-position: 12px 0, 0 0; } }
+    @media (prefers-reduced-motion: reduce) { .viz.car.charging .car-cable { animation: none; } }
     .viz { display: flex; flex-direction: column; gap: 10px; align-items: center; position: relative; overflow: hidden;
            border-radius: 16px; padding: 12px;
            background: radial-gradient(130px 95px at 20% 32%, rgba(245, 182, 63, .20), transparent 70%), var(--secondary-background-color); }
@@ -423,7 +447,7 @@
     .viz .state.na { color: var(--disabled-text-color, var(--secondary-text-color)); opacity: .85; }
     .viz .state.na .dot { background: var(--disabled-text-color, var(--secondary-text-color)); }
     /* car style */
-    .viz.car .car-hero { display: flex; align-items: center; justify-content: center; width: 100%; padding: 2px 0; }
+    .viz.car .car-hero { display: flex; align-items: center; justify-content: center; width: 100%; padding: 2px 0; position: relative; }
     .viz.car .car-hero .car-img { position: static; left: auto; top: auto; transform: none;
             aspect-ratio: auto; width: 62%; max-width: 320px; object-fit: contain; pointer-events: auto; }
     .viz.car .car-hero .car-ph { --mdc-icon-size: 110px; color: var(--secondary-text-color); }
@@ -435,7 +459,6 @@
     .viz.car .car-bar-empty { position: absolute; top: 0; right: 0; bottom: 0; background: var(--track-bg); transition: left .4s ease; }
     .viz.car .car-bar-ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: .68rem; font-weight: 600; color: var(--secondary-text-color); }
     .viz.car .tiles { width: 100%; }
-    .viz .car-pick:hover { opacity: .85; }
     .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 6px; width: 100%; }
     /* min-width:0 lets each cell bound its content (grid items default to
        min-width:auto, so a wide value like "28.4 kWh" would otherwise overflow
@@ -456,30 +479,49 @@
     @media (prefers-reduced-motion: reduce) {
       .viz.charging .car-photo, .viz.charging .car-art, .flow.charging .car-photo { animation: none; } }
     .viz.charging .car-art { fill: var(--flow); }
-    /* inverter "screen": a Deye-style LCD with four full-circle gauges */
-    .inv-screen { fill: #ffffff; stroke: #15181d; stroke-width: 3; }
-    .inv-ring { fill: none; stroke: #20262f; stroke-width: 5; stroke-linecap: round; }
-    .inv-prog { fill: none; stroke: var(--flow); stroke-width: 5; stroke-linecap: round; }
-    .inv-cap { fill: var(--flow); }
-    .inv-val2 { font-size: 9px; font-weight: 800; fill: var(--flow); }
-    .inv-top { font-size: 8px; font-weight: 800; fill: var(--flow); }
-    .inv-unit { font-size: 5.5px; font-weight: 700; fill: #7a8089; letter-spacing: .3px; }
-    .inv-ico { fill: #20262f; }
-    .inv-ico-dk { stroke: #ffffff; stroke-width: 1.1; stroke-linecap: round; fill: #ffffff; }
-    .inv-ico-s { fill: none; stroke: #20262f; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-    .inv-ico-fill { fill: var(--flow); }
-    .inv-micro { fill: none; stroke: #e0455a; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-    .inv-c-ring { fill: none; stroke: var(--flow); stroke-width: 3; }
+    /* inverter "screen": a Deye-style LCD with four full-circle gauges. Two
+       palettes (day / night) are set as CSS custom properties on the .stage
+       theme class; every element below paints from those variables. */
+    .stage.lcd-day {
+      --lcd-bg: #eceee7; --lcd-frame: #b7bdb0; --lcd-ring: #171c24;
+      --lcd-ico: #20262f; --lcd-ico-neg: #eceee7; --lcd-accent: var(--flow);
+      --lcd-scale: #6b7280; --lcd-flow: #9098a0;
+    }
+    .stage.lcd-night {
+      --lcd-bg: #1c1026; --lcd-frame: #000000; --lcd-ring: #ffffff;
+      --lcd-ico: #ffffff; --lcd-ico-neg: #1c1026; --lcd-accent: #d63bd6;
+      --lcd-scale: #e8e0ee; --lcd-flow: #8a7d94;
+    }
+    .inv-screen { fill: var(--lcd-bg); stroke: var(--lcd-frame); stroke-width: 3; }
+    .inv-ring { fill: none; stroke: var(--lcd-ring); stroke-width: 6; stroke-linecap: round; }
+    .inv-prog { fill: none; stroke: var(--lcd-accent); stroke-width: 6; stroke-linecap: round; }
+    .inv-cap { fill: var(--lcd-accent); }
+    .inv-val2 { font-size: 9px; font-weight: 800; fill: var(--lcd-accent); }
+    .inv-top { font-size: 8px; font-weight: 800; fill: var(--lcd-accent); }
+    .inv-unit { font-size: 5.5px; font-weight: 700; fill: var(--lcd-accent); letter-spacing: .3px; }
+    .inv-scale { font-size: 6px; font-weight: 700; fill: var(--lcd-scale); }
+    .inv-clock { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 8px; font-weight: 800; fill: var(--lcd-ico); letter-spacing: .2px; }
+    .inv-wk { letter-spacing: .4px; }
+    .inv-gear { stroke: var(--lcd-ico); stroke-width: 1.3; fill: none; stroke-linecap: round; }
+    .inv-gear-h { fill: var(--lcd-ico); stroke: none; }
+    .inv-ico { fill: var(--lcd-ico); }
+    .inv-ico-dk { stroke: var(--lcd-ico-neg); stroke-width: 1.1; stroke-linecap: round; fill: var(--lcd-ico-neg); }
+    .inv-ico-s { fill: none; stroke: var(--lcd-ico); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .inv-conv-bg { fill: #c6b4b1; stroke: #bf564c; stroke-width: 1.3; }
+    .inv-conv { fill: none; stroke: var(--lcd-ico); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+    .inv-c-ring { fill: none; stroke: var(--lcd-accent); stroke-width: 3; }
     .inv-c-ring.err { stroke: #e5534b; }
-    .inv-hub-t { font-size: 7px; font-weight: 800; }
-    .inv-hub-t.ok { fill: var(--flow); }
-    .inv-hub-t.err { fill: #e5534b; }
-    .inv-edge { fill: none; stroke: #aab0b8; stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
-    .inv-dot { fill: var(--flow); }
-    .inv-edge.on { stroke: var(--flow); animation: invdash .8s linear infinite; }
-    @keyframes invdash { to { stroke-dashoffset: -10; } }
+    .inv-run { font-size: 8px; font-weight: 800; fill: var(--lcd-accent); }
+    .inv-run.err { fill: #e5534b; }
+    .inv-edge { fill: none; stroke: var(--lcd-flow); stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
+    .inv-dot { fill: var(--lcd-accent); }
+    .inv-edge.on { stroke: var(--lcd-ico); }
+    .inv-vedge { fill: none; stroke: var(--lcd-flow); stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
+    .inv-vedge.on { stroke: var(--lcd-accent); }
     .inv-car { fill: none; stroke: var(--flow); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .inv-car-l { fill: var(--flow); font-size: 7px; font-weight: 800; letter-spacing: .5px; }
+    .inv-offgrid { fill: #e5534b; font-size: 7px; font-weight: 800; letter-spacing: .2px; }
+    .inv-x { stroke: #e5534b; stroke-width: 1.8; stroke-linecap: round; }
     .viz.charging .cable { stroke: var(--flow); stroke-dasharray: 6 8; animation: flow .7s linear infinite; }
     @keyframes flow { to { stroke-dashoffset: -14; } }
 
@@ -612,16 +654,6 @@
         ? txt.unavailable
         : this._cstate(raw, txt) || (connected ? txt.connected : txt.standby);
 
-      if (this._car === undefined) {
-        let v = 0;
-        try {
-          v = parseInt(localStorage.getItem("solar_surplus_charging_car"), 10);
-        } catch (e) {
-          v = 0;
-        }
-        this._car = v === 1 || v === 2 ? v : 0;
-      }
-
       // --- inverter "screen": a dark LCD with four mini gauges ---
       const watts = (eid) => {
         const st = eid && S[eid];
@@ -644,7 +676,6 @@
       const maxW = (Number(c.max_power) || 0) * 1000;
       const scale =
         maxW > 0 ? maxW : Math.max(Math.abs(pvW || 0), Math.abs(gW || 0), Math.abs(loadW || 0), 1000);
-      const battSoc = soc === null ? 0 : Math.max(0, Math.min(1, soc / 100));
       const maxKw = Math.max(1, Math.ceil(scale / 1000));
       const gv = (w) => (w === null ? "—" : (w / 1000).toFixed(2)); // kW, 2 decimals
 
@@ -668,23 +699,21 @@
         return `<g>
           <path class="inv-ring" d="M${sx.toFixed(1)} ${sy.toFixed(1)} A ${R} ${R} 0 1 1 ${tx.toFixed(1)} ${ty.toFixed(1)}"/>
           ${f > 0.004 ? `<path class="inv-prog" d="M${sx.toFixed(1)} ${sy.toFixed(1)} A ${R} ${R} 0 ${sweep * f > 180 ? 1 : 0} 1 ${ex.toFixed(1)} ${ey.toFixed(1)}"/>` : ""}
-          ${cap(sx, sy)}${cap(tx, ty)}
+          ${cap(sx, sy)}${f > 0.985 ? cap(tx, ty) : ""}
+          <text class="inv-scale" x="${(sx - 4).toFixed(1)}" y="${(sy + 9).toFixed(1)}" text-anchor="end">0</text>
+          <text class="inv-scale" x="${(tx + 4).toFixed(1)}" y="${(ty + 9).toFixed(1)}" text-anchor="start">${scaleTxt}</text>
           ${top ? `<text class="inv-top" x="${cx}" y="${cy - 17}" text-anchor="middle">${top}</text>` : ""}
-          <g transform="translate(${cx},${cy + (top ? -3 : -11)})">${icon}</g>
+          <g transform="translate(${cx},${cy + (top ? -3 : -9)})">${icon}</g>
           <text class="inv-val2" x="${cx}" y="${cy + (top ? 16 : 12)}" text-anchor="middle">${val}</text>
           ${unit ? `<text class="inv-unit" x="${cx}" y="${cy + (top ? 23 : 20)}" text-anchor="middle">${unit}</text>` : ""}
         </g>`;
       };
-      // white glyphs centered at (0,0)
-      const icoPanel = `<g class="inv-ico-s"><circle cx="-7" cy="-8" r="2.3"/>
-          <line x1="-7" y1="-13" x2="-7" y2="-11.5"/><line x1="-11" y1="-8" x2="-9.6" y2="-8"/><line x1="-4.4" y1="-8" x2="-3" y2="-8"/><line x1="-9.8" y1="-10.8" x2="-8.8" y2="-9.8"/></g>
-        <path class="inv-ico" d="M-11 -4 L10 -4 L12 6 L-13 6 Z" opacity=".95"/>
-        <g class="inv-ico-dk"><line x1="-8" y1="-4" x2="-9.5" y2="6"/><line x1="-1.5" y1="-4" x2="-2.3" y2="6"/><line x1="5" y1="-4" x2="4.4" y2="6"/><line x1="-12" y1="1" x2="11" y2="1"/></g>`;
-      const icoPylon = `<g class="inv-ico-s"><line x1="-8" y1="9" x2="-3.5" y2="-8"/><line x1="8" y1="9" x2="3.5" y2="-8"/><line x1="-6" y1="-2" x2="6" y2="-2"/><line x1="-4.5" y1="3" x2="4.5" y2="3"/><line x1="-5" y1="-8" x2="5" y2="-8"/><line x1="-5" y1="-8" x2="3.5" y2="-2"/><line x1="5" y1="-8" x2="-3.5" y2="-2"/></g>`;
-      const icoBatt = `<g class="inv-ico-s"><rect x="-6.5" y="-6.5" width="13" height="14" rx="1.6"/><line x1="-2.2" y1="-9" x2="2.2" y2="-9"/></g>
-        <rect class="inv-ico-fill" x="-4.6" y="${(5.7 - 11.4 * battSoc).toFixed(1)}" width="9.2" height="${(11.4 * battSoc).toFixed(1)}" rx="1"/>
-        <path class="inv-ico-dk" d="M1 -4.5 L-2.8 1 L0 1 L-1 5.5 L3.2 -1 L0.6 -1 Z"/>`;
-      const icoHome = `<g class="inv-ico"><path d="M-10 2 L0 -9 L10 2 Z"/><rect x="-7" y="2" width="14" height="9" rx="1"/></g>`;
+      // Gauge glyphs, centred at (0,0), as bold silhouettes like the real LCD:
+      // sun + panel, a lattice pylon, a horizontal battery with a bolt, a house.
+      const icoPanel = `<path class="inv-ico" fill-rule="evenodd" d="M -7.59 -12.26 C -7.70 -12.15 -8.27 -12.07 -8.84 -12.07 C -9.71 -12.09 -9.96 -11.96 -10.20 -11.44 C -10.39 -11.03 -10.77 -10.76 -11.26 -10.70 C -11.86 -10.65 -12.05 -10.46 -12.19 -9.70 C -12.30 -9.18 -12.65 -8.56 -12.98 -8.31 C -13.49 -7.93 -13.55 -7.69 -13.38 -6.76 C -13.25 -5.81 -13.28 -5.64 -13.77 -5.51 C -14.50 -5.32 -14.50 -4.88 -13.79 -4.50 C -13.19 -4.18 -13.09 -3.41 -13.52 -2.57 C -13.77 -2.14 -13.71 -2.00 -13.17 -1.81 C -12.70 -1.62 -12.46 -1.27 -12.32 -0.58 C -12.16 0.29 -12.02 0.39 -11.34 0.39 C -10.80 0.39 -10.45 0.58 -10.23 0.99 C -10.07 1.35 -9.88 1.65 -9.85 1.70 C -9.71 1.86 -8.35 1.10 -8.35 0.88 C -8.35 0.75 -8.57 0.56 -8.81 0.48 C -9.79 0.12 -9.85 -0.69 -8.92 -0.69 C -8.24 -0.69 -7.26 -1.84 -7.26 -2.65 C -7.26 -3.52 -6.86 -3.69 -4.68 -3.69 C -2.31 -3.69 -1.58 -3.99 -1.74 -4.88 C -1.90 -5.73 -1.31 -5.86 -1.09 -5.05 C -0.92 -4.42 -0.05 -4.31 0.19 -4.91 C 0.27 -5.16 0.11 -5.43 -0.24 -5.62 C -0.71 -5.86 -0.79 -6.08 -0.65 -7.09 C -0.49 -8.12 -0.54 -8.26 -1.14 -8.53 C -1.61 -8.75 -1.82 -9.10 -1.88 -9.73 C -1.96 -10.51 -2.09 -10.65 -2.97 -10.87 C -3.70 -11.06 -4.00 -11.28 -4.00 -11.63 C -4.00 -11.98 -4.22 -12.12 -4.73 -12.12 C -5.17 -12.12 -5.93 -12.20 -6.45 -12.28 C -6.96 -12.36 -7.48 -12.36 -7.59 -12.26 Z M -4.60 -10.46 C -4.11 -10.19 -3.51 -9.94 -3.29 -9.94 C -3.07 -9.94 -2.91 -9.67 -2.91 -9.29 C -2.91 -8.86 -2.72 -8.58 -2.34 -8.50 C -1.90 -8.39 -1.80 -8.17 -1.88 -7.44 C -1.99 -6.38 -2.72 -6.19 -2.86 -7.22 C -2.91 -7.58 -3.26 -8.17 -3.62 -8.50 C -3.97 -8.83 -4.27 -9.29 -4.27 -9.54 C -4.27 -9.97 -5.44 -10.05 -6.72 -9.70 C -7.10 -9.59 -7.75 -9.62 -8.19 -9.75 C -8.76 -9.94 -9.00 -9.92 -9.20 -9.64 C -9.47 -9.21 -9.25 -8.94 -8.52 -8.80 C -7.70 -8.66 -7.67 -8.09 -8.46 -7.74 C -8.84 -7.55 -9.17 -7.25 -9.17 -7.03 C -9.17 -6.84 -9.36 -6.60 -9.58 -6.52 C -9.79 -6.43 -10.09 -5.89 -10.26 -5.29 C -10.42 -4.72 -10.72 -4.07 -10.94 -3.85 C -11.56 -3.22 -11.43 -2.16 -10.66 -1.67 C -9.85 -1.13 -9.79 -0.69 -10.56 -0.69 C -10.88 -0.69 -11.18 -0.91 -11.26 -1.24 C -11.34 -1.54 -11.56 -1.78 -11.75 -1.78 C -12.00 -1.78 -12.11 -2.60 -12.13 -5.02 C -12.13 -7.96 -12.11 -8.26 -11.64 -8.39 C -11.34 -8.45 -11.07 -8.80 -11.02 -9.15 C -10.96 -9.62 -10.72 -9.83 -10.26 -9.89 C -9.90 -9.94 -9.44 -10.22 -9.25 -10.46 C -8.76 -11.17 -5.79 -11.17 -4.60 -10.46 Z M -11.07 -7.22 C -11.07 -6.92 -10.94 -6.68 -10.80 -6.68 C -10.64 -6.68 -10.53 -6.92 -10.53 -7.22 C -10.53 -7.52 -10.64 -7.77 -10.80 -7.77 C -10.94 -7.77 -11.07 -7.52 -11.07 -7.22 Z M -6.18 -1.89 C -6.67 -0.64 -6.37 -0.39 -4.62 -0.48 L -3.05 -0.56 L -3.05 -1.51 L -3.05 -2.46 L -4.49 -2.54 C -5.82 -2.63 -5.93 -2.57 -6.18 -1.89 Z M -1.22 -2.05 C -1.55 -1.73 -1.82 -1.40 -1.82 -1.29 C -1.82 -0.78 -1.09 -0.42 -0.03 -0.42 C 1.77 -0.42 1.69 0.10 -0.11 0.18 L -1.69 0.26 L -1.69 1.35 L -1.69 2.43 L 0.14 2.52 C 1.90 2.60 1.99 2.57 2.15 1.89 C 2.26 1.48 2.18 0.86 2.01 0.48 C 1.80 -0.01 1.77 -0.31 1.99 -0.53 C 2.42 -0.97 2.31 -2.24 1.82 -2.43 C 0.90 -2.79 -0.63 -2.60 -1.22 -2.05 Z M 3.97 -2.33 C 3.56 -2.16 3.35 -1.84 3.35 -1.40 C 3.35 -0.67 3.56 -0.56 5.63 -0.26 C 7.05 -0.07 7.43 -0.29 7.43 -1.46 C 7.43 -2.43 5.47 -2.92 3.97 -2.33 Z M 8.62 -2.22 C 8.54 -2.00 8.52 -1.54 8.57 -1.18 C 8.62 -0.67 8.84 -0.53 9.96 -0.39 C 11.56 -0.23 12.21 -0.58 11.97 -1.56 C 11.78 -2.30 11.15 -2.60 9.66 -2.60 C 9.14 -2.60 8.71 -2.43 8.62 -2.22 Z M -7.13 0.53 C -7.21 0.75 -7.32 1.13 -7.40 1.37 C -7.64 2.16 -6.99 2.57 -5.50 2.57 C -3.97 2.57 -3.18 2.05 -3.18 1.02 C -3.18 0.37 -3.84 0.12 -5.71 0.12 C -6.64 0.12 -7.05 0.23 -7.13 0.53 Z M 3.67 0.45 C 3.24 0.88 3.26 1.89 3.73 2.27 C 3.97 2.46 4.76 2.57 5.71 2.52 L 7.29 2.43 L 7.29 1.35 L 7.29 0.26 L 5.66 0.18 C 4.62 0.12 3.89 0.23 3.67 0.45 Z M 9.14 0.39 C 8.35 0.72 8.32 1.59 9.11 2.14 C 9.71 2.57 11.62 2.71 12.43 2.41 C 12.95 2.22 13.00 0.91 12.54 0.45 C 12.16 0.07 10.01 0.04 9.14 0.39 Z M -8.00 3.71 C -8.46 4.45 -8.87 5.97 -8.65 6.19 C -8.54 6.30 -7.48 6.38 -6.28 6.33 L -4.14 6.24 L -4.14 4.88 L -4.14 3.52 L -5.96 3.44 C -7.21 3.39 -7.83 3.47 -8.00 3.71 Z M -2.34 4.12 C -2.69 4.53 -2.91 5.16 -2.86 5.54 C -2.77 6.22 -2.72 6.24 -0.41 6.33 C 1.96 6.41 1.96 6.41 2.15 5.67 C 2.26 5.26 2.23 4.61 2.09 4.23 C 1.85 3.58 1.71 3.52 0.03 3.44 C -1.66 3.36 -1.80 3.41 -2.34 4.12 Z M 3.62 3.93 C 3.45 4.26 3.35 4.88 3.40 5.37 L 3.48 6.24 L 5.77 6.33 C 7.02 6.38 8.16 6.30 8.30 6.16 C 8.43 6.03 8.46 5.48 8.38 4.96 C 8.16 3.77 7.40 3.39 5.39 3.39 C 4.19 3.39 3.86 3.50 3.62 3.93 Z M 9.79 3.58 C 9.68 3.66 9.60 4.34 9.60 5.07 L 9.60 6.38 L 11.75 6.38 C 12.95 6.38 14.01 6.27 14.09 6.11 C 14.36 5.67 13.71 3.74 13.25 3.55 C 12.68 3.33 10.01 3.33 9.79 3.58 Z M -8.90 7.98 C -8.90 8.69 -8.32 8.77 -3.51 8.80 C -1.22 8.80 0.76 8.88 0.90 8.96 C 1.33 9.24 1.22 11.19 0.76 11.39 C 0.54 11.47 0.35 11.71 0.35 11.96 C 0.35 12.28 0.76 12.36 2.64 12.36 C 3.92 12.36 5.01 12.26 5.09 12.12 C 5.17 12.01 5.01 11.68 4.71 11.41 C 4.16 10.92 4.00 9.78 4.38 9.21 C 4.65 8.77 8.41 8.45 8.65 8.83 C 8.73 8.99 8.92 9.05 9.06 8.96 C 9.20 8.88 10.42 8.77 11.78 8.72 C 13.14 8.66 14.34 8.56 14.42 8.47 C 14.50 8.37 14.50 8.12 14.42 7.88 C 14.26 7.52 12.84 7.47 2.67 7.47 C -8.49 7.47 -8.90 7.49 -8.90 7.98 Z"/>`;
+      const icoPylon = `<path class="inv-ico" fill-rule="evenodd" d="M -2.21 -11.73 C -2.25 -11.62 -2.36 -11.32 -2.42 -11.02 C -2.51 -10.70 -3.30 -9.89 -4.47 -8.91 C -5.54 -8.03 -6.56 -7.14 -6.78 -6.92 C -7.14 -6.52 -7.14 -6.50 -6.78 -6.31 C -6.56 -6.18 -6.41 -5.84 -6.41 -5.45 C -6.41 -4.62 -5.92 -4.73 -5.77 -5.60 L -5.67 -6.22 L -4.07 -6.22 C -2.70 -6.22 -2.46 -6.16 -2.40 -5.84 C -2.23 -4.98 -2.64 -4.41 -4.49 -2.83 C -6.78 -0.86 -7.05 -0.59 -7.05 -0.33 C -7.05 -0.22 -6.90 -0.14 -6.73 -0.14 C -6.52 -0.14 -6.41 0.10 -6.41 0.61 C -6.41 1.01 -6.33 1.36 -6.22 1.36 C -5.99 1.36 -5.77 0.82 -5.77 0.27 C -5.77 -0.10 -5.60 -0.14 -4.17 -0.14 C -2.42 -0.14 -2.36 -0.07 -2.76 1.27 C -2.87 1.61 -3.06 2.42 -3.19 3.06 C -3.72 5.49 -4.62 9.49 -4.85 10.36 C -4.92 10.64 -5.22 10.74 -6.05 10.79 C -6.86 10.83 -7.18 10.94 -7.22 11.19 C -7.27 11.41 -7.10 11.60 -6.80 11.68 C -6.03 11.88 7.52 11.83 7.86 11.62 C 8.03 11.51 8.10 11.28 8.03 11.09 C 7.93 10.83 7.61 10.74 6.82 10.74 C 5.60 10.74 5.67 10.83 5.22 8.72 C 4.88 7.18 4.13 3.83 3.81 2.32 C 3.70 1.85 3.55 1.10 3.47 0.65 L 3.34 -0.16 L 4.81 -0.10 L 6.28 -0.03 L 6.35 0.65 C 6.39 1.03 6.50 1.36 6.60 1.36 C 6.82 1.36 7.03 0.82 7.03 0.29 C 7.03 0.07 7.16 -0.16 7.31 -0.22 C 7.46 -0.29 6.69 -1.16 5.37 -2.44 C 3.23 -4.49 3.17 -4.58 3.23 -5.39 L 3.30 -6.22 L 4.79 -6.22 L 6.28 -6.22 L 6.35 -5.52 C 6.41 -4.83 6.84 -4.66 6.95 -5.28 C 6.97 -5.43 7.05 -5.88 7.14 -6.22 C 7.24 -6.82 7.12 -6.99 5.22 -8.74 C 4.11 -9.78 3.19 -10.79 3.19 -11.00 C 3.19 -11.75 2.74 -11.88 0.29 -11.88 C -1.03 -11.88 -2.17 -11.81 -2.21 -11.73 Z M 1.23 -10.85 C 1.59 -10.62 1.36 -10.08 0.74 -9.74 C 0.29 -9.51 0.18 -9.53 -0.31 -10.02 C -0.61 -10.32 -0.86 -10.62 -0.86 -10.68 C -0.86 -10.96 0.82 -11.11 1.23 -10.85 Z M -0.61 -9.81 C -0.14 -9.38 -0.12 -8.93 -0.59 -8.42 C -1.21 -7.71 -1.50 -7.95 -1.50 -9.10 C -1.50 -10.25 -1.29 -10.42 -0.61 -9.81 Z M 2.19 -9.87 C 2.34 -9.49 2.12 -8.03 1.91 -8.03 C 1.68 -8.03 0.84 -8.80 0.84 -9.04 C 0.84 -9.29 1.65 -10.17 1.89 -10.17 C 2.00 -10.17 2.12 -10.04 2.19 -9.87 Z M -2.40 -8.38 C -2.29 -7.56 -2.70 -7.18 -3.66 -7.18 C -4.73 -7.18 -4.73 -7.52 -3.70 -8.40 C -2.76 -9.19 -2.49 -9.19 -2.40 -8.38 Z M 4.56 -8.06 C 5.07 -7.52 5.11 -7.39 4.83 -7.29 C 4.66 -7.20 4.24 -7.18 3.89 -7.22 C 3.36 -7.29 3.30 -7.37 3.23 -8.20 C 3.17 -9.04 3.21 -9.10 3.55 -8.93 C 3.77 -8.80 4.21 -8.42 4.56 -8.06 Z M 1.25 -7.95 C 1.68 -7.46 1.33 -7.18 0.29 -7.18 C -0.78 -7.18 -0.95 -7.52 -0.20 -8.23 C 0.29 -8.67 0.71 -8.59 1.25 -7.95 Z M 1.70 -6.07 C 1.70 -5.62 0.74 -4.41 0.37 -4.41 C -0.03 -4.41 -0.86 -5.47 -0.86 -5.99 C -0.86 -6.26 -0.61 -6.33 0.42 -6.33 C 1.27 -6.33 1.70 -6.24 1.70 -6.07 Z M -0.48 -4.56 C -0.22 -4.17 -0.01 -3.77 -0.01 -3.66 C -0.01 -3.32 -1.10 -2.06 -1.31 -2.17 C -1.42 -2.25 -1.50 -2.96 -1.50 -3.79 C -1.50 -5.47 -1.25 -5.67 -0.48 -4.56 Z M 2.25 -4.49 C 2.40 -3.75 2.25 -2.34 2.02 -2.08 C 1.93 -2.02 1.78 -2.12 1.68 -2.32 C 1.57 -2.51 1.33 -2.83 1.16 -3.00 C 0.71 -3.45 0.78 -4.00 1.33 -4.66 C 1.95 -5.43 2.08 -5.41 2.25 -4.49 Z M -2.40 -2.29 C -2.36 -1.91 -2.44 -1.46 -2.59 -1.29 C -2.85 -0.99 -4.30 -0.86 -4.58 -1.14 C -4.77 -1.33 -2.98 -3.15 -2.68 -3.06 C -2.57 -3.02 -2.44 -2.68 -2.40 -2.29 Z M 1.10 -2.44 C 1.95 -1.44 1.82 -1.12 0.46 -1.03 C -0.37 -0.99 -0.69 -1.06 -0.78 -1.29 C -0.91 -1.63 -0.03 -3.13 0.31 -3.13 C 0.42 -3.13 0.78 -2.81 1.10 -2.44 Z M 4.45 -2.19 C 5.22 -1.40 5.17 -0.99 4.36 -0.99 C 3.42 -0.99 3.19 -1.21 3.19 -2.08 C 3.19 -3.13 3.51 -3.15 4.45 -2.19 Z M 1.38 0.05 C 1.50 0.29 0.69 0.93 0.27 0.93 C -0.03 0.93 -0.65 0.35 -0.65 0.05 C -0.65 -0.20 1.21 -0.20 1.38 0.05 Z M -0.71 0.76 C -0.44 1.01 -0.22 1.29 -0.22 1.40 C -0.22 1.61 -1.74 3.06 -1.97 3.06 C -2.21 3.06 -2.19 2.36 -1.91 1.23 C -1.63 0.16 -1.42 0.07 -0.71 0.76 Z M 2.72 1.42 C 3.00 2.64 3.04 3.28 2.85 3.28 C 2.61 3.28 1.08 1.93 0.95 1.61 C 0.80 1.23 1.63 0.33 2.12 0.31 C 2.36 0.29 2.53 0.65 2.72 1.42 Z M 1.95 3.21 C 2.64 3.89 3.19 4.56 3.19 4.68 C 3.19 5.03 0.99 6.69 0.54 6.69 C 0.20 6.69 -0.91 5.92 -2.14 4.81 L -2.68 4.34 L -1.40 3.17 C -0.69 2.53 0.07 2.00 0.31 2.00 C 0.54 2.00 1.27 2.55 1.95 3.21 Z M -1.70 5.64 C -0.37 6.78 -0.01 7.14 -0.01 7.29 C -0.03 7.46 -2.89 9.66 -3.36 9.83 C -3.64 9.93 -3.68 9.81 -3.55 8.91 C -3.47 8.33 -3.32 7.52 -3.21 7.12 C -3.10 6.71 -2.96 6.11 -2.89 5.77 C -2.76 5.09 -2.40 5.05 -1.70 5.64 Z M 3.64 5.86 C 3.79 6.16 4.13 7.67 4.39 9.10 C 4.51 9.83 4.49 9.89 4.09 9.74 C 3.87 9.63 3.17 9.14 2.55 8.61 C 1.93 8.08 1.33 7.59 1.23 7.52 C 0.91 7.33 1.25 6.84 2.19 6.11 C 3.15 5.41 3.38 5.37 3.64 5.86 Z M 1.78 8.44 C 2.38 8.95 3.06 9.53 3.28 9.72 C 3.51 9.93 3.77 10.10 3.87 10.10 C 3.96 10.10 4.04 10.25 4.04 10.42 C 4.04 10.70 3.49 10.74 0.42 10.74 C -2.36 10.74 -3.21 10.68 -3.21 10.47 C -3.19 10.34 -2.66 9.83 -2.00 9.36 C -1.33 8.89 -0.69 8.40 -0.57 8.27 C -0.33 8.06 0.46 7.56 0.61 7.54 C 0.65 7.54 1.16 7.95 1.78 8.44 Z M -11.21 -4.26 C -13.77 -2.19 -14.50 -1.42 -13.88 -1.42 C -13.69 -1.42 -8.89 -5.15 -7.95 -6.05 C -7.59 -6.39 -7.63 -6.54 -8.06 -6.52 C -8.27 -6.52 -9.68 -5.49 -11.21 -4.26 Z M 8.10 -6.33 C 8.10 -6.22 8.61 -5.73 9.23 -5.24 C 9.83 -4.77 10.53 -4.21 10.77 -4.02 C 11.00 -3.81 11.62 -3.32 12.15 -2.91 C 12.69 -2.51 13.31 -2.00 13.52 -1.80 C 13.99 -1.38 14.50 -1.29 14.50 -1.63 C 14.50 -1.91 8.72 -6.54 8.38 -6.54 C 8.23 -6.54 8.10 -6.46 8.10 -6.33 Z M -10.51 -2.40 C -13.71 -0.97 -13.88 -0.86 -13.88 -0.31 L -13.88 0.31 L -10.96 0.25 C -8.33 0.18 -8.01 0.14 -7.95 -0.20 C -7.88 -0.57 -8.03 -0.57 -10.40 -0.44 C -12.73 -0.29 -12.90 -0.31 -12.62 -0.63 C -12.47 -0.84 -12.26 -0.99 -12.15 -0.99 C -11.96 -0.99 -10.55 -1.61 -8.16 -2.74 C -6.92 -3.32 -6.60 -3.62 -6.99 -3.83 C -7.10 -3.87 -8.67 -3.23 -10.51 -2.40 Z M 7.16 -3.79 C 6.97 -3.51 7.35 -3.21 8.74 -2.61 C 13.80 -0.37 13.92 -0.22 10.70 -0.44 C 9.04 -0.52 8.29 -0.50 8.18 -0.33 C 7.91 0.14 8.65 0.29 11.36 0.29 L 14.07 0.29 L 14.07 -0.33 C 14.07 -0.97 14.09 -0.97 11.68 -2.04 C 11.11 -2.29 10.25 -2.68 9.76 -2.89 C 7.84 -3.75 7.24 -3.96 7.16 -3.79 Z"/>`;
+      const icoBatt = `<path class="inv-ico" fill-rule="evenodd" d="M -12.56 -7.47 C -12.75 -7.39 -13.27 -6.95 -13.71 -6.48 L -14.50 -5.66 L -14.50 0.03 C -14.50 5.58 -14.42 6.57 -13.93 6.57 C -13.79 6.57 -13.43 6.81 -13.13 7.11 C -12.61 7.63 -12.23 7.66 -0.88 7.66 L 10.81 7.63 L 11.57 7.00 C 12.23 6.48 12.39 6.10 12.50 4.71 C 12.64 3.28 12.75 3.01 13.38 2.71 C 14.39 2.16 14.50 1.97 14.50 0.22 C 14.50 -1.53 14.31 -2.19 13.82 -2.19 C 13.16 -2.19 12.67 -3.17 12.50 -4.79 C 12.42 -5.69 12.23 -6.46 12.07 -6.51 C 11.93 -6.57 11.55 -6.84 11.19 -7.14 C 10.62 -7.63 10.10 -7.66 -0.79 -7.63 C -7.06 -7.63 -12.34 -7.55 -12.56 -7.47 Z M 10.29 -5.72 L 11.22 -5.14 L 11.22 0.08 C 11.22 5.28 11.19 5.33 10.56 5.96 L 9.90 6.59 L -0.96 6.51 C -11.33 6.43 -11.82 6.40 -12.20 5.91 C -12.50 5.47 -12.58 4.19 -12.58 -0.03 C -12.58 -5.31 -12.56 -5.44 -11.98 -5.85 C -11.46 -6.24 -9.93 -6.29 -0.98 -6.29 C 9.03 -6.29 9.41 -6.27 10.29 -5.72 Z M -1.83 -3.94 C -1.92 -3.72 -1.83 -3.01 -1.67 -2.33 C -1.50 -1.67 -1.37 -0.98 -1.37 -0.85 C -1.37 -0.38 -2.54 -0.49 -3.69 -1.09 C -4.30 -1.40 -4.92 -1.64 -5.14 -1.64 C -5.36 -1.64 -5.85 -1.83 -6.29 -2.08 C -6.76 -2.38 -7.25 -2.46 -7.55 -2.35 C -8.04 -2.13 -8.04 -2.13 -7.55 -1.83 C -7.28 -1.64 -6.84 -1.29 -6.59 -1.04 C -6.37 -0.77 -6.02 -0.55 -5.83 -0.55 C -5.64 -0.55 -5.36 -0.30 -5.20 0.00 C -5.03 0.30 -4.79 0.55 -4.65 0.55 C -4.40 0.55 -3.75 0.98 -0.71 3.15 C 0.00 3.67 0.71 4.02 0.85 3.94 C 0.98 3.86 1.09 3.04 1.09 2.11 C 1.09 0.00 1.34 -0.41 2.35 -0.16 C 5.06 0.49 6.05 0.63 6.32 0.36 C 6.73 -0.05 6.40 -0.55 5.75 -0.55 C 5.47 -0.55 5.17 -0.66 5.06 -0.79 C 4.98 -0.93 3.42 -1.81 1.61 -2.68 C -0.93 -3.97 -1.72 -4.24 -1.83 -3.94 Z"/>`;
+      const icoHome = `<path class="inv-ico" fill-rule="evenodd" d="M -5.89 -9.01 C -8.95 -6.83 -11.44 -4.93 -11.42 -4.81 C -11.37 -4.67 -10.99 -4.55 -10.52 -4.50 C -9.64 -4.43 -10.02 -4.19 -2.35 -9.49 C -1.23 -10.25 -0.21 -10.86 -0.07 -10.86 C 0.07 -10.86 1.04 -10.27 2.09 -9.53 C 8.41 -5.12 9.52 -4.45 10.49 -4.45 C 11.02 -4.45 11.44 -4.52 11.44 -4.64 C 11.44 -4.74 10.97 -5.14 10.42 -5.54 C 9.88 -5.92 8.93 -6.64 8.31 -7.09 L 7.19 -7.89 L 7.17 -10.46 L 7.17 -13.00 L 5.98 -13.00 L 4.80 -13.00 L 4.80 -11.46 C 4.80 -10.60 4.73 -9.91 4.61 -9.91 C 4.39 -9.91 2.99 -10.84 1.35 -12.10 C 0.71 -12.60 0.07 -13.00 -0.07 -13.00 C -0.19 -13.00 -2.83 -11.20 -5.89 -9.01 Z M -3.04 -7.80 C -4.54 -6.76 -6.70 -5.24 -7.86 -4.43 L -9.93 -2.98 L -9.88 3.12 L -9.81 9.20 L -0.12 9.27 L 9.55 9.32 L 9.55 3.07 L 9.55 -3.19 L 7.24 -4.76 C 5.96 -5.62 3.85 -7.06 2.54 -7.99 C 1.23 -8.92 0.05 -9.65 -0.07 -9.68 C -0.21 -9.68 -1.54 -8.82 -3.04 -7.80 Z M -0.90 0.51 C -0.90 3.83 -0.90 3.86 -2.30 3.86 C -3.40 3.86 -3.51 3.53 -3.51 0.53 C -3.51 -0.99 -3.44 -2.32 -3.35 -2.39 C -3.28 -2.48 -2.68 -2.55 -2.04 -2.55 L -0.90 -2.55 L -0.90 0.51 Z M 3.13 0.53 C 3.13 3.57 3.13 3.62 2.56 3.76 C 2.26 3.83 1.69 3.86 1.33 3.81 L 0.64 3.74 L 0.57 0.58 L 0.50 -2.55 L 1.83 -2.55 L 3.13 -2.55 L 3.13 0.53 Z M -10.16 11.62 C -10.42 11.96 -10.61 12.36 -10.57 12.50 C -10.45 12.83 10.00 13.00 10.33 12.67 C 10.47 12.53 10.35 12.17 10.04 11.72 L 9.52 10.98 L -0.07 10.98 L -9.66 10.98 L -10.16 11.62 Z"/>`;
 
       // gauge + centre geometry
       const PV = { x: 48, y: 50 },
@@ -709,14 +738,20 @@
         if (!into) pts = pts.slice().reverse();
         const d = pts.map((p, i) => `${i ? "L" : "M"} ${p[0]} ${p[1]}`).join(" ");
         const dot = on
-          ? `<rect class="inv-dot" x="${(bendX - 1.6).toFixed(1)}" y="${(g.y - 1.6).toFixed(1)}" width="3.2" height="3.2" rx=".6"/>`
+          ? `<rect class="inv-dot" x="-1.6" y="-1.6" width="3.2" height="3.2" rx=".6"><animateMotion dur="1.5s" repeatCount="indefinite" calcMode="linear" path="${d}"/></rect>`
           : "";
         return `<path class="inv-edge ${on ? "on" : ""}" d="${d}" ${on ? 'marker-end="url(#ssFlow)"' : ""}/>${dot}`;
       };
+      // Off-grid: an optional "grid present" binary sensor (on = connected).
+      // When it reads off, the grid branch is cut like the real LCD — inactive
+      // line, a red "Off grid" label and an X over it.
+      const gridEnt = c.grid_connected_entity && S[c.grid_connected_entity];
+      const offGrid = !!gridEnt && !UNAVAIL(gridEnt) && gridEnt.state === "off";
       let edges = edge(PV, pvW !== null && pvW > 20, true);
       edges += edge(HM, loadW !== null && loadW > 20, false);
-      edges +=
-        gW !== null && gW > 20
+      edges += offGrid
+        ? edge(GR, false, true)
+        : gW !== null && gW > 20
           ? edge(GR, true, true)
           : gW !== null && gW < -20
             ? edge(GR, true, false)
@@ -738,86 +773,112 @@
            <text class="inv-car-l" x="${carMid - 8}" y="${HM.y + 4}" text-anchor="middle">CAR</text>
            ${chgW === null ? "" : `<text class="inv-car-l" x="${carMid}" y="${HM.y + 24}" text-anchor="middle">${(chgW / 1000).toFixed(2)} kW</text>`}`
         : "";
-      // microinverter (e.g. Deye GEN port) at the top-centre: value + glyph + arrow down
-      const microBlock =
+      // Top-centre inverter/converter glyph with a downward flow arrow to the ON
+      // hub, like the real Deye LCD. A mapped microinverter (GEN-port) sensor
+      // shows its wattage above the glyph.
+      const prod = (pvW !== null && pvW > 20) || (microW !== null && microW > 20);
+      const topBlock = `${
         microW !== null
-          ? `<text class="inv-val2" x="${C.x}" y="18" text-anchor="middle">${Math.round(microW)}W</text>
-             <g transform="translate(${C.x},33)">
-               <g class="inv-micro">
-                 <rect x="-10" y="-8" width="20" height="16" rx="1.5"/>
+          ? `<text class="inv-val2" x="${C.x}" y="28" text-anchor="middle">${Math.round(microW)}W</text>`
+          : ""
+      }
+             <g transform="translate(${C.x},38)">
+               <rect class="inv-conv-bg" x="-10" y="-8" width="20" height="16" rx="1.5"/>
+               <g class="inv-conv">
                  <line x1="-10" y1="0" x2="10" y2="0"/>
                  <line x1="-6" y1="-5" x2="6" y2="-5"/>
                  <line x1="-6" y1="-2.5" x2="6" y2="-2.5" stroke-dasharray="1.6 1.6"/>
                  <path d="M-6 4 q 3 -5 6 0 t 6 0"/>
-               </g>
-               <g class="inv-ico-s">
-                 <line x1="-10" y1="-4" x2="-16" y2="-4"/><line x1="-10" y1="4" x2="-16" y2="4"/>
+                 <line x1="-10" y1="-5" x2="-16" y2="-5"/><line x1="-10" y1="0" x2="-16" y2="0"/><line x1="-10" y1="5" x2="-16" y2="5"/>
                </g>
              </g>
-             <line class="inv-edge ${microW > 20 ? "on" : ""}" x1="${C.x}" y1="43" x2="${C.x}" y2="${C.y - 14}" ${microW > 20 ? 'marker-end="url(#ssFlow)"' : ""}/>`
-          : "";
+             <line class="inv-vedge ${prod ? "on" : ""}" x1="${C.x}" y1="50" x2="${C.x}" y2="${C.y - 15}" ${prod ? 'marker-end="url(#ssFlowA)"' : ""}/>`;
 
-      // Inverter health in the centre hub, from the optional fault sensor:
-      // green ON when it reads OK, red ERR on a fault. When the sensor is not
-      // mapped (or unavailable) the hub stays as it was — no label.
+      // Centre hub: a running "ON" state by default (like the real screen); red
+      // "ERR" only when a mapped fault sensor reports a fault.
       const faultEnt =
         attrs.inverter_fault_entity && S[attrs.inverter_fault_entity];
-      let hubCls = "";
-      let hubLabel = "";
+      let faulted = false;
       let hubAria = "";
       if (faultEnt && !UNAVAIL(faultEnt)) {
         const fv = String(faultEnt.state).trim().toLowerCase();
         const ok = ["0", "", "no fault", "no faults", "none", "normal", "ok", "off", "no"].includes(fv);
-        hubCls = ok ? "ok" : "err";
-        hubLabel = `<text class="inv-hub-t ${hubCls}" x="${C.x}" y="${C.y}" text-anchor="middle" dominant-baseline="central">${ok ? txt.invOn : txt.invErr}</text>`;
+        faulted = !ok;
         // SVG children are presentational under role="img", so surface the
         // inverter health in the accessible label too.
         hubAria = ok ? txt.invHealthy : txt.invFaulted;
       }
+      const hubCls = faulted ? "err" : "";
+      const runTxt = faulted ? txt.invErr : txt.invOn;
       const svgLabel = hubAria ? `${label} · ${hubAria}` : label;
 
-      const svg = `<svg viewBox="0 0 372 174" role="img" aria-label="${svgLabel}">
+      // Digital clock header (date + HH:MM, no seconds) + weekday + a decorative
+      // settings gear, like the real LCD. It refreshes each render (~30 s). The
+      // LCD palette (day / night) is a CSS theme class; "auto" follows Home
+      // Assistant's dark mode.
+      const now = new Date();
+      const p2 = (n) => String(n).padStart(2, "0");
+      const clock = `${p2(now.getMonth() + 1)}/${p2(now.getDate())}/${now.getFullYear()} ${p2(now.getHours())}:${p2(now.getMinutes())}`;
+      const wkday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][now.getDay()];
+      const gear = `<g class="inv-gear" transform="translate(216,16)">
+        <circle cx="0" cy="0" r="3.1" fill="none"/><circle class="inv-gear-h" cx="0" cy="0" r="1.1"/>
+        ${[0, 45, 90, 135, 180, 225, 270, 315]
+          .map((a) => {
+            const rad = (a * Math.PI) / 180;
+            return `<line x1="${(3.1 * Math.cos(rad)).toFixed(1)}" y1="${(3.1 * Math.sin(rad)).toFixed(1)}" x2="${(5.2 * Math.cos(rad)).toFixed(1)}" y2="${(5.2 * Math.sin(rad)).toFixed(1)}"/>`;
+          })
+          .join("")}
+      </g>`;
+      let lcdTheme = this._config.lcd_theme || "day";
+      if (lcdTheme === "auto")
+        lcdTheme =
+          this._hass && this._hass.themes && this._hass.themes.darkMode
+            ? "night"
+            : "day";
+      if (lcdTheme !== "night") lcdTheme = "day";
+
+      const offGridMark = offGrid
+        ? `<text class="inv-offgrid" x="148" y="45" text-anchor="middle">${txt.offGrid}</text>
+           <g class="inv-x"><line x1="137" y1="63" x2="143" y2="69"/><line x1="143" y1="63" x2="137" y2="69"/></g>`
+        : "";
+
+      const svg = `<svg viewBox="0 0 240 174" role="img" aria-label="${svgLabel}">
         <defs><marker id="ssFlow" markerWidth="5" markerHeight="5" refX="2.4" refY="2.5" orient="auto">
-          <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--flow)"/></marker>
+          <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--lcd-ico)"/></marker>
+          <marker id="ssFlowA" markerWidth="5" markerHeight="5" refX="2.4" refY="2.5" orient="auto">
+          <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--lcd-accent)"/></marker>
           <filter id="ssCarCharge" color-interpolation-filters="sRGB">
             <feFlood class="car-charge-flood" result="fl"/>
             <feBlend in="SourceGraphic" in2="fl" mode="multiply"/>
             <feComposite in2="SourceGraphic" operator="in"/>
           </filter></defs>
         <rect class="inv-screen" x="4" y="8" width="224" height="158" rx="16"/>
+        <text class="inv-clock" x="110" y="19" text-anchor="middle">${clock}</text>
+        <text class="inv-clock inv-wk" x="196" y="19" text-anchor="middle">${wkday}</text>
+        ${gear}
         ${edges}
-        ${ring(PV.x, PV.y, pvW === null ? 0 : pvW / scale, gv(pvW), "KW", maxKw.toFixed(1), icoPanel)}
-        ${ring(GR.x, GR.y, gW === null ? 0 : Math.abs(gW) / scale, gv(gW === null ? null : Math.abs(gW)), "KW", maxKw.toFixed(1), icoPylon)}
-        ${ring(BT.x, BT.y, bW === null ? 0 : Math.abs(bW) / scale, gv(bW === null ? null : Math.abs(bW)), "KW", maxKw.toFixed(1), icoBatt, soc === null ? "" : `${Math.round(soc)}%`)}
-        ${ring(HM.x, HM.y, loadW === null ? 0 : Math.abs(loadW) / scale, gv(loadW === null ? null : Math.abs(loadW)), "KW", maxKw.toFixed(1), icoHome)}
-        ${microBlock}
+        ${ring(PV.x, PV.y, pvW === null ? 0 : pvW / scale, gv(pvW), "KW", maxKw, icoPanel)}
+        ${ring(GR.x, GR.y, gW === null ? 0 : Math.abs(gW) / scale, gv(gW === null ? null : Math.abs(gW)), "KW", maxKw, icoPylon)}
+        ${ring(BT.x, BT.y, bW === null ? 0 : Math.abs(bW) / scale, gv(bW === null ? null : Math.abs(bW)), "KW", maxKw, icoBatt, soc === null ? "" : `${Math.round(soc)}%`)}
+        ${ring(HM.x, HM.y, loadW === null ? 0 : Math.abs(loadW) / scale, gv(loadW === null ? null : Math.abs(loadW)), "KW", maxKw, icoHome)}
+        ${topBlock}
         ${carLine}
-        <circle class="inv-c-ring ${hubCls === "err" ? "err" : ""}" cx="${C.x}" cy="${C.y}" r="12"/>
-        ${hubLabel}
-        <path class="cable" d="M211 130 H 228 V 104 H 252"${charging ? ' marker-end="url(#ssFlow)"' : ""}/>
-        <g class="car-pick" transform="translate(140,46) scale(0.63)">${this._config.car_image ? "" : this._car_svg(this._car)}</g>
+        ${offGridMark}
+        <circle class="inv-c-ring ${hubCls}" cx="${C.x}" cy="${C.y}" r="13"/>
+        <text class="inv-run ${hubCls}" x="${C.x}" y="${C.y}" text-anchor="middle" dominant-baseline="central">${runTxt}</text>
+        <path class="cable" d="M211 130 H 228 V 104 H 240"${charging ? ' marker-end="url(#ssFlow)"' : ""}/>
       </svg>`;
-      // A custom car picture renders as a real HTML <img> overlaid on the car
-      // area (reliable for any format, incl. webp), not an SVG <image>.
-      // car_scale is a percentage; 100 ≈ the default car size. Sizing is by width
-      // (the image is square via aspect-ratio) so the setting always has an effect.
-      const carScale = Number(this._config.car_scale) || 100;
-      const carImg = this._config.car_image
-        ? `<img class="car-img" style="width:${(carScale * 0.3).toFixed(1)}%" src="${this._config.car_image}${this._config.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
-        : "";
-
+      // Charger read-outs (power / current / session / time) live on this slide,
+      // not the car slide: that avoids duplicating the car's own power/current
+      // tiles and keeps the inverter and car slides a similar height.
       const r = (eid, lab, digits, icon) => {
         const st = eid && S[eid];
         if (!st) return "";
         const v = num(st);
         const u = st.attributes.unit_of_measurement || "";
-        // Bind value and unit with a non-breaking space so the unit never
-        // orphans to a second line; the grid cell may still wrap long raw
-        // values (e.g. a session time) at their own spaces instead of clipping.
-        // No data (unavailable/unknown) collapses to the `—` placeholder.
         const rv = UNAVAIL(st)
           ? "—"
-          : `${v === null ? st.state : Number(v.toFixed(digits))} ${u}`.trim();
+          : `${v === null ? st.state : Number(v.toFixed(digits))} ${u}`.trim();
         return `<div class="r"><ha-icon class="ri" icon="${icon}"></ha-icon><div class="rv">${rv}</div><div class="rk">${lab}</div></div>`;
       };
       let readout = r(powerE, txt.power, 2, "mdi:flash");
@@ -827,21 +888,10 @@
         readout += `<div class="r"><ha-icon class="ri" icon="mdi:timer-outline"></ha-icon><div class="rv">${UNAVAIL(S[timeE]) ? "—" : S[timeE].state}</div><div class="rk">${txt.time}</div></div>`;
 
       return `<div class="viz ${charging ? "charging" : ""}">
-        <div class="stage">${svg}${carImg}</div>
+        <div class="stage lcd-${lcdTheme}">${svg}</div>
         <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
         ${readout ? `<div class="readout">${readout}</div>` : ""}
       </div>`;
-    }
-
-    _car_svg(v) {
-      // Click the graphic to switch between the two styles. Both sit in the same
-      // box (pre-scaled by the <g> transform) so the cable meets the car, and turn
-      // green while charging (see the .viz.charging rules).
-      if (v === 1)
-        // detailed sports-car line-art, vectorized from a drawing
-        return `<g transform="translate(149,2) scale(0.21)" class="car-art" stroke="none"><g transform="translate(0,707) scale(0.1,-0.1)"><path d="M4265 5830 c-139 -25 -251 -54 -326 -85 -67 -28 -100 -33 -404 -60 -150 -13 -239 -24 -312 -40 -17 -4 -22 1 -30 32 -14 59 -45 75 -149 75 -208 1 -456 -81 -610 -202 -42 -33 -74 -50 -105 -55 -131 -22 -394 -127 -523 -210 -30 -19 -57 -35 -60 -35 -3 0 -36 -19 -73 -42 -38 -22 -104 -58 -148 -78 -134 -62 -182 -148 -205 -371 -9 -90 0 -186 19 -198 4 -4 11 -76 14 -161 7 -164 37 -353 76 -467 12 -34 21 -67 21 -74 0 -20 80 -183 122 -247 67 -103 113 -132 211 -132 87 0 205 17 224 32 8 6 46 -18 120 -74 59 -46 131 -99 158 -118 28 -18 95 -70 150 -115 55 -45 154 -122 220 -170 66 -49 161 -120 210 -157 298 -227 561 -418 576 -418 31 0 2 29 -96 95 -106 72 -227 161 -337 248 -54 43 -181 138 -281 212 -100 75 -220 167 -267 205 -47 39 -112 90 -145 112 -81 56 -264 195 -296 225 -58 54 -126 223 -219 543 -104 360 -169 524 -274 685 -78 120 -107 128 -152 42 l-26 -52 6 41 c23 157 75 241 183 290 42 19 141 73 220 120 325 194 516 253 903 279 138 9 476 71 521 95 30 16 241 50 374 60 72 5 220 18 330 29 260 26 1040 40 1185 22 288 -36 377 -55 525 -110 125 -46 165 -63 161 -70 -2 -3 -64 -3 -138 1 -183 10 -528 -10 -963 -57 -166 -18 -252 -30 -435 -60 -541 -90 -671 -165 -612 -352 54 -171 161 -475 222 -632 11 -29 20 -55 18 -56 -2 -1 -48 11 -103 27 l-101 30 -17 62 c-10 33 -26 90 -36 126 -23 81 -121 340 -166 436 -124 269 -294 383 -597 401 l-107 6 -33 -35 c-72 -76 -232 -378 -273 -514 -45 -149 -34 -138 -123 -131 -42 4 -104 9 -137 13 -123 13 -182 -25 -217 -139 -51 -167 6 -428 143 -664 28 -48 58 -100 65 -114 22 -42 512 -518 619 -601 174 -136 437 -328 512 -374 70 -44 72 -47 94 -112 12 -37 36 -99 54 -137 20 -44 34 -96 39 -137 32 -315 270 -783 443 -872 90 -46 404 -60 588 -27 38 7 52 6 60 -4 12 -15 302 -98 440 -127 124 -25 343 -55 510 -68 77 -6 160 -13 185 -15 363 -32 662 -36 865 -11 606 75 730 102 1090 235 73 26 130 50 365 152 292 125 640 418 707 594 64 167 94 537 73 890 -12 216 -12 216 -55 380 -113 431 -285 715 -533 881 -197 132 -604 285 -882 330 -85 14 -207 36 -270 49 -63 13 -158 29 -210 35 -52 6 -103 14 -112 16 -21 6 -24 24 -5 24 34 0 114 119 102 152 -14 35 -177 108 -242 108 -48 0 -70 -14 -83 -55 l-12 -36 -41 34 c-242 197 -751 440 -1062 506 -150 32 -345 53 -535 58 l-205 6 -35 28 c-87 69 -170 81 -345 49z m258 -20 c30 -11 62 -29 72 -40 24 -27 13 -25 -30 4 -57 39 -174 56 -214 31 -6 -3 -15 -20 -21 -38 l-10 -32 5 35 c3 19 13 41 22 48 25 18 116 14 176 -8z m-223 -32 l0 -43 -164 0 c-164 0 -164 0 -122 17 24 9 97 28 162 42 65 13 120 25 122 25 1 1 2 -18 2 -41z m-1350 -56 c0 -4 -20 -18 -45 -32 -25 -14 -45 -27 -45 -30 0 -3 -15 -22 -34 -42 -19 -21 -37 -46 -41 -57 -5 -16 -18 -20 -93 -25 -48 -4 -127 -11 -176 -17 -49 -5 -91 -8 -93 -5 -3 2 20 22 49 45 104 78 289 145 471 170 4 1 7 -2 7 -7z m202 -4 c20 -17 40 -76 27 -83 -5 -4 -9 2 -9 12 0 105 -187 75 -312 -51 -54 -54 -66 -51 -15 4 88 97 255 161 309 118z m2661 -229 c156 -17 400 -152 677 -376 231 -186 267 -217 362 -308 122 -117 152 -163 145 -222 -7 -61 -11 -64 -156 -113 l-130 -44 -34 18 c-30 17 -46 18 -148 9 -94 -7 -122 -6 -156 6 -41 15 -43 15 -71 -12 -22 -21 -38 -27 -73 -27 -25 0 -49 -4 -54 -9 -10 -10 -109 -29 -320 -62 -215 -34 -225 -37 -225 -73 0 -21 -5 -24 -72 -29 -40 -4 -90 -10 -110 -13 -33 -6 -39 -4 -47 18 -8 21 -21 27 -98 42 -48 9 -106 21 -128 26 -85 20 -214 40 -291 46 -51 4 -86 12 -98 23 -17 15 -77 20 -146 11 -14 -2 -106 3 -205 11 -326 26 -428 12 -411 -54 6 -27 71 -37 243 -37 167 0 367 -30 377 -56 3 -8 2 -14 -2 -14 -127 -8 -217 -21 -236 -34 -23 -14 -29 -14 -93 8 -37 12 -147 47 -244 75 l-175 53 -27 61 c-33 76 -122 320 -146 402 -10 33 -38 115 -61 183 -70 203 -35 254 220 321 169 44 486 99 695 120 61 6 202 21 315 32 377 39 683 45 923 18z m-2795 -93 c112 -31 141 -45 199 -99 102 -94 184 -229 244 -405 l18 -53 -27 -60 c-30 -67 -33 -69 -52 -34 -25 46 -129 104 -191 105 -69 1 -288 -93 -329 -142 -33 -39 -46 -37 -282 28 -171 47 -178 50 -178 74 0 78 65 233 192 456 72 126 84 143 113 155 34 15 195 1 293 -25z m3657 -203 c125 -43 144 -90 67 -166 l-47 -47 -64 56 c-35 30 -75 63 -89 72 -20 13 -23 21 -18 51 10 63 46 71 151 34z m330 -309 c66 -13 185 -33 265 -44 177 -25 262 -48 525 -144 422 -154 647 -357 805 -726 l38 -89 -36 -7 c-52 -9 -135 -36 -221 -73 -95 -40 -94 -41 -141 28 -68 101 -271 313 -395 412 -65 53 -220 158 -452 307 -54 35 -120 79 -147 98 -27 19 -56 34 -65 32 -9 -1 -48 17 -88 40 -39 24 -94 52 -123 63 -65 25 -116 58 -160 104 l-35 36 55 -6 c30 -4 109 -18 175 -31z m-5551 -52 c15 -18 15 -20 -5 -38 -12 -10 -35 -46 -50 -79 -32 -67 -36 -52 -14 44 22 90 37 107 69 73z m1845 -35 c89 -46 151 -151 121 -207 -27 -50 -64 -60 -221 -60 -196 0 -207 3 -211 48 -3 36 -4 37 -57 47 -30 6 -56 16 -59 23 -7 23 40 63 117 100 157 74 236 87 310 49z m256 -164 c29 -87 56 -167 61 -177 6 -17 4 -18 -22 -12 -36 8 -197 57 -206 62 -3 2 10 20 29 39 32 32 34 38 32 92 -2 68 27 181 43 165 6 -6 34 -82 63 -169z m-1971 -8 c69 -137 102 -233 218 -630 60 -208 114 -340 169 -412 39 -52 41 -50 -55 -68 -138 -27 -214 -17 -266 34 -46 45 -191 313 -177 328 4 3 24 -32 46 -78 38 -82 71 -129 92 -129 6 0 26 15 43 33 112 111 65 584 -85 880 -50 96 -157 54 -174 -68 -8 -55 -24 -95 -25 -60 -1 101 47 262 93 313 l21 22 23 -27 c12 -16 47 -77 77 -138z m1064 71 c107 -31 195 -56 198 -56 2 0 4 -9 4 -20 0 -29 26 -77 48 -89 28 -15 220 -34 281 -28 69 7 173 -5 223 -26 l38 -16 -50 -103 c-48 -99 -61 -144 -111 -378 -45 -210 -27 -760 32 -975 22 -79 22 -85 11 -85 -24 0 -278 216 -441 374 -253 246 -335 351 -431 551 -168 348 -233 554 -244 776 -7 144 -16 134 127 132 116 -1 132 -4 315 -57z m4369 33 c116 -62 133 -73 133 -84 0 -21 -99 -105 -124 -105 -4 0 -3 17 0 38 7 44 -19 107 -64 155 -34 35 -16 34 55 -4z m-4963 -17 c13 -26 0 -92 -18 -92 -18 0 -26 43 -15 80 14 48 15 48 33 12z m74 3 c15 -33 15 -47 -2 -70 -13 -18 -14 -18 -26 4 -12 24 -6 91 9 91 4 0 13 -11 19 -25z m-33 -85 c15 -29 5 -110 -14 -110 -18 0 -30 65 -19 102 13 46 13 46 33 8z m78 -47 c5 -72 -4 -80 -27 -24 -12 31 -13 46 -4 71 14 43 25 27 31 -47z m5117 2 c47 -33 139 -94 205 -135 66 -41 122 -77 125 -80 3 -3 23 -17 45 -30 149 -91 462 -390 558 -533 142 -212 248 -479 268 -678 19 -185 10 -274 -36 -348 l-38 -61 7 -82 c4 -46 9 -108 12 -138 6 -55 6 -55 -28 -72 l-35 -16 -6 118 c-9 182 -48 322 -134 485 -25 47 -112 119 -201 166 -195 102 -467 -53 -516 -295 -24 -119 3 -432 60 -680 14 -60 21 -112 17 -116 -15 -13 -177 -34 -246 -32 -114 3 -164 43 -197 158 -37 127 -89 227 -219 422 -147 220 -158 231 -442 473 -219 185 -729 499 -1048 645 -31 14 -105 49 -166 76 -60 28 -114 54 -120 58 -13 10 -199 89 -310 133 -273 105 -354 136 -387 147 -51 16 -48 26 12 39 72 15 187 14 474 -6 237 -16 257 -16 440 1 105 10 243 22 306 27 104 9 282 33 430 59 68 12 140 38 140 52 0 17 72 98 87 98 7 0 42 -12 76 -27 118 -51 268 -33 524 64 120 45 183 87 215 141 12 22 27 38 33 34 5 -3 48 -33 95 -67z m-5260 1 c-1 -6 -7 -24 -14 -41 l-13 -30 -12 23 c-18 34 5 105 25 77 8 -10 14 -24 14 -29z m-501 10 c9 -10 8 -15 -4 -19 -11 -5 -13 -15 -9 -39 l6 -33 -21 33 c-48 75 -64 21 -20 -70 44 -91 107 -129 116 -69 2 16 -3 24 -17 28 -16 4 -20 14 -20 51 0 58 9 48 47 -58 40 -112 45 -133 28 -126 -7 2 -21 -4 -30 -14 -23 -26 -3 -54 31 -46 21 6 23 2 29 -41 3 -27 8 -62 11 -79 4 -25 0 -35 -21 -48 -29 -19 -27 -51 6 -98 12 -17 19 -44 19 -73 0 -53 -14 -53 -24 0 -6 32 -15 40 -40 36 -5 -1 -6 11 -3 27 7 32 -3 54 -20 44 -14 -8 -53 -123 -53 -154 0 -13 -4 -18 -8 -12 -12 12 -43 94 -37 94 3 0 10 -12 16 -27 10 -26 12 -27 19 -8 4 11 20 50 35 87 30 74 28 100 -5 91 -25 -7 -70 -69 -70 -97 0 -70 -54 119 -66 227 l-6 68 33 -20 c38 -23 99 -28 99 -8 0 6 -23 32 -50 55 -42 36 -53 42 -66 31 -22 -18 -24 -10 -25 94 0 103 12 142 53 171 28 20 52 20 67 2z m1439 -23 c4 -28 -31 -32 -66 -7 -37 26 -28 41 21 35 34 -5 43 -10 45 -28z m-823 -43 c18 -34 19 -58 5 -96 -10 -26 -11 -26 -25 -8 -21 28 -28 75 -16 107 13 34 17 34 36 -3z m-83 -13 c13 -27 13 -38 4 -61 l-12 -29 -17 27 c-13 19 -16 36 -11 61 8 44 16 44 36 2z m-72 -62 l-12 -30 -15 28 c-12 24 -13 34 -2 60 l13 30 14 -29 c10 -23 11 -36 2 -59z m1925 -134 c83 -27 223 -73 312 -101 89 -28 175 -57 190 -65 15 -8 33 -15 39 -15 6 0 66 -22 135 -48 68 -27 165 -64 214 -82 201 -73 942 -430 1094 -526 128 -81 377 -246 390 -259 19 -18 18 -19 -144 -39 -71 -10 -184 -28 -250 -42 -66 -14 -207 -43 -312 -65 -270 -55 -339 -84 -368 -153 l-13 -31 -12 29 c-47 125 -206 409 -318 571 -147 212 -369 437 -542 550 -125 82 -371 197 -580 272 -157 56 -284 105 -294 114 -43 39 134 -4 459 -110z m-1879 101 c9 -24 -5 -92 -20 -92 -14 0 -26 70 -17 94 13 33 24 33 37 -2z m78 -10 c16 -35 10 -92 -9 -92 -13 0 -35 77 -30 102 9 38 19 35 39 -10z m85 1 c13 -47 13 -46 0 -80 l-11 -28 -18 36 c-16 30 -17 42 -8 73 14 46 24 46 37 -1z m4446 7 c-29 -12 -138 -12 -130 0 3 6 39 10 78 9 50 0 66 -3 52 -9z m-3124 -49 c586 -205 824 -333 1064 -575 244 -246 465 -596 621 -987 35 -89 64 -166 64 -172 0 -7 -38 -8 -117 -3 -65 3 -214 11 -330 16 -251 11 -300 16 -412 39 l-84 18 -27 79 c-177 521 -528 916 -774 870 -44 -8 -116 -80 -149 -149 -53 -110 -70 -300 -43 -477 5 -30 4 -29 -9 10 -72 217 -70 780 4 1078 32 130 89 282 105 282 1 0 41 -13 87 -29z m964 9 c72 -6 159 -8 195 -4 54 4 72 2 105 -15 21 -12 57 -21 80 -21 53 0 384 -56 474 -80 139 -37 -55 -51 -433 -30 -246 14 -246 14 -246 44 0 43 -139 66 -396 66 -167 0 -214 6 -214 26 0 13 10 17 70 28 31 6 193 0 365 -14z m1765 1 c-15 -30 -30 -35 -47 -18 -21 20 -8 37 28 37 26 0 29 -2 19 -19z m-77 -25 l16 -23 -113 -22 c-221 -42 -416 -60 -416 -38 0 16 54 29 240 58 109 16 249 43 256 48 1 1 9 -10 17 -23z m-4090 -31 c16 -33 16 -38 1 -67 l-16 -32 -18 34 c-14 26 -15 40 -7 67 13 42 19 42 40 -2z m83 -6 c13 -26 13 -36 4 -60 -15 -36 -23 -36 -38 -4 -14 31 -15 37 -2 69 12 33 16 33 36 -5z m71 -36 c11 -35 8 -63 -6 -63 -12 0 -32 66 -25 84 10 25 18 19 31 -21z m-201 -40 c15 -21 18 -62 5 -82 -7 -11 -11 -10 -19 5 -31 62 -21 122 14 77z m92 -10 c16 -35 15 -65 -2 -88 -23 -31 -51 33 -36 81 14 41 21 42 38 7z m91 -38 c0 -11 -6 -33 -13 -50 l-14 -30 -16 38 c-15 34 -15 40 0 75 l15 37 14 -25 c8 -14 14 -34 14 -45z m-130 -68 c11 -33 7 -67 -9 -67 -14 0 -32 58 -25 79 9 30 22 26 34 -12z m161 13 c11 -21 -5 -100 -20 -100 -21 0 -30 56 -15 88 19 38 21 38 35 12z m-70 -39 c-1 -9 -7 -27 -14 -40 l-14 -25 -15 30 c-21 40 5 102 29 69 8 -10 14 -26 14 -34z m108 -56 c11 -29 10 -39 -4 -66 l-16 -33 -15 29 c-13 23 -13 34 -3 67 16 47 23 48 38 3z m-157 -12 c16 -42 2 -64 -22 -35 -14 18 -16 28 -9 43 14 25 19 24 31 -8z m79 7 c12 -22 -3 -90 -20 -90 -13 0 -22 54 -14 84 7 31 19 33 34 6z m38 -143 l-14 -30 -17 27 c-16 24 -16 28 -1 58 l16 32 15 -29 c13 -24 13 -32 1 -58z m78 47 c7 -36 -7 -84 -25 -84 -16 0 -22 51 -11 86 15 44 27 43 36 -2z m64 -44 c17 -41 4 -75 -15 -40 -17 29 -19 22 -5 -15 8 -20 6 -34 -6 -58 l-17 -31 -18 36 c-17 33 -17 38 -3 67 9 17 20 31 26 31 5 0 7 7 4 16 -17 44 15 39 34 -6z m-783 -55 c-1 -81 10 -108 38 -85 20 16 19 5 -2 -31 -23 -39 -33 -37 -65 15 -32 49 -34 58 -14 50 10 -4 15 8 20 43 15 106 25 109 23 8z m677 10 c4 -14 2 -35 -5 -46 -10 -19 -12 -20 -29 -4 -16 15 -17 19 -3 46 18 36 29 37 37 4z m6390 -87 c55 -177 58 -199 40 -238 -23 -50 -213 -204 -230 -187 -2 2 -15 34 -30 73 -14 38 -55 125 -90 193 -35 68 -63 126 -61 127 9 9 181 79 232 94 108 33 109 32 139 -62z m-6234 16 c0 -35 -16 -37 -30 -4 -17 40 -5 74 16 46 8 -11 14 -30 14 -42z m-33 -25 c10 -26 9 -37 -4 -62 l-16 -31 -18 23 c-17 21 -17 26 -4 58 8 20 15 37 15 39 0 16 18 -2 27 -27z m70 -32 c8 -17 7 -29 -2 -47 l-12 -23 -12 21 c-18 33 -13 72 9 72 4 0 12 -10 17 -23z m-31 -75 c7 -36 -4 -41 -30 -13 -15 16 -15 22 -4 40 15 25 25 17 34 -27z m71 8 c14 -21 2 -70 -17 -70 -17 0 -28 43 -17 68 13 27 19 28 34 2z m1173 -61 l65 -31 -36 -13 c-149 -53 -202 -117 -265 -320 -33 -108 -38 -135 -43 -270 -5 -115 -9 -141 -15 -110 -4 22 -19 94 -32 160 -29 144 -30 241 -4 357 51 234 160 308 330 227z m-1131 -25 c12 -26 7 -64 -8 -64 -24 0 -44 41 -33 65 15 32 26 32 41 -1z m1244 -44 c229 -180 404 -499 550 -1001 92 -317 107 -383 176 -749 11 -58 16 -109 12 -113 -29 -29 -437 -51 -507 -27 -16 5 -48 14 -70 20 -186 47 -407 460 -474 887 -11 70 -29 175 -40 233 -26 149 -19 266 26 424 61 207 111 276 239 326 62 24 58 24 88 0z m4952 -102 c4 -40 9 -131 11 -202 l3 -129 -29 -35 c-38 -47 -199 -192 -213 -192 -6 0 -8 27 -3 78 6 72 -15 329 -28 351 -3 5 25 27 63 49 37 23 92 66 122 96 30 30 57 55 60 55 4 1 10 -32 14 -71z m-6089 37 c21 -32 11 -69 -15 -55 -17 9 -26 53 -14 73 7 11 11 9 29 -18z m129 -152 c3 -13 2 -23 -4 -23 -15 0 -41 41 -41 64 0 20 0 20 19 1 10 -11 22 -30 26 -42z m3589 -155 c159 -123 382 -324 418 -375 l29 -43 -43 0 c-53 0 -353 -26 -458 -40 -41 -5 -95 -12 -120 -15 -40 -5 -790 -35 -874 -35 -33 0 -35 2 -65 78 -50 125 -51 161 -6 211 30 33 50 45 104 60 60 16 201 50 226 53 6 0 35 7 65 14 132 32 318 68 490 94 102 15 187 28 189 29 2 0 22 -13 45 -31z m1642 -8 c69 -34 167 -118 191 -164 79 -147 123 -336 123 -531 0 -214 -30 -345 -93 -414 -89 -95 -397 -241 -510 -241 l-44 0 -12 58 c-6 31 -15 82 -21 112 -5 30 -23 116 -40 190 -117 518 -112 779 18 898 134 123 264 154 388 92z m728 -400 c-20 -119 -62 -243 -109 -320 -43 -70 -144 -165 -159 -150 -7 7 -7 15 -1 24 6 7 30 39 54 71 57 75 134 201 151 245 8 21 15 101 17 200 5 160 6 166 32 200 l26 35 3 -105 c2 -64 -4 -141 -14 -200z m-72 171 c-3 -22 -8 -28 -21 -24 -31 11 -32 15 -10 39 27 29 37 24 31 -15z m-41 -31 c12 0 49 -37 49 -50 0 -14 -12 -13 -65 10 -39 17 -44 22 -33 35 7 8 19 12 26 10 8 -3 18 -5 23 -5z m-3 -71 c31 -13 42 -24 42 -40 0 -24 -12 -23 -106 12 -54 20 -55 22 -38 40 19 21 30 20 102 -12z m-48 -57 c67 -23 85 -33 85 -48 0 -16 -6 -18 -40 -16 -22 2 -44 7 -50 11 -5 4 -29 13 -52 20 -46 13 -58 24 -49 46 7 20 9 20 106 -13z m-1663 -169 c92 -139 163 -268 163 -295 0 -12 -20 -17 -97 -22 -54 -3 -154 -11 -223 -16 -308 -24 -429 -31 -630 -40 -315 -14 -420 -33 -544 -97 -84 -44 -168 -124 -185 -176 l-13 -37 -81 -2 c-175 -3 -304 11 -510 57 -288 63 -300 68 -311 133 -7 40 -81 312 -122 452 -14 47 -28 93 -30 103 -6 20 27 23 86 8 19 -5 56 -12 83 -16 40 -5 47 -10 47 -28 0 -39 45 -110 81 -129 45 -23 189 -37 449 -45 259 -7 250 -11 231 98 -7 39 -11 72 -9 74 2 2 131 8 288 14 379 15 599 28 745 46 66 8 192 22 280 31 88 9 162 18 164 20 25 23 52 -3 138 -133z m1648 102 c84 -26 105 -39 89 -55 -7 -7 -196 43 -213 56 -10 8 11 35 24 30 8 -3 53 -17 100 -31z m34 -71 c43 -17 46 -21 32 -42 -14 -23 -191 36 -191 65 0 21 1 21 59 8 32 -8 77 -22 100 -31z m-3606 -4 c81 -6 176 -10 211 -10 l64 0 11 -44 c6 -25 11 -57 11 -72 l0 -27 -232 6 c-234 7 -386 20 -419 37 -19 11 -59 87 -59 112 0 18 105 18 413 -2z m3615 -75 c3 -3 0 -11 -6 -17 -10 -10 -28 -7 -82 11 -62 21 -80 35 -80 61 0 8 156 -43 168 -55z m-107 -19 c14 -7 37 -16 52 -20 28 -7 35 -20 16 -32 -20 -12 -119 28 -119 48 0 21 16 23 51 4z m229 10 c0 -2 -9 -35 -21 -72 -36 -119 -82 -189 -203 -307 -221 -215 -476 -358 -951 -531 -55 -20 -111 -41 -123 -47 -50 -20 -397 -98 -527 -118 -415 -64 -747 -80 -1055 -53 -69 7 -206 19 -305 27 -267 23 -364 34 -420 50 -27 7 -88 21 -133 29 -90 17 -377 93 -403 107 -19 10 -90 361 -76 375 2 2 80 -14 172 -36 237 -56 422 -81 581 -81 l131 1 12 -42 c35 -116 160 -200 334 -224 53 -8 114 -18 135 -22 20 -5 68 -10 105 -11 38 -1 78 -4 90 -7 35 -7 322 16 447 36 63 10 194 25 290 34 304 29 542 82 548 122 3 23 -16 34 -94 54 l-51 13 -2 56 c-1 31 -8 81 -16 111 -20 74 -20 73 23 51 75 -38 248 -32 363 14 13 5 18 -6 28 -57 27 -140 44 -204 59 -220 47 -54 314 35 510 170 125 85 160 156 178 354 5 58 11 77 23 81 9 3 23 8 33 12 14 5 17 -3 23 -62 10 -96 25 -111 79 -74 82 57 174 174 191 244 6 21 25 40 25 23z m-219 -72 c36 -15 39 -18 25 -32 -20 -20 -76 1 -76 29 0 23 0 23 51 3z m-1411 -217 c0 -31 -39 -52 -65 -37 -31 19 -32 33 -3 42 40 11 68 9 68 -5z m-150 -15 c0 -13 -54 -40 -70 -34 -30 10 -42 24 -28 33 17 11 98 12 98 1z m-156 -11 c12 -19 -40 -41 -68 -28 -14 7 -26 15 -26 19 0 15 85 24 94 9z m-146 -12 c-2 -6 -16 -18 -31 -27 -25 -15 -28 -15 -43 0 -9 9 -13 21 -10 27 9 14 89 15 84 0z m360 -7 l33 -18 -25 -23 c-23 -22 -25 -22 -57 -6 -46 23 -45 22 -18 44 29 24 26 24 67 3z m-509 -1 c26 -17 -31 -44 -63 -30 -14 7 -26 16 -26 20 0 18 65 25 89 10z m-308 -24 c-18 -18 -23 -19 -45 -7 -34 18 -25 27 25 27 l41 0 -21 -20z m159 13 c0 -22 -41 -32 -66 -15 -33 22 -31 25 21 25 25 0 45 -4 45 -10z m353 -6 l31 -17 -28 -23 c-25 -23 -29 -23 -57 -9 -35 19 -36 28 -6 48 28 20 22 20 60 1z m148 6 c25 -14 24 -24 -5 -39 -34 -19 -87 13 -59 35 22 16 38 17 64 4z m-910 -27 c35 -21 37 -31 5 -39 -15 -3 -34 1 -51 12 -25 17 -26 19 -9 31 22 16 20 16 55 -4z m168 6 c37 -13 39 -22 6 -43 -30 -20 -44 -20 -70 0 -20 15 -20 15 5 34 30 23 21 22 59 9z m146 -5 c30 -20 31 -30 4 -44 -16 -9 -26 -7 -51 8 l-30 19 23 17 c28 19 24 19 54 0z m163 -7 c36 -28 -22 -58 -63 -31 l-27 18 21 17 c21 18 43 16 69 -4z m146 10 c18 -13 17 -15 -9 -35 -25 -20 -28 -20 -51 -5 -29 18 -29 22 -6 39 22 17 44 17 66 1z m526 -12 c36 -19 36 -19 4 -40 -22 -14 -31 -15 -55 -5 -35 15 -36 23 -6 43 28 20 23 20 57 2z m-292 -43 c-22 -26 -46 -33 -72 -20 -33 14 -33 22 1 46 24 18 28 18 54 3 21 -12 25 -19 17 -29z m146 29 l28 -19 -25 -16 c-37 -25 -107 7 -80 36 21 23 41 23 77 -1z m-1203 -17 c13 -16 12 -19 -34 -45 -16 -9 -66 14 -67 32 -1 25 82 36 101 13z m145 -1 l26 -17 -24 -18 c-29 -22 -37 -22 -67 3 -23 19 -23 20 -5 34 25 19 39 19 70 -2z m739 5 c31 -14 32 -23 0 -44 -23 -15 -27 -15 -51 1 -25 16 -25 17 -8 36 20 22 25 23 59 7z m-427 -14 c19 -13 21 -19 11 -30 -27 -33 -48 -36 -80 -13 l-31 22 29 18 c34 23 42 23 71 3z m142 -5 l24 -21 -24 -18 c-24 -18 -31 -17 -70 10 -13 9 -11 13 10 30 31 24 29 24 60 -1z m146 6 c19 -14 18 -15 -6 -35 -30 -23 -30 -23 -54 -5 -19 14 -19 15 -1 35 22 24 35 25 61 5z m-442 -13 c15 -18 15 -19 -9 -30 -37 -17 -88 14 -59 35 25 18 48 16 68 -5z m1100 -4 c12 -45 8 -50 -24 -32 -28 17 -28 19 -13 36 21 24 29 23 37 -4z m-274 -3 c36 -19 37 -25 4 -49 -25 -18 -27 -18 -60 0 -39 21 -39 22 -17 46 20 22 35 23 73 3z m155 3 c30 -14 31 -20 6 -42 -20 -18 -29 -15 -80 21 -7 5 22 33 35 33 7 0 25 -5 39 -12z m-1387 -21 c35 -37 -1 -52 -47 -20 -23 15 -23 17 -6 30 25 17 28 17 53 -10z m1072 3 c14 -10 23 -20 20 -22 -3 -2 -15 -11 -27 -21 -20 -17 -23 -17 -52 -2 -37 19 -38 21 -8 46 28 23 36 23 67 -1z m-896 -9 c16 -18 16 -20 -6 -35 -29 -20 -42 -20 -74 1 l-26 17 24 18 c30 23 61 23 82 -1z m744 1 l24 -18 -27 -18 c-23 -15 -31 -16 -56 -6 -36 15 -36 21 -1 42 33 21 32 21 60 0z m-584 -11 c17 -19 17 -20 -7 -36 -24 -15 -27 -15 -51 0 -31 20 -31 24 -8 41 24 19 46 17 66 -5z m291 3 c32 -21 31 -26 -3 -46 -26 -16 -30 -16 -56 1 l-27 18 28 21 c34 26 29 25 58 6z m146 0 c18 -16 17 -17 -7 -36 -23 -19 -26 -19 -50 -3 l-26 17 28 19 c35 23 33 23 55 3z m-296 -10 c20 -15 20 -15 1 -30 -25 -18 -31 -18 -62 3 -25 16 -25 17 -8 30 23 17 44 16 69 -3z m985 1 c36 -19 36 -20 5 -41 -23 -15 -27 -15 -51 1 -25 16 -25 17 -8 36 21 23 18 23 54 4z m-1521 -16 c40 -33 -4 -54 -48 -22 -23 15 -23 17 -6 30 24 17 25 16 54 -8z m1390 2 l23 -18 -27 -21 c-26 -20 -29 -21 -59 -5 -43 22 -44 22 -16 43 31 24 49 24 79 1z m-168 -6 l30 -16 -30 -24 c-35 -30 -36 -30 -72 -4 l-29 21 22 18 c28 24 41 24 79 5z m-1081 -15 c21 -17 23 -21 10 -30 -21 -14 -32 -12 -60 10 -21 17 -23 21 -10 30 21 14 32 12 60 -10z m170 0 l25 -20 -25 -20 c-31 -25 -46 -25 -76 -1 l-24 19 32 21 c40 25 37 25 68 1z m610 -19 c0 -23 -49 -34 -75 -17 l-26 17 23 19 c20 16 26 17 50 4 16 -8 28 -18 28 -23z m130 24 c36 -19 36 -19 5 -39 -25 -17 -32 -15 -75 13 -13 9 -12 12 5 25 25 19 30 19 65 1z m-584 -14 l25 -20 -25 -16 c-23 -15 -26 -15 -50 0 -31 20 -32 30 -8 44 24 15 31 14 58 -8z m164 -22 c0 -16 -58 -31 -79 -19 -27 14 -26 24 2 43 20 13 25 13 50 -1 15 -9 27 -19 27 -23z m131 22 l23 -18 -32 -17 c-53 -27 -96 5 -49 37 29 21 31 20 58 -2z m-801 -31 c0 -18 -42 -22 -58 -7 -26 27 2 52 34 30 13 -8 24 -19 24 -23z m1515 9 c7 -11 -22 -49 -37 -49 -5 0 -20 8 -35 17 l-25 17 28 22 c28 23 53 20 69 -7z m115 3 c0 -39 -8 -44 -42 -26 -29 15 -29 16 -12 35 27 29 54 25 54 -9z m-1506 -15 c32 -24 -14 -44 -49 -21 -28 18 -30 25 -13 42 11 11 25 7 62 -21z m1225 -33 c-29 -21 -34 -22 -60 -9 -41 22 -42 31 -8 53 32 20 32 20 66 0 l34 -20 -32 -24z m-917 25 l29 -21 -38 -23 c-36 -22 -39 -23 -65 -7 -35 20 -35 22 5 49 40 27 34 27 69 2z m452 -8 c7 -10 -37 -41 -56 -41 -7 0 -21 7 -31 14 -16 13 -15 15 15 34 31 20 57 18 72 -7z m131 17 c30 -14 32 -29 5 -46 -17 -10 -26 -10 -50 3 -35 18 -36 23 -12 41 21 17 25 17 57 2z m165 -6 c21 -17 21 -18 2 -35 -30 -27 -101 6 -75 35 20 23 45 23 73 0z m-922 -8 c26 -18 28 -30 6 -38 -15 -6 -74 22 -74 34 0 24 37 26 68 4z m316 -1 l24 -18 -26 -17 c-23 -15 -27 -15 -49 0 l-25 16 24 18 c28 22 25 22 52 1z m141 1 l25 -16 -25 -20 c-23 -18 -26 -18 -51 -2 l-26 18 24 18 c28 21 24 21 53 2z m-670 -10 c31 -20 31 -28 1 -42 -33 -15 -75 24 -48 44 21 17 18 17 47 -2z m1530 2 c19 -14 19 -15 1 -35 -22 -25 -35 -26 -61 -7 -19 14 -19 15 -1 35 22 25 35 26 61 7z m-142 -15 l29 -18 -30 -22 c-36 -25 -36 -25 -68 -4 l-25 16 28 23 c34 28 32 28 66 5z m-1242 -8 c34 -20 36 -29 9 -43 -31 -17 -91 27 -64 47 22 16 20 16 55 -4z m783 -22 c6 -9 -47 -41 -68 -41 -6 0 -22 9 -35 19 l-23 18 33 20 c34 20 75 13 93 -16z m134 13 c38 -19 38 -18 6 -39 -24 -15 -28 -15 -61 0 -33 16 -34 17 -17 36 21 23 32 24 72 3z m162 1 c36 -19 36 -19 5 -39 -23 -15 -27 -15 -58 0 -43 22 -43 22 -21 39 24 19 38 18 74 0z m-1277 -42 c-23 -17 -27 -17 -49 8 -26 29 -1 44 38 21 26 -15 27 -18 11 -29z m338 30 c31 -19 33 -36 5 -41 -29 -6 -70 27 -55 44 14 18 15 18 50 -3z m179 2 c23 -28 -43 -65 -80 -45 -27 14 -25 22 8 42 34 22 56 22 72 3z m140 -3 l23 -18 -31 -13 c-48 -20 -97 14 -54 38 25 15 37 13 62 -7z m143 4 c16 -13 16 -14 -7 -30 -31 -20 -37 -20 -62 -2 -19 15 -19 15 1 30 25 19 45 19 68 2z m841 -2 c21 -20 20 -27 -5 -42 -17 -11 -24 -11 -37 0 -9 7 -19 14 -21 15 -5 4 31 42 41 42 4 1 14 -6 22 -15z m-1495 -25 c26 -21 26 -21 -7 -38 -20 -11 -27 -10 -45 6 -12 10 -24 19 -26 20 -2 1 2 9 9 18 17 20 40 18 69 -6z m1385 1 c5 -5 -4 -19 -20 -33 -27 -23 -31 -24 -56 -11 -34 18 -34 21 -5 45 22 19 61 18 81 -1z m-1224 -40 c0 -19 -41 -21 -70 -3 l-30 18 22 16 c21 16 24 16 50 -3 15 -10 28 -23 28 -28z m732 28 l31 -21 -28 -23 c-27 -21 -30 -21 -62 -6 -40 19 -41 25 -5 51 33 25 28 25 64 -1z m321 4 l27 -18 -23 -22 c-28 -27 -35 -27 -67 -3 l-24 19 24 21 c31 25 29 25 63 3z m-779 -11 c16 -18 15 -20 -19 -40 -34 -19 -38 -20 -60 -5 -32 21 -32 20 13 43 46 25 45 25 66 2z m294 1 l23 -18 -20 -18 c-21 -19 -50 -17 -81 4 -13 9 -12 13 9 30 28 24 39 25 69 2z m335 -1 l28 -18 -25 -17 c-32 -21 -45 -20 -76 4 -25 19 -25 19 -5 34 26 20 44 20 78 -3z m-787 -39 c-13 -13 -18 -13 -41 2 -25 16 -26 18 -9 31 27 19 73 -11 50 -33z m303 35 c19 -24 -22 -53 -54 -39 -29 14 -32 27 -7 41 24 14 48 13 61 -2z m-657 -13 c30 -16 31 -17 13 -30 -26 -19 -39 -18 -61 7 -16 17 -16 22 -4 29 19 12 16 13 52 -6z m1518 1 c13 -15 -20 -54 -46 -55 -29 -1 -37 30 -13 50 29 23 43 25 59 5z m-1372 -14 c27 -23 27 -27 3 -41 -42 -22 -94 26 -53 49 22 14 23 13 50 -8z m1228 -5 c19 -15 19 -15 -3 -37 -19 -20 -25 -21 -52 -9 -37 15 -38 22 -8 43 28 20 38 20 63 3z m-1432 -17 c25 -20 27 -39 3 -39 -19 1 -59 39 -52 50 9 15 19 13 49 -11z m347 11 c26 -14 24 -28 -6 -42 -21 -9 -28 -8 -45 7 l-21 19 23 13 c28 15 25 15 49 3z m287 -6 c44 -31 -21 -75 -68 -47 -37 21 -37 24 -2 45 35 21 43 21 70 2z m152 -3 l24 -19 -24 -21 c-31 -25 -29 -25 -60 -1 l-25 20 24 20 c28 24 30 24 61 1z m159 2 c38 -22 38 -28 6 -49 -24 -16 -28 -16 -60 2 -41 22 -42 26 -12 47 28 20 30 20 66 0z m174 -2 l29 -18 -30 -22 c-36 -26 -40 -26 -72 -2 l-24 19 24 21 c31 25 38 25 73 2z m162 3 c20 -15 20 -15 -4 -35 -28 -23 -40 -24 -70 -3 l-24 17 24 18 c29 23 48 23 74 3z m-802 -12 c23 -25 -12 -49 -43 -30 -23 14 -26 34 -7 41 22 10 34 7 50 -11z m-343 -13 c24 -20 24 -21 5 -35 -24 -18 -25 -18 -55 6 -24 20 -25 21 -6 35 25 19 26 19 56 -6z m1591 -5 c27 -9 49 -20 49 -25 0 -19 -249 -72 -395 -84 -44 -4 -152 -16 -240 -27 -88 -11 -194 -24 -235 -29 -113 -13 -467 -23 -534 -15 -85 11 -50 26 44 19 79 -5 462 27 605 51 44 8 105 17 135 20 120 14 466 79 485 92 26 17 27 17 86 -2z m-1442 -13 l24 -18 -23 -16 c-22 -15 -25 -15 -50 6 -48 38 0 66 49 28z m1072 -14 c-5 -5 -28 -11 -52 -14 l-44 -5 28 25 c25 22 32 24 53 15 15 -7 21 -15 15 -21z m-940 12 c20 -10 20 -11 3 -30 -20 -23 -32 -23 -59 -3 -20 15 -20 15 -1 30 24 17 31 17 57 3z m290 -8 c23 -19 24 -19 5 -40 -23 -25 -39 -26 -72 -4 l-25 16 28 23 c34 28 35 29 64 5z m188 -37 c-18 -22 -47 -26 -79 -9 -36 19 -37 28 -7 48 28 19 105 -16 86 -39z m303 36 l32 -19 -28 -11 c-64 -24 -113 -4 -69 28 34 26 26 26 65 2z m-1123 -11 c21 -17 22 -22 10 -30 -19 -12 -20 -11 -48 12 -21 17 -22 22 -10 30 19 12 20 11 48 -12z m480 4 c23 -15 23 -17 6 -30 -25 -17 -35 -16 -64 8 -42 34 12 55 58 22z m476 5 c29 -13 29 -16 11 -40 -17 -22 -39 -23 -72 -1 l-26 17 24 18 c28 21 30 21 63 6z m-817 -24 c46 -32 2 -57 -48 -27 -28 16 -29 19 -13 30 22 17 34 16 61 -3z m136 -13 c17 -19 17 -20 -3 -31 -36 -19 -76 11 -49 38 17 17 32 15 52 -7z m146 -10 c12 -8 12 -13 -4 -30 -24 -26 -27 -26 -61 1 l-27 21 23 18 c23 17 29 16 69 -10z m310 -32 c-32 -9 -95 -11 -103 -3 -3 3 6 16 21 29 l27 23 40 -21 c39 -20 39 -21 15 -28z m-645 7 c19 -15 18 -15 -17 -16 -39 0 -53 11 -44 36 6 16 21 11 61 -20z m474 13 c41 -34 -21 -56 -64 -23 -20 15 -20 15 -1 30 26 18 36 17 65 -7z m-226 -23 c26 -20 21 -26 -23 -26 -44 0 -49 6 -22 26 21 16 23 16 45 0z"/><path d="M2345 4458 c-11 -6 -35 -12 -55 -12 -55 -1 -56 -52 -2 -107 65 -64 114 -48 127 43 10 65 -24 102 -70 76z m-9 -54 c14 -4 31 -1 39 6 13 11 15 8 15 -18 0 -72 -32 -82 -87 -27 -33 33 -37 62 -6 51 8 -4 26 -9 39 -12z"/><path d="M6485 4331 c-6 -11 53 -56 180 -140 44 -29 118 -83 165 -120 47 -36 110 -84 140 -106 201 -143 462 -374 583 -514 49 -58 77 -64 37 -8 -72 98 -185 207 -394 381 -103 85 -447 345 -514 388 -31 20 -84 57 -118 82 -65 49 -70 51 -79 37z"/><path d="M1427 4473 c-22 -22 -5 -72 38 -112 72 -66 97 -55 44 20 -17 24 -38 56 -47 71 -18 29 -24 33 -35 21z"/><path d="M1458 4164 c-11 -10 -10 -58 2 -88 l10 -26 43 32 c24 18 53 38 63 44 15 10 16 15 7 25 -14 14 -114 25 -125 13z"/><path d="M3643 3261 c-164 -76 -209 -443 -106 -861 48 -197 196 -484 300 -581 48 -46 124 -76 156 -62 96 42 123 60 144 98 134 235 92 678 -99 1063 -145 291 -271 401 -395 343z m123 -22 c38 -14 133 -113 177 -185 40 -63 46 -87 22 -78 -28 11 -47 -104 -29 -173 14 -52 117 -21 106 32 -2 14 -2 25 1 25 9 0 78 -182 73 -194 -2 -6 -9 4 -16 22 -17 45 -35 41 -63 -15 -29 -56 -3 -130 54 -153 28 -12 33 -12 45 4 11 16 13 15 19 -15 52 -298 46 -462 -25 -622 -35 -80 -160 -123 -238 -83 -102 54 -286 395 -337 624 -114 521 -16 898 211 811z"/><path d="M3661 3174 c-11 -15 -21 -37 -21 -49 0 -42 36 -139 72 -195 67 -104 92 -101 64 8 -9 33 -16 73 -16 88 -1 46 -46 169 -63 172 -8 2 -24 -9 -36 -24z"/><path d="M3779 3138 c-3 -109 19 -197 62 -242 21 -23 21 -22 38 68 21 114 15 139 -43 184 -40 31 -56 28 -57 -10z"/><path d="M3584 3059 c-3 -6 -14 -37 -24 -69 -17 -56 -17 -60 0 -87 23 -37 125 -133 142 -133 37 1 40 16 15 67 -14 27 -35 78 -47 113 -37 110 -64 144 -86 109z"/><path d="M3545 2820 c-13 -20 -9 -128 5 -145 21 -25 62 -43 117 -51 90 -12 129 38 56 72 -20 10 -64 44 -99 76 -65 61 -69 64 -79 48z"/><path d="M3804 2729 c-46 -51 -14 -253 55 -351 32 -46 84 -53 119 -15 63 67 16 332 -67 377 -33 17 -86 12 -107 -11z m104 -17 c88 -88 95 -352 11 -352 -68 0 -152 293 -100 348 26 27 64 29 89 4z"/><path d="M3571 2541 c-35 -23 12 -161 54 -161 40 0 155 79 155 106 0 28 -179 76 -209 55z"/><path d="M4053 2379 c-21 -21 -15 -77 13 -122 80 -128 118 -116 102 33 -5 46 -11 86 -13 88 -12 12 -91 12 -102 1z"/><path d="M3764 2360 c-27 -11 -103 -97 -110 -126 -9 -37 45 -128 78 -132 22 -3 28 1 32 20 2 13 15 66 27 119 27 119 23 139 -27 119z"/><path d="M3833 2153 c-50 -103 -32 -230 31 -221 20 3 21 9 21 140 0 158 -8 170 -52 81z"/><path d="M3993 2204 c-9 -4 -4 -27 16 -82 48 -130 73 -173 96 -170 26 4 48 51 40 87 -9 42 -113 172 -135 170 -3 0 -10 -3 -17 -5z"/><path d="M3931 2171 c-17 -30 -11 -225 8 -258 13 -25 37 -29 76 -11 36 16 32 49 -16 154 -23 49 -45 100 -49 114 l-7 25 -12 -24z"/><path d="M7726 3050 c-60 -24 -105 -65 -142 -133 -40 -72 -46 -244 -15 -417 30 -171 107 -521 122 -552 26 -59 122 -31 194 56 34 41 42 46 67 41 65 -15 172 69 210 164 21 52 23 70 22 251 -2 210 -15 282 -78 423 -69 157 -227 227 -380 167z m152 -52 c23 -20 -20 -40 -57 -27 -34 12 -37 19 -19 37 14 14 54 8 76 -10z m-158 -8 c22 -14 -16 -53 -44 -44 -30 9 -31 12 -11 34 20 22 33 24 55 10z m236 -24 c17 -13 17 -16 4 -30 -22 -22 -89 6 -70 29 16 19 41 19 66 1z m-157 -7 c38 -13 39 -20 3 -40 -20 -11 -35 -13 -52 -7 -34 13 -35 15 -15 38 21 23 22 23 64 9z m241 -37 c-1 -24 -18 -32 -45 -22 -27 10 -27 11 -10 30 17 19 55 13 55 -8z m-307 -26 c22 -17 22 -21 -8 -40 -23 -15 -27 -15 -57 0 l-31 16 24 19 c28 22 48 23 72 5z m189 -21 c14 -31 -7 -66 -52 -85 -39 -16 -100 10 -100 42 0 61 127 97 152 43z m138 -25 c21 -14 -27 -52 -55 -43 -29 8 -30 11 -10 33 20 22 42 25 65 10z m-404 -15 c19 -15 19 -15 0 -30 -25 -19 -37 -19 -62 -1 -19 15 -19 15 1 30 25 19 36 20 61 1z m450 -40 c8 -34 3 -37 -29 -22 -31 14 -33 22 -9 36 26 15 31 13 38 -14z m-375 4 c20 -10 20 -11 3 -30 -20 -23 -34 -24 -60 -5 -19 15 -19 15 1 30 24 19 30 19 56 5z m268 -15 c6 -6 -40 -44 -53 -44 -33 1 -41 20 -16 40 22 17 53 19 69 4z m-180 -28 l34 -12 -26 -17 c-36 -23 -113 4 -81 28 23 17 29 17 73 1z m247 4 l28 -11 -26 -26 c-24 -24 -29 -25 -57 -13 -37 15 -38 24 -9 44 27 19 29 19 64 6z m-391 -20 c2 -4 -4 -15 -14 -24 -17 -16 -22 -16 -46 -3 l-28 14 22 15 c21 15 56 14 66 -2z m235 -10 c30 -19 -23 -56 -57 -41 l-28 13 24 19 c26 21 39 23 61 9z m220 -9 c0 -5 3 -16 6 -25 8 -21 -16 -29 -50 -16 l-28 10 24 20 c25 21 48 26 48 11z m-381 -12 c37 -13 39 -21 7 -39 -25 -13 -86 1 -86 19 0 28 33 36 79 20z m245 -12 l26 -14 -23 -22 c-21 -18 -28 -20 -55 -10 -37 13 -38 16 -15 41 19 22 32 22 67 5z m-144 -27 c27 -18 -26 -50 -62 -38 -28 10 -28 11 -12 29 19 21 50 24 74 9z m-167 -11 c32 -17 32 -17 12 -39 -16 -18 -19 -18 -49 -3 -42 21 -42 21 -20 38 23 18 29 18 57 4z m392 1 l25 -10 -20 -20 c-23 -23 -29 -24 -67 -9 l-28 10 25 19 c29 23 31 23 65 10z m-154 -20 c44 -24 -3 -60 -52 -40 -34 14 -35 18 -11 36 21 16 37 17 63 4z m217 -9 c20 -12 10 -46 -13 -49 -37 -4 -52 14 -31 37 21 23 25 24 44 12z m-370 -7 c27 -8 28 -25 2 -42 -20 -12 -70 1 -70 19 0 19 36 31 68 23z m-148 -17 l31 -14 -27 -17 c-29 -20 -44 -10 -44 27 0 20 0 20 40 4z m408 -12 c3 -3 -4 -15 -15 -27 -19 -19 -25 -20 -52 -8 -34 14 -37 20 -18 39 11 12 72 9 85 -4z m-173 -7 c30 -14 31 -18 2 -39 -20 -15 -27 -15 -56 -3 l-33 14 23 20 c28 23 31 23 64 8z m-144 -19 c20 -10 20 -11 3 -30 -20 -23 -34 -24 -59 -5 -38 27 12 59 56 35z m379 1 c18 -11 -13 -50 -39 -50 -35 0 -47 17 -27 39 20 23 42 26 66 11z m-146 -20 c32 -12 32 -20 1 -43 -23 -16 -27 -17 -56 -2 -30 16 -30 17 -13 36 19 22 32 23 68 9z m-151 -16 c22 -8 22 -17 -3 -39 -17 -15 -24 -16 -50 -5 -16 7 -30 16 -30 20 0 12 44 39 55 34 6 -2 18 -7 28 -10z m358 -11 c13 -34 -3 -45 -43 -31 l-29 10 22 24 c29 31 37 30 50 -3z m-501 -13 c13 -8 12 -11 -5 -24 -29 -22 -45 -19 -45 9 0 27 22 33 50 15z m374 -3 c17 -13 17 -14 -7 -30 -22 -14 -67 -14 -67 1 0 11 33 42 45 42 6 0 19 -6 29 -13z m-141 -14 c22 -7 22 -16 -2 -37 -17 -15 -25 -16 -55 -6 -20 6 -36 14 -36 17 0 13 47 42 60 37 8 -4 23 -9 33 -11z m-157 -18 c19 -15 19 -15 0 -30 -36 -27 -93 -2 -67 29 17 20 41 20 67 1z m369 1 c19 -14 19 -15 1 -35 -17 -19 -20 -19 -48 -5 -29 15 -29 16 -12 35 20 23 34 24 59 5z m-139 -21 c19 -14 18 -15 -6 -35 -30 -23 -30 -23 -54 -5 -18 14 -18 15 5 34 29 25 30 25 55 6z m-151 -17 c50 -23 4 -56 -53 -37 l-36 12 23 18 c27 22 32 23 66 7z m355 -18 c0 -33 -15 -38 -46 -15 -19 15 -19 15 0 30 31 23 46 18 46 -15z m-505 8 c31 -14 31 -21 0 -38 -29 -15 -31 -14 -40 23 -8 30 0 33 40 15z m379 -4 c22 -8 20 -23 -6 -43 -19 -16 -24 -16 -51 -3 l-30 15 22 19 c24 19 39 22 65 12z m-140 -27 c17 -13 17 -14 -5 -29 -17 -10 -31 -13 -47 -7 -27 10 -28 18 -4 35 22 17 34 17 56 1z m-153 -13 c29 -15 30 -16 12 -29 -24 -19 -34 -18 -61 1 -18 13 -21 19 -11 30 15 18 23 18 60 -2z m360 6 c25 -14 24 -24 -6 -44 -20 -13 -28 -14 -45 -4 -19 12 -19 13 2 35 25 27 23 26 49 13z m-142 -21 l32 -11 -22 -24 c-20 -22 -23 -22 -51 -8 -29 15 -29 16 -12 35 9 10 18 19 19 19 1 0 16 -5 34 -11z m-263 -40 c8 -14 -15 -39 -37 -39 -11 0 -19 6 -19 13 0 6 -3 22 -6 34 -6 22 -5 22 25 12 17 -6 34 -15 37 -20z m128 18 c31 -23 -13 -53 -49 -34 l-28 14 24 16 c28 20 30 20 53 4z m215 -21 c9 -11 8 -18 -4 -30 -20 -20 -26 -20 -51 -2 -19 15 -19 15 1 30 25 19 39 20 54 2z m-144 -8 c30 -14 31 -20 6 -42 -18 -16 -21 -16 -52 -1 l-32 17 24 19 c29 22 23 21 54 7z m-138 -19 l28 -11 -23 -19 c-19 -15 -28 -17 -45 -8 -32 17 -32 18 -11 34 23 18 17 17 51 4z m354 -33 c-18 -17 -23 -18 -48 -7 l-28 13 23 18 c19 16 27 17 48 8 l25 -12 -20 -20z m-137 11 c29 -21 -14 -55 -50 -38 -26 11 -26 12 -9 31 21 23 35 25 59 7z m-142 -15 c46 -30 -3 -58 -53 -31 -20 10 -20 11 -3 30 21 23 22 23 56 1z m-137 -12 l27 -10 -26 -21 c-31 -24 -32 -24 -41 14 -8 30 -1 33 40 17z m350 -2 c31 -14 31 -18 0 -41 -20 -14 -28 -15 -50 -5 l-25 11 22 24 c25 27 21 26 53 11z m-137 -21 c36 -20 -2 -53 -43 -37 -27 10 -27 11 -10 30 21 23 23 23 53 7z m-143 -9 c31 -14 32 -24 4 -39 -16 -8 -28 -8 -46 0 -25 11 -25 12 -8 31 21 24 18 23 50 8z m352 -38 c-14 -23 -26 -25 -52 -7 -17 13 -17 15 5 30 32 22 66 6 47 -23z m-133 7 c16 -12 16 -14 -2 -31 -20 -17 -25 -17 -71 12 -7 3 32 31 45 32 5 0 18 -6 28 -13z m-138 -11 c19 -15 19 -15 -1 -29 -14 -11 -25 -12 -42 -4 -28 12 -29 22 -5 36 23 14 25 13 48 -3z m234 -36 c0 -18 -31 -31 -60 -25 -34 7 -38 22 -13 40 17 13 73 2 73 -15z m-140 -11 c0 -15 -40 -29 -65 -23 -31 8 -32 17 -3 36 23 15 68 6 68 -13z m-152 -3 l24 -13 -24 -15 c-18 -12 -29 -13 -44 -5 -28 15 -28 15 -14 32 15 18 28 18 58 1z m208 -20 c24 -18 15 -28 -30 -29 -44 -1 -55 9 -30 28 24 18 35 18 60 1z m-272 -21 c10 -7 15 -18 11 -24 -8 -13 -45 -15 -45 -2 0 5 -3 16 -6 25 -8 20 14 21 40 1z m155 0 c11 -12 -35 -35 -59 -29 -33 8 -35 11 -19 30 12 15 62 14 78 -1z"/><path d="M4383 5693 c-25 -10 -12 -20 32 -26 35 -5 196 -60 298 -102 10 -4 17 -3 17 5 0 14 -103 61 -220 100 -88 30 -104 33 -127 23z"/><path d="M2350 5283 c-109 -71 -180 -202 -134 -247 25 -25 50 -14 107 48 110 117 130 266 27 199z m50 -25 c0 -36 -61 -138 -104 -172 -74 -61 -98 -32 -51 60 42 80 155 162 155 112z"/><path d="M2319 5217 c-49 -40 -89 -127 -58 -127 37 0 85 50 95 98 9 45 -5 55 -37 29z"/></g></g>`;
-      // default (v0) — colour illustration of the BYD Sealion (raster)
-      return `<image class="car-photo" x="149" y="17" width="210" height="118.7" preserveAspectRatio="xMidYMid meet" href="${CAR_PHOTO_URI}"/>`;
     }
 
     // Charger readout entities for the card. Prefer the ones the integration
@@ -999,7 +1049,59 @@
       return !!(this._config && this._config.car_soc_entity);
     }
     _styleOrder() {
-      return this._carEnabled() ? ["station", "flow", "car"] : ["station", "flow"];
+      // The carousel always has all three slides, in story order
+      // inverter -> car -> flow. The car slide renders even with no car
+      // sensors (graphic + hidden values) so the spanning cable always has a
+      // destination.
+      return ["station", "car", "flow"];
+    }
+    _slideIndex() {
+      const order = this._styleOrder();
+      const i = order.indexOf(this._curStyle());
+      return i < 0 ? 0 : i;
+    }
+    _trackTransform() {
+      // translateX by the active index; Task 2 appends the live drag delta.
+      const dx = this._dragDX ? ` + ${this._dragDX}px` : "";
+      return `translateX(calc(${-this._slideIndex()} * 100%${dx}))`;
+    }
+    _goToStyle(style) {
+      if (!this._styleOrder().includes(style)) return;
+      this._style = style;
+      try {
+        localStorage.setItem("solar_surplus_charging_style", style);
+      } catch (err) {
+        /* storage may be unavailable */
+      }
+      // Navigate the mounted deck in place so the CSS track transition animates
+      // (a full re-render swaps in a fresh .track with no prior transform to
+      // animate from, which would hard-cut). Fall back to a full render only
+      // when the deck isn't mounted yet.
+      if (!this._applyActive()) this._render();
+    }
+    // Reflect the active slide on the live deck without rebuilding it: slide the
+    // track (transition runs), move the dots, hide the inactive slides from AT,
+    // and redraw the spanning cable.
+    _applyActive() {
+      const root = this.shadowRoot;
+      const deck = root && root.querySelector(".deck");
+      if (!deck) return false;
+      const track = deck.querySelector(".track");
+      if (track) track.style.transform = this._trackTransform();
+      const order = this._styleOrder();
+      const active = this._curStyle();
+      deck.querySelectorAll(".slide").forEach((sl) => {
+        const on = sl.dataset.slide === active;
+        sl.toggleAttribute("inert", !on);
+        sl.setAttribute("aria-hidden", on ? "false" : "true");
+      });
+      root.querySelectorAll(".dots .dot").forEach((d, i) => {
+        const on = order[i] === active;
+        d.classList.toggle("on", on);
+        if (on) d.setAttribute("aria-current", "true");
+        else d.removeAttribute("aria-current");
+      });
+      return true;
     }
     _curStyle() {
       if (this._style === undefined) {
@@ -1345,8 +1447,11 @@
 
     set hass(hass) {
       this._hass = hass;
-      // Skip the rebuild while a tooltip is open, so it doesn't flicker.
-      if (this._hovering) {
+      // Skip the rebuild while a tooltip is open (flicker) or a swipe is in
+      // progress (a rebuild would destroy the dragged track and kill the
+      // gesture). The deferred render is flushed when the tooltip closes or the
+      // drag ends.
+      if (this._hovering || this._dragging) {
         this._pending = true;
         return;
       }
@@ -1465,7 +1570,7 @@
 
       return `<div class="viz car ${charging && !offline ? "charging" : ""}">
         <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="ssCarCharge" color-interpolation-filters="sRGB"><feFlood class="car-charge-flood" result="fl"/><feBlend in="SourceGraphic" in2="fl" mode="multiply"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs></svg>
-        <div class="car-hero">${carPic}</div>
+        <div class="car-hero"><i class="car-cable"></i>${carPic}</div>
         ${bar}
         <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
         ${tiles ? `<div class="tiles">${tiles}</div>` : ""}
@@ -1528,14 +1633,38 @@
         document.addEventListener("webkitfullscreenchange", () => this._render());
       }
       const style = this._curStyle();
-      const viz =
-        this._config.show_visual === false
-          ? ""
-          : style === "flow"
-            ? this._flow(txt, S, attrs)
-            : style === "car"
-              ? this._car(txt, S, attrs)
-              : this._visual(txt, S, attrs);
+      // The carousel renders all three slides into one flex track; the deck's
+      // height is the tallest slide (flex stretch), so it stays stable across
+      // slides. The track is translated to the active one.
+      const order = this._styleOrder();
+      const slideBody = {
+        station: () => this._visual(txt, S, attrs),
+        car: () => this._car(txt, S, attrs),
+        flow: () => this._flow(txt, S, attrs),
+      };
+      let viz = "";
+      if (this._config.show_visual !== false) {
+        const slides = order
+          .map(
+            (s) =>
+              `<div class="slide" data-slide="${s}"${s === style ? ' aria-hidden="false"' : ' inert aria-hidden="true"'}>${slideBody[s]()}</div>`
+          )
+          .join("");
+        const dots = order
+          .map(
+            (s, i) =>
+              `<button class="dot ${s === style ? "on" : ""}" data-dot="${i}" aria-label="${txt.slideDots[s] || s}"${s === style ? ' aria-current="true"' : ""}></button>`
+          )
+          .join("");
+        // Dots sit outside the deck so the deck's overflow:hidden doesn't clip
+        // them. The charging cable is drawn statically inside each slide (an
+        // exit stub on the inverter slide, an entry stub to the car's port),
+        // so it moves with the slide and needs no per-frame overlay geometry.
+        viz = `<div class="deck" tabindex="0" role="group" aria-roledescription="carousel" aria-label="${txt.style}">
+          <div class="track" style="transform:${this._trackTransform()}">${slides}</div>
+        </div>
+        <div class="dots">${dots}</div>`;
+      }
       const graphEnt =
         this._config.show_graph === false
           ? null
@@ -1688,18 +1817,98 @@
           this._call("switch", "toggle", { entity_id: e.auto_start });
       const fsBtn = root.querySelector("[data-fs]");
       if (fsBtn) fsBtn.onclick = () => this._toggleFs();
+      const stepStyle = (dir) => {
+        const order = this._styleOrder();
+        const i = (order.indexOf(this._curStyle()) + dir + order.length) % order.length;
+        this._goToStyle(order[i]);
+      };
       const stBtn = root.querySelector("[data-style]");
-      if (stBtn)
-        stBtn.onclick = () => {
-          const order = this._styleOrder();
-          this._style = order[(order.indexOf(this._curStyle()) + 1) % order.length];
-          try {
-            localStorage.setItem("solar_surplus_charging_style", this._style);
-          } catch (err) {
-            /* storage may be unavailable */
+      if (stBtn) stBtn.onclick = () => stepStyle(1);
+      root.querySelectorAll(".dots .dot").forEach((d) => {
+        d.onclick = () => this._goToStyle(this._styleOrder()[Number(d.dataset.dot)]);
+      });
+      const deck = root.querySelector(".deck");
+      if (deck) {
+        deck.addEventListener("keydown", (ev) => {
+          if (ev.key === "ArrowLeft") {
+            ev.preventDefault();
+            stepStyle(-1);
+          } else if (ev.key === "ArrowRight") {
+            ev.preventDefault();
+            stepStyle(1);
           }
-          this._render();
+        });
+        // Pointer swipe/drag. Capture only a mostly-horizontal drag so a
+        // mostly-vertical one still scrolls the page (touch-action: pan-y).
+        const track = deck.querySelector(".track");
+        let sx = 0,
+          sy = 0,
+          axis = null,
+          w = 0,
+          idx = 0,
+          last = 0;
+        deck.addEventListener("pointerdown", (ev) => {
+          if (ev.button !== undefined && ev.button !== 0) return;
+          sx = ev.clientX;
+          sy = ev.clientY;
+          axis = null;
+          w = deck.clientWidth || 1;
+          idx = this._slideIndex();
+          last = this._styleOrder().length - 1;
+        });
+        deck.addEventListener("pointermove", (ev) => {
+          if (sx === 0 && sy === 0 && axis === null) return;
+          const dx = ev.clientX - sx;
+          const dy = ev.clientY - sy;
+          if (axis === null) {
+            if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+            axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+            if (axis === "x") {
+              this._dragging = true;
+              try {
+                deck.setPointerCapture(ev.pointerId);
+              } catch (e) {
+                /* ignore */
+              }
+              if (track) track.classList.add("dragging");
+            }
+          }
+          if (axis !== "x") return;
+          ev.preventDefault();
+          // Rubber-band at the ends.
+          let d = dx;
+          if ((idx === 0 && dx > 0) || (idx === last && dx < 0)) d = dx * 0.3;
+          this._dragDX = d;
+          if (track) track.style.transform = this._trackTransform();
+        });
+        const endDrag = (ev) => {
+          if (axis === "x") {
+            const dx = ev.clientX - sx;
+            if (track) track.classList.remove("dragging");
+            const thresh = w * 0.2;
+            this._dragDX = 0;
+            if (dx <= -thresh && idx < last) {
+              this._goToStyle(this._styleOrder()[idx + 1]);
+            } else if (dx >= thresh && idx > 0) {
+              this._goToStyle(this._styleOrder()[idx - 1]);
+            } else {
+              // Snap back to the current slide in place (transition animates).
+              this._applyActive();
+            }
+          }
+          sx = 0;
+          sy = 0;
+          axis = null;
+          this._dragging = false;
+          // Flush any hass update that arrived (and was deferred) mid-drag.
+          if (this._pending) {
+            this._pending = false;
+            this._render();
+          }
         };
+        deck.addEventListener("pointerup", endDrag);
+        deck.addEventListener("pointercancel", endDrag);
+      }
       if (this._config.weather_entity) this._ensureForecast(this._config.weather_entity);
       root.querySelectorAll('.modes button').forEach((btn) => {
         btn.onclick = () =>
@@ -1755,21 +1964,6 @@
         el.addEventListener("pointerleave", leave);
         el.addEventListener("focusout", leave);
       });
-      // Click the car graphic to cycle through the vector variants (not when a
-      // custom image is set — then there is just the one picture).
-      const carPick = root.querySelector('.viz .car-pick');
-      if (carPick && !this._config.car_image) {
-        carPick.style.cursor = "pointer";
-        carPick.onclick = () => {
-          this._car = ((this._car || 0) + 1) % 2;
-          try {
-            localStorage.setItem("solar_surplus_charging_car", String(this._car));
-          } catch (e) {
-            /* storage may be unavailable */
-          }
-          this._render();
-        };
-      }
       if (graphEnt) {
         const det = root.querySelector(".graph-wrap");
         if (det) {
@@ -1909,6 +2103,19 @@
             { name: "home_name", selector: { text: {} } },
             { name: "subtitle", selector: { text: {} } },
             { name: "weather_entity", selector: { entity: { domain: "weather" } } },
+            {
+              name: "lcd_theme",
+              selector: {
+                select: {
+                  mode: "dropdown",
+                  options: [
+                    { value: "day", label: uk ? "Денна" : "Day" },
+                    { value: "night", label: uk ? "Нічна" : "Night" },
+                    { value: "auto", label: uk ? "Авто (за темою HA)" : "Auto (HA theme)" },
+                  ],
+                },
+              },
+            },
             { name: "max_power", selector: { number: { min: 1, max: 100, step: 0.5, unit_of_measurement: "kW", mode: "box" } } },
           ],
         },
@@ -1921,6 +2128,7 @@
           icon: "mdi:transmission-tower",
           schema: [
             { name: "grid_power_entity", selector: { entity: { domain: "sensor" } } },
+            { name: "grid_connected_entity", selector: { entity: { domain: "binary_sensor" } } },
             { name: "grid_import_today_entity", selector: { entity: { domain: "sensor" } } },
             { name: "grid_export_today_entity", selector: { entity: { domain: "sensor" } } },
             { name: "load_power_entity", selector: { entity: { domain: "sensor" } } },
@@ -1991,7 +2199,9 @@
             home_name: "Підпис дому",
             subtitle: "Підзаголовок",
             weather_entity: "Сутність погоди",
+            lcd_theme: "Тема екрана інвертора",
             grid_power_entity: "Сенсор потужності мережі",
+            grid_connected_entity: "Сенсор присутності мережі",
             grid_import_today_entity: "Імпорт з мережі сьогодні",
             grid_export_today_entity: "Експорт у мережу сьогодні",
             load_power_entity: "Сенсор споживання дому",
@@ -2030,7 +2240,9 @@
             home_name: "Home label",
             subtitle: "Subtitle",
             weather_entity: "Weather entity",
+            lcd_theme: "Inverter screen theme",
             grid_power_entity: "Grid power sensor",
+            grid_connected_entity: "Grid present sensor",
             grid_import_today_entity: "Grid imported today",
             grid_export_today_entity: "Grid exported today",
             load_power_entity: "House load power sensor",
@@ -2077,6 +2289,8 @@
               "Сутність погоди для чипа в шапці, прогнозу та неба день/ніч.",
             grid_power_entity:
               "Сенсор потужності мережі (Вт) — значення вузла «Мережа» (+імпорт / −експорт). Необовʼязково; лише показ.",
+            grid_connected_entity:
+              "Бінарний сенсор присутності мережі (on = є мережа). Коли off — гілку мережі перекреслює червоний ✕ і напис «Поза мережею».",
             grid_import_today_entity:
               "Імпортована енергія за сьогодні (кВт·год), під вузлом «Мережа».",
             grid_export_today_entity:
@@ -2086,6 +2300,8 @@
             microinverter_entity:
               "Потужність мікроінвертора (Вт), напр. порт GEN Deye — показується згори в хаб.",
             max_power: "Максимум шкали гейджів/дуг діаграми, кВт.",
+            lcd_theme:
+              "Палітра екрана інвертора: денна (світла), нічна (темна) або авто — за темною темою HA.",
             sun_today_entity:
               "Сонячна енергія за сьогодні (кВт·год), під вузлом «Сонце».",
             power_entity:
@@ -2139,6 +2355,8 @@
               "Weather entity for the header chip, forecast and day/night sky.",
             grid_power_entity:
               "Grid power sensor (W) — the Grid node value (+import / −export). Optional; display only.",
+            grid_connected_entity:
+              "Grid-present binary sensor (on = grid connected). When off, the grid branch is cut with a red ✕ and an \"Off grid\" label.",
             grid_import_today_entity:
               "Today's imported energy (kWh), shown under the Grid node.",
             grid_export_today_entity:
@@ -2148,6 +2366,8 @@
             microinverter_entity:
               "Microinverter power (W), e.g. Deye GEN port — shown entering the hub from the top.",
             max_power: "Full scale of the diagram gauges/arcs, in kW.",
+            lcd_theme:
+              "Inverter screen palette: day (light), night (dark) or auto — follows Home Assistant's dark mode.",
             sun_today_entity:
               "Today's solar energy (kWh), shown under the Sun node.",
             power_entity:

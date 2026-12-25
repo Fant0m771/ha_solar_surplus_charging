@@ -22,6 +22,112 @@ def test_card_digest_is_short_hex():
     assert re.fullmatch(r"[0-9a-f]{8}", card.card_digest())
 
 
+def _card_js() -> str:
+    return (BASE / "frontend" / "solar-surplus-charging-card.js").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_card_has_carousel_deck():
+    js = _card_js()
+    # The deck/track structure and the templated slide wrappers.
+    assert 'class="deck"' in js
+    assert 'class="track"' in js
+    assert 'class="slide"' in js
+    assert 'data-slide="${s}"' in js
+    # A dots indicator.
+    assert 'class="dots"' in js
+    # The slide order is always all three, not gated on a configured car.
+    assert '["station", "car", "flow"]' in js
+
+
+def test_card_has_pointer_drag():
+    js = _card_js()
+    # Pointer-based swipe/drag over the deck.
+    assert "pointerdown" in js
+    assert "pointermove" in js
+    assert "pointerup" in js
+    # Horizontal-vs-vertical guard so vertical page scroll is not hijacked.
+    assert "Math.abs" in js
+    assert "touch-action: pan-y" in js
+
+
+def test_station_slide_has_cable_no_car():
+    js = _card_js()
+    # The inverter slide draws the cable's exit stub inside its own SVG.
+    assert 'class="cable"' in js
+    # The car graphic is gone from the inverter (station) slide.
+    assert 'class="car-pick"' not in js
+
+
+def test_car_slide_has_readouts_and_cable():
+    js = _card_js()
+    # The car slide draws a static cable stub to the car's charge port.
+    assert 'class="car-cable"' in js
+    # The charger read-out row is present (it lives on the inverter slide, kept
+    # off the car slide to avoid duplicating the car's own power/current tiles).
+    assert 'class="readout"' in js
+
+
+def test_cable_is_static_not_a_live_overlay():
+    js = _card_js()
+    # The buggy per-frame overlay (laggy, kept redrawing against the viewport)
+    # is gone: no overlay element, no geometry recompute, no resize observer.
+    assert "cable-overlay" not in js
+    assert "_drawCable" not in js
+    assert "getBoundingClientRect" not in js
+    assert "ResizeObserver" not in js
+    # The car-side cable animates on charge, guarded for reduced motion.
+    assert "ssCarCable" in js
+    assert "prefers-reduced-motion" in js
+
+
+def test_inverter_slide_mimics_real_lcd():
+    js = _card_js()
+    # Digital clock header (date + time + weekday) like the real Deye LCD.
+    assert "inv-clock" in js
+    # Decorative settings gear, top-right.
+    assert "inv-gear" in js
+    # 0…max scale labels at the ring ends.
+    assert "inv-scale" in js
+    # The centre hub shows a running ("ON") state by default, not only when a
+    # fault sensor is configured.
+    assert "inv-run" in js
+
+
+def test_inverter_lcd_shows_off_grid():
+    js = _card_js()
+    # Optional "grid present" binary sensor, exposed in the editor.
+    assert "grid_connected_entity" in js
+    # When off-grid, a red "Off grid" label + an X cut the grid branch.
+    assert "inv-offgrid" in js
+    assert "inv-x" in js
+
+
+def test_inverter_lcd_has_day_and_night_themes():
+    js = _card_js()
+    # Two LCD palettes selected by a class on the screen container.
+    assert "lcd-day" in js
+    assert "lcd-night" in js
+    # Palette driven by CSS custom properties, not hard-coded per element.
+    assert "--lcd-accent" in js
+    # The editor exposes a theme switch bound to the lcd_theme config key.
+    assert "lcd_theme" in js
+
+
+def test_carousel_animates_in_place_and_is_drag_safe():
+    js = _card_js()
+    # Navigation updates the mounted deck in place so the CSS track transition runs
+    # (a full innerHTML rebuild would hard-cut, never animating the spanning cable).
+    assert "_applyActive" in js
+    # A background hass update is deferred while a drag is in progress.
+    assert "_dragging" in js
+    # Inactive slides are removed from the tab order / assistive tech.
+    assert "inert" in js
+    # The car image can't start a native ghost-drag that fights the swipe.
+    assert "user-drag" in js
+
+
 class _FakeResources:
     def __init__(self):
         self.items: list[dict] = []
