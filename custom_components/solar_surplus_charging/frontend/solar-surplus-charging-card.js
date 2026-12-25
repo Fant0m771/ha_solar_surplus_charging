@@ -437,9 +437,13 @@
     .viz.car .tiles { width: 100%; }
     .viz .car-pick:hover { opacity: .85; }
     .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 6px; width: 100%; }
+    /* min-width:0 lets each cell bound its content (grid items default to
+       min-width:auto, so a wide value like "28.4 kWh" would otherwise overflow
+       into the next column); the value then wraps inside its own cell. */
     .readout .r { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
     .readout .ri { --mdc-icon-size: 17px; color: var(--secondary-text-color); }
-    .readout .rv { font-weight: 650; font-size: clamp(.72rem, 2.7vw, 1rem); max-width: 100%; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
+    .readout .rv { font-weight: 650; font-size: clamp(.72rem, 2.7vw, 1rem); max-width: 100%;
+            text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
     .readout .rk { font-size: .66rem; color: var(--secondary-text-color); max-width: 100%; text-align: center; }
     .cable { fill: none; stroke: var(--secondary-text-color); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .car-art { fill: var(--primary-text-color); }
@@ -1400,8 +1404,20 @@
       const charging = this._config.demo_charging === true || (chgSt ? String(chgSt.state).toLowerCase() === "on" : false);
       const parked = parkedSt ? String(parkedSt.state).toLowerCase() === "on" : null;
 
-      // Status: no SOC data -> unavailable; else charging > parked > driving.
-      const offline = !socSt || UNAVAIL(socSt);
+      // Some car integrations keep the last values when the car is off instead of
+      // going "unavailable" (so "charging" can stay on, etc.). Treat the car as
+      // offline when its last-update timestamp is older than car_stale_minutes
+      // (default 15; set 0 or leave the sensor empty to disable the check).
+      const luSt = g(c.car_last_update_entity);
+      const staleMin =
+        c.car_stale_minutes != null ? Number(c.car_stale_minutes) : 15;
+      let stale = false;
+      if (luSt && staleMin > 0 && !UNAVAIL(luSt)) {
+        const t = Date.parse(luSt.state);
+        if (!Number.isNaN(t)) stale = Date.now() - t > staleMin * 60000;
+      }
+      // Status: no SOC data / stale -> unavailable; else charging > parked > driving.
+      const offline = !socSt || UNAVAIL(socSt) || stale;
       const label = offline
         ? txt.car_unavailable
         : charging
@@ -1412,7 +1428,7 @@
               ? txt.car_driving
               : txt.car_parked;
 
-      const pct = soc === null ? 0 : Math.max(0, Math.min(100, soc));
+      const pct = offline || soc === null ? 0 : Math.max(0, Math.min(100, soc));
 
       const carScale = Number(c.car_scale) || 100;
       const carPic = c.car_image
@@ -1422,7 +1438,7 @@
       // Charge as a straight bar: a fixed three-zone background (Low -> Fuel) with
       // a grey overlay hiding the part above the current charge.
       const bar = `<div class="car-soc">
-        <div class="car-soc-num">${soc === null ? "—" : Math.round(soc)}<span class="u">%</span></div>
+        <div class="car-soc-num">${offline || soc === null ? "—" : Math.round(soc)}<span class="u">%</span></div>
         <div class="car-bar" role="img" aria-label="${pct}%"><div class="car-bar-empty" style="left:${pct}%"></div></div>
         <div class="car-bar-ends"><span>${txt.low}</span><span>${txt.fuel}</span></div>
       </div>`;
@@ -1433,11 +1449,12 @@
         if (!st) return "";
         const u = st.attributes.unit_of_measurement || "";
         const v = num(st);
-        const val = UNAVAIL(st)
-          ? "—"
-          : v === null
-            ? st.state
-            : `${Number(v.toFixed(digits))} ${u}`.trim();
+        const val =
+          offline || UNAVAIL(st)
+            ? "—"
+            : v === null
+              ? st.state
+              : `${Number(v.toFixed(digits))} ${u}`.trim();
         return `<div class="tile">${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ""}<div class="k">${lab}</div><div class="v">${val}</div></div>`;
       };
       let tiles = ct(c.car_power_entity, txt.power, "mdi:flash", 2);
@@ -1952,6 +1969,8 @@
             { name: "car_range_entity", selector: { entity: { domain: "sensor" } } },
             { name: "car_odometer_entity", selector: { entity: { domain: "sensor" } } },
             { name: "car_temp_entity", selector: { entity: { domain: "sensor" } } },
+            { name: "car_last_update_entity", selector: { entity: { domain: "sensor" } } },
+            { name: "car_stale_minutes", selector: { number: { min: 1, max: 240, step: 1, mode: "box", unit_of_measurement: "min" } } },
           ],
         },
       ];
@@ -1992,6 +2011,8 @@
             car_range_entity: "Запас ходу авто",
             car_odometer_entity: "Пробіг авто",
             car_temp_entity: "Температура батареї авто",
+            car_last_update_entity: "Сенсор останнього оновлення авто",
+            car_stale_minutes: "Вважати офлайн через (хв)",
           }
         : {
             device: "Controller instance",
@@ -2029,6 +2050,8 @@
             car_range_entity: "Car range",
             car_odometer_entity: "Car odometer",
             car_temp_entity: "Car battery temperature",
+            car_last_update_entity: "Car last-update sensor",
+            car_stale_minutes: "Mark offline after (min)",
           };
       this._form.computeLabel = (s) => LABELS[s.name] || s.name;
       const HELP = uk
@@ -2087,6 +2110,10 @@
             car_odometer_entity: "Пробіг авто — додає плитку у вигляді «Авто».",
             car_temp_entity:
               "Температура батареї авто — додає плитку у вигляді «Авто».",
+            car_last_update_entity:
+              "Сенсор-позначка часу останнього оновлення авто. Якщо він старіший за ліміт нижче — авто вважається офлайн (статус «недоступне», SOC і плитки показують «—»). Корисно, коли інтеграція тримає старі значення, поки авто вимкнене.",
+            car_stale_minutes:
+              "Наскільки давнім може бути останнє оновлення, перш ніж авто показується офлайн (деф. 15 хв). Залиш сенсор оновлення порожнім, щоб вимкнути перевірку.",
           }
         : {
             device: "Which Solar Surplus Charging instance this card shows.",
@@ -2143,6 +2170,10 @@
             car_odometer_entity: "Car odometer — adds a tile in the Car view.",
             car_temp_entity:
               "Car battery temperature — adds a tile in the Car view.",
+            car_last_update_entity:
+              "Timestamp sensor of the car's last update. If it's older than the limit below, the car is treated as offline (status 'unavailable', SOC and tiles show '—') — useful when the integration keeps stale values while the car is off.",
+            car_stale_minutes:
+              "How old the last update may be before the car is shown offline (default 15 min). Leave the last-update sensor empty to disable this check.",
           };
       this._form.computeHelper = (s) => HELP[s.name] || "";
     }
