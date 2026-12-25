@@ -723,9 +723,9 @@
         <line x1="-3.6" y1="-2.5" x2="4.6" y2="2.5"/><line x1="3.6" y1="-2.5" x2="-4.6" y2="2.5"/>
         <line x1="-4.6" y1="2.5" x2="5.8" y2="7.5"/><line x1="4.6" y1="2.5" x2="-5.8" y2="7.5"/>
         <line x1="-5.8" y1="7.5" x2="5.8" y2="7.5"/></g>`;
-      const icoBatt = `<g class="inv-ico-s"><rect x="-9" y="-4.5" width="18" height="10" rx="2"/></g>
-        <rect class="inv-ico" x="-2.2" y="-6.6" width="4.4" height="2.3" rx=".6"/>
-        <path class="inv-ico" d="M1.8 -3 L-2.9 1.6 L-0.2 1.6 L-1.8 4.4 L3.1 -0.4 L0.4 -0.4 Z"/>`;
+      const icoBatt = `<g class="inv-ico-s"><rect x="-9" y="-5.5" width="15.5" height="11" rx="1.8"/></g>
+        <rect class="inv-ico" x="6.5" y="-2.4" width="2.4" height="4.8" rx=".5"/>
+        <path class="inv-ico" d="M1 -4 L-3.8 1 L-1 1 L-2.4 5 L2.4 -1 L-0.4 -1 Z"/>`;
       const icoHome = `<g class="inv-ico"><path d="M-11 0 L0 -10.5 L11 0 Z"/><rect x="-8.5" y="0" width="17" height="10.5" rx="1"/><rect x="4" y="-6.8" width="2.7" height="4.8"/></g>
         <g class="inv-ico-dk"><rect x="-3.5" y="3" width="2.7" height="7.5" rx=".4"/><rect x="0.8" y="3" width="2.7" height="7.5" rx=".4"/></g>`;
 
