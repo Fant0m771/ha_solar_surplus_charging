@@ -515,10 +515,9 @@
     .inv-run.err { fill: #e5534b; }
     .inv-edge { fill: none; stroke: var(--lcd-flow); stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
     .inv-dot { fill: var(--lcd-accent); }
-    .inv-edge.on { stroke: var(--lcd-ico); animation: invdash .8s linear infinite; }
+    .inv-edge.on { stroke: var(--lcd-ico); }
     .inv-vedge { fill: none; stroke: var(--lcd-flow); stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
-    .inv-vedge.on { stroke: var(--lcd-accent); animation: invdash .8s linear infinite; }
-    @keyframes invdash { to { stroke-dashoffset: -10; } }
+    .inv-vedge.on { stroke: var(--lcd-accent); }
     .inv-car { fill: none; stroke: var(--flow); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .inv-car-l { fill: var(--flow); font-size: 7px; font-weight: 800; letter-spacing: .5px; }
     .inv-offgrid { fill: #e5534b; font-size: 7px; font-weight: 800; letter-spacing: .2px; }
@@ -739,7 +738,7 @@
         if (!into) pts = pts.slice().reverse();
         const d = pts.map((p, i) => `${i ? "L" : "M"} ${p[0]} ${p[1]}`).join(" ");
         const dot = on
-          ? `<rect class="inv-dot" x="${((gx + bendX) / 2 - 1.6).toFixed(1)}" y="${(g.y - 1.6).toFixed(1)}" width="3.2" height="3.2" rx=".6"/>`
+          ? `<rect class="inv-dot" x="-1.6" y="-1.6" width="3.2" height="3.2" rx=".6"><animateMotion dur="1.5s" repeatCount="indefinite" calcMode="linear" path="${d}"/></rect>`
           : "";
         return `<path class="inv-edge ${on ? "on" : ""}" d="${d}" ${on ? 'marker-end="url(#ssFlow)"' : ""}/>${dot}`;
       };
