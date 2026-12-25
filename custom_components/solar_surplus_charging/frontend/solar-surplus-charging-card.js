@@ -434,11 +434,15 @@
     .viz.car .car-bar-ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: .68rem; font-weight: 600; color: var(--secondary-text-color); }
     .viz.car .tiles { width: 100%; }
     .viz .car-pick:hover { opacity: .85; }
-    .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
-    .readout .r { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+    .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 6px; width: 100%; }
+    /* min-width:0 lets each cell bound its content (grid items default to
+       min-width:auto, so a wide value like "28.4 kWh" would otherwise overflow
+       into the next column); the value then wraps inside its own cell. */
+    .readout .r { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
     .readout .ri { --mdc-icon-size: 17px; color: var(--secondary-text-color); }
-    .readout .rv { font-weight: 650; font-size: clamp(.78rem, 3vw, 1rem); }
-    .readout .rk { font-size: .66rem; color: var(--secondary-text-color); }
+    .readout .rv { font-weight: 650; font-size: clamp(.72rem, 2.7vw, 1rem); max-width: 100%;
+            text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
+    .readout .rk { font-size: .66rem; color: var(--secondary-text-color); max-width: 100%; text-align: center; }
     .cable { fill: none; stroke: var(--secondary-text-color); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .carbody { fill: var(--card-background-color); stroke: var(--primary-text-color); stroke-width: 3; stroke-linejoin: round; }
     .glass { fill: var(--primary-color); opacity: .18; }
