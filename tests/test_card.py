@@ -60,6 +60,14 @@ def test_station_slide_has_inv_port_no_car():
     assert 'class="car-pick"' not in js
 
 
+def test_car_slide_has_readouts_and_port():
+    js = _card_js()
+    # The car slide exposes the cable's car-end port anchor.
+    assert 'data-port="car"' in js
+    # The charger read-out row now lives on the card (migrated to the car slide).
+    assert 'class="readout"' in js
+
+
 class _FakeResources:
     def __init__(self):
         self.items: list[dict] = []

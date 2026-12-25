@@ -438,7 +438,8 @@
     .viz .state.na { color: var(--disabled-text-color, var(--secondary-text-color)); opacity: .85; }
     .viz .state.na .dot { background: var(--disabled-text-color, var(--secondary-text-color)); }
     /* car style */
-    .viz.car .car-hero { display: flex; align-items: center; justify-content: center; width: 100%; padding: 2px 0; }
+    .viz.car .car-hero { display: flex; align-items: center; justify-content: center; width: 100%; padding: 2px 0; position: relative; }
+    .viz.car .car-port { position: absolute; left: 15%; top: 50%; width: 0; height: 0; pointer-events: none; }
     .viz.car .car-hero .car-img { position: static; left: auto; top: auto; transform: none;
             aspect-ratio: auto; width: 62%; max-width: 320px; object-fit: contain; pointer-events: auto; }
     .viz.car .car-hero .car-ph { --mdc-icon-size: 110px; color: var(--secondary-text-color); }
@@ -1447,12 +1448,38 @@
       tiles += ct(c.car_odometer_entity, txt.odometer, "mdi:counter", 0);
       tiles += ct(c.car_temp_entity, txt.temp, "mdi:thermometer", 0);
 
+      // Charger read-outs (migrated from the inverter slide): the charger's own
+      // power / current / session / time. These reflect the charger, not the
+      // car, so they are not gated by the car's offline/stale state — each cell
+      // shows "—" when its own entity is missing or unavailable.
+      const auto = this._chargerReadouts(attrs);
+      const powerE = c.power_entity || auto.power;
+      const currentE = c.current_entity || auto.current;
+      const sessE = c.session_energy_entity || auto.session;
+      const timeE = c.session_time_entity || auto.time;
+      const rr = (eid, lab, digits, icon) => {
+        const st = eid && S[eid];
+        if (!st) return "";
+        const v = num(st);
+        const u = st.attributes.unit_of_measurement || "";
+        const rv = UNAVAIL(st)
+          ? "—"
+          : `${v === null ? st.state : Number(v.toFixed(digits))} ${u}`.trim();
+        return `<div class="r"><ha-icon class="ri" icon="${icon}"></ha-icon><div class="rv">${rv}</div><div class="rk">${lab}</div></div>`;
+      };
+      let readout = rr(powerE, txt.power, 2, "mdi:flash");
+      readout += rr(currentE, txt.cur, 1, "mdi:sine-wave");
+      readout += rr(sessE, txt.session, 1, "mdi:counter");
+      if (timeE && S[timeE])
+        readout += `<div class="r"><ha-icon class="ri" icon="mdi:timer-outline"></ha-icon><div class="rv">${UNAVAIL(S[timeE]) ? "—" : S[timeE].state}</div><div class="rk">${txt.time}</div></div>`;
+
       return `<div class="viz car ${charging && !offline ? "charging" : ""}">
         <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="ssCarCharge" color-interpolation-filters="sRGB"><feFlood class="car-charge-flood" result="fl"/><feBlend in="SourceGraphic" in2="fl" mode="multiply"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs></svg>
-        <div class="car-hero">${carPic}</div>
+        <div class="car-hero"><i class="port car-port" data-port="car"></i>${carPic}</div>
         ${bar}
         <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
         ${tiles ? `<div class="tiles">${tiles}</div>` : ""}
+        ${readout ? `<div class="readout">${readout}</div>` : ""}
       </div>`;
     }
 
