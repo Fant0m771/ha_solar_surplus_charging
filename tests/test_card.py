@@ -52,32 +52,33 @@ def test_card_has_pointer_drag():
     assert "touch-action: pan-y" in js
 
 
-def test_station_slide_has_inv_port_no_car():
+def test_station_slide_has_cable_no_car():
     js = _card_js()
-    # The inverter slide exposes the cable's inverter-end port anchor.
-    assert 'data-port="inv"' in js
+    # The inverter slide draws the cable's exit stub inside its own SVG.
+    assert 'class="cable"' in js
     # The car graphic is gone from the inverter (station) slide.
     assert 'class="car-pick"' not in js
 
 
-def test_car_slide_has_readouts_and_port():
+def test_car_slide_has_readouts_and_cable():
     js = _card_js()
-    # The car slide exposes the cable's car-end port anchor.
-    assert 'data-port="car"' in js
+    # The car slide draws a static cable stub to the car's charge port.
+    assert 'class="car-cable"' in js
     # The charger read-out row is present (it lives on the inverter slide, kept
     # off the car slide to avoid duplicating the car's own power/current tiles).
     assert 'class="readout"' in js
 
 
-def test_card_has_cable_overlay():
+def test_cable_is_static_not_a_live_overlay():
     js = _card_js()
-    # The spanning cable overlay and its redraw machinery.
-    assert "cable-overlay" in js
-    assert "_drawCable" in js
-    assert "getBoundingClientRect" in js
-    assert "ResizeObserver" in js
-    # A dedicated charging animation for the cable, with a reduced-motion guard.
-    assert "ssCableFlow" in js
+    # The buggy per-frame overlay (laggy, kept redrawing against the viewport)
+    # is gone: no overlay element, no geometry recompute, no resize observer.
+    assert "cable-overlay" not in js
+    assert "_drawCable" not in js
+    assert "getBoundingClientRect" not in js
+    assert "ResizeObserver" not in js
+    # The car-side cable animates on charge, guarded for reduced motion.
+    assert "ssCarCable" in js
     assert "prefers-reduced-motion" in js
 
 

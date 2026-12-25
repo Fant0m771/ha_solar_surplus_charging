@@ -422,15 +422,14 @@
             background: var(--disabled-text-color, #9aa0a6); opacity: .45; transition: opacity .15s, transform .15s; }
     .dots .dot.on { opacity: 1; transform: scale(1.3); background: var(--primary-color); }
     @media (prefers-reduced-motion: reduce) { .track { transition: none; } }
-    /* Invisible cable-end anchors; the overlay cable connects them. */
-    .port { fill: none; stroke: none; pointer-events: none; }
-    /* The one spanning cable, drawn in the deck's pixel space over the track
-       and clipped by the deck. It bridges the inverter and car slides. */
-    .cable-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
-    .cable-overlay path { fill: none; stroke: var(--secondary-text-color); stroke-width: 4; stroke-linecap: round; opacity: .85; }
-    .cable-overlay.charging path { stroke: var(--flow); stroke-dasharray: 10 8; animation: ssCableFlow 1s linear infinite; }
-    @keyframes ssCableFlow { to { stroke-dashoffset: -18; } }
-    @media (prefers-reduced-motion: reduce) { .cable-overlay.charging path { animation: none; } }
+    /* The charging cable's car-side stub: a static, right-angle (horizontal)
+       segment from the slide's left edge to the car's charge port. It lives
+       inside the car slide, so it moves with the slide (no overlay geometry).
+       The inverter slide draws its own exit stub inside its SVG (.cable). */
+    .viz.car .car-cable { position: absolute; left: 0; top: 50%; width: 17%; height: 4px; border-radius: 2px; transform: translateY(-50%); background: var(--secondary-text-color); opacity: .85; z-index: 1; }
+    .viz.car.charging .car-cable { opacity: 1; background: linear-gradient(90deg, rgba(255,255,255,.55) 0 4px, transparent 4px 12px), var(--flow); background-size: 12px 100%, auto; background-repeat: repeat-x, no-repeat; animation: ssCarCable .7s linear infinite; }
+    @keyframes ssCarCable { to { background-position: 12px 0, 0 0; } }
+    @media (prefers-reduced-motion: reduce) { .viz.car.charging .car-cable { animation: none; } }
     .viz { display: flex; flex-direction: column; gap: 10px; align-items: center; position: relative; overflow: hidden;
            border-radius: 16px; padding: 12px;
            background: radial-gradient(130px 95px at 20% 32%, rgba(245, 182, 63, .20), transparent 70%), var(--secondary-background-color); }
@@ -449,7 +448,6 @@
     .viz .state.na .dot { background: var(--disabled-text-color, var(--secondary-text-color)); }
     /* car style */
     .viz.car .car-hero { display: flex; align-items: center; justify-content: center; width: 100%; padding: 2px 0; position: relative; }
-    .viz.car .car-port { position: absolute; left: 15%; top: 50%; width: 0; height: 0; pointer-events: none; }
     .viz.car .car-hero .car-img { position: static; left: auto; top: auto; transform: none;
             aspect-ratio: auto; width: 62%; max-width: 320px; object-fit: contain; pointer-events: auto; }
     .viz.car .car-hero .car-ph { --mdc-icon-size: 110px; color: var(--secondary-text-color); }
@@ -869,7 +867,6 @@
         <circle class="inv-c-ring ${hubCls}" cx="${C.x}" cy="${C.y}" r="13"/>
         <text class="inv-run ${hubCls}" x="${C.x}" y="${C.y}" text-anchor="middle" dominant-baseline="central">${runTxt}</text>
         <path class="cable" d="M211 130 H 228 V 104 H 240"${charging ? ' marker-end="url(#ssFlow)"' : ""}/>
-        <circle class="port" data-port="inv" cx="240" cy="104" r="0.01" fill="none"/>
       </svg>`;
       // Charger read-outs (power / current / session / time) live on this slide,
       // not the car slide: that avoids duplicating the car's own power/current
@@ -1104,46 +1101,7 @@
         if (on) d.setAttribute("aria-current", "true");
         else d.removeAttribute("aria-current");
       });
-      this._cableRedraw();
       return true;
-    }
-    // The one continuous cable: an overlay <path> in the deck's pixel space,
-    // drawn between the inverter port (slide 1) and the car port (slide 2) and
-    // clipped by the deck. It spans the slide boundary during a swipe.
-    _drawCable() {
-      const root = this.shadowRoot;
-      if (!root) return;
-      const deck = root.querySelector(".deck");
-      const path = root.querySelector(".cable-overlay path");
-      const inv = root.querySelector('[data-port="inv"]');
-      const car = root.querySelector('[data-port="car"]');
-      if (!deck || !path || !inv || !car) return;
-      // Only relevant around the inverter↔car boundary; when the flow slide is
-      // settled, both ports are off-screen, so skip the work.
-      if (this._slideIndex() > 1 && !this._dragDX) {
-        path.removeAttribute("d");
-        return;
-      }
-      const d0 = deck.getBoundingClientRect();
-      const a = inv.getBoundingClientRect();
-      const b = car.getBoundingClientRect();
-      const ax = a.left + a.width / 2 - d0.left;
-      const ay = a.top + a.height / 2 - d0.top;
-      const bx = b.left + b.width / 2 - d0.left;
-      const by = b.top + b.height / 2 - d0.top;
-      const dx = bx - ax;
-      // Horizontal-tangent cubic so the cable leaves/enters the ports flat.
-      path.setAttribute(
-        "d",
-        `M ${ax.toFixed(1)} ${ay.toFixed(1)} C ${(ax + dx * 0.4).toFixed(1)} ${ay.toFixed(1)}, ${(bx - dx * 0.4).toFixed(1)} ${by.toFixed(1)}, ${bx.toFixed(1)} ${by.toFixed(1)}`
-      );
-    }
-    _cableRedraw() {
-      if (this._cableRaf) return;
-      this._cableRaf = requestAnimationFrame(() => {
-        this._cableRaf = 0;
-        this._drawCable();
-      });
     }
     _curStyle() {
       if (this._style === undefined) {
@@ -1612,7 +1570,7 @@
 
       return `<div class="viz car ${charging && !offline ? "charging" : ""}">
         <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="ssCarCharge" color-interpolation-filters="sRGB"><feFlood class="car-charge-flood" result="fl"/><feBlend in="SourceGraphic" in2="fl" mode="multiply"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs></svg>
-        <div class="car-hero"><i class="port car-port" data-port="car"></i>${carPic}</div>
+        <div class="car-hero"><i class="car-cable"></i>${carPic}</div>
         ${bar}
         <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
         ${tiles ? `<div class="tiles">${tiles}</div>` : ""}
@@ -1698,11 +1656,12 @@
               `<button class="dot ${s === style ? "on" : ""}" data-dot="${i}" aria-label="${txt.slideDots[s] || s}"${s === style ? ' aria-current="true"' : ""}></button>`
           )
           .join("");
-        // Dots sit outside the deck so the deck's overflow:hidden (which clips
-        // the spanning cable) doesn't also clip them.
+        // Dots sit outside the deck so the deck's overflow:hidden doesn't clip
+        // them. The charging cable is drawn statically inside each slide (an
+        // exit stub on the inverter slide, an entry stub to the car's port),
+        // so it moves with the slide and needs no per-frame overlay geometry.
         viz = `<div class="deck" tabindex="0" role="group" aria-roledescription="carousel" aria-label="${txt.style}">
           <div class="track" style="transform:${this._trackTransform()}">${slides}</div>
-          <svg class="cable-overlay" aria-hidden="true"><path/></svg>
         </div>
         <div class="dots">${dots}</div>`;
       }
@@ -1921,7 +1880,6 @@
           if ((idx === 0 && dx > 0) || (idx === last && dx < 0)) d = dx * 0.3;
           this._dragDX = d;
           if (track) track.style.transform = this._trackTransform();
-          this._cableRedraw?.();
         });
         const endDrag = (ev) => {
           if (axis === "x") {
@@ -1950,24 +1908,6 @@
         };
         deck.addEventListener("pointerup", endDrag);
         deck.addEventListener("pointercancel", endDrag);
-        // The spanning cable: colour it from the charger's charging state (not
-        // the car's), redraw it now, and keep it attached on container resize.
-        const stEnt = attrs.charger_state_entity && S[attrs.charger_state_entity];
-        const chargerCharging =
-          this._config.demo_charging === true ||
-          (stEnt
-            ? String(stEnt.state).toLowerCase() ===
-              String(attrs.charging_value || "charging").toLowerCase()
-            : false);
-        const overlay = deck.querySelector(".cable-overlay");
-        if (overlay) overlay.classList.toggle("charging", chargerCharging);
-        if (!this._cableRO && typeof ResizeObserver !== "undefined")
-          this._cableRO = new ResizeObserver(() => this._cableRedraw());
-        if (this._cableRO) {
-          this._cableRO.disconnect();
-          this._cableRO.observe(deck);
-        }
-        this._cableRedraw();
       }
       if (this._config.weather_entity) this._ensureForecast(this._config.weather_entity);
       root.querySelectorAll('.modes button').forEach((btn) => {
