@@ -421,6 +421,13 @@
     @media (prefers-reduced-motion: reduce) { .track { transition: none; } }
     /* Invisible cable-end anchors; the overlay cable connects them. */
     .port { fill: none; stroke: none; pointer-events: none; }
+    /* The one spanning cable, drawn in the deck's pixel space over the track
+       and clipped by the deck. It bridges the inverter and car slides. */
+    .cable-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+    .cable-overlay path { fill: none; stroke: var(--secondary-text-color); stroke-width: 4; stroke-linecap: round; opacity: .85; }
+    .cable-overlay.charging path { stroke: var(--flow); stroke-dasharray: 10 8; animation: ssCableFlow 1s linear infinite; }
+    @keyframes ssCableFlow { to { stroke-dashoffset: -18; } }
+    @media (prefers-reduced-motion: reduce) { .cable-overlay.charging path { animation: none; } }
     .viz { display: flex; flex-direction: column; gap: 10px; align-items: center; position: relative; overflow: hidden;
            border-radius: 16px; padding: 12px;
            background: radial-gradient(130px 95px at 20% 32%, rgba(245, 182, 63, .20), transparent 70%), var(--secondary-background-color); }
@@ -985,6 +992,44 @@
         /* storage may be unavailable */
       }
       this._render();
+    }
+    // The one continuous cable: an overlay <path> in the deck's pixel space,
+    // drawn between the inverter port (slide 1) and the car port (slide 2) and
+    // clipped by the deck. It spans the slide boundary during a swipe.
+    _drawCable() {
+      const root = this.shadowRoot;
+      if (!root) return;
+      const deck = root.querySelector(".deck");
+      const path = root.querySelector(".cable-overlay path");
+      const inv = root.querySelector('[data-port="inv"]');
+      const car = root.querySelector('[data-port="car"]');
+      if (!deck || !path || !inv || !car) return;
+      // Only relevant around the inverter↔car boundary; when the flow slide is
+      // settled, both ports are off-screen, so skip the work.
+      if (this._slideIndex() > 1 && !this._dragDX) {
+        path.removeAttribute("d");
+        return;
+      }
+      const d0 = deck.getBoundingClientRect();
+      const a = inv.getBoundingClientRect();
+      const b = car.getBoundingClientRect();
+      const ax = a.left + a.width / 2 - d0.left;
+      const ay = a.top + a.height / 2 - d0.top;
+      const bx = b.left + b.width / 2 - d0.left;
+      const by = b.top + b.height / 2 - d0.top;
+      const dx = bx - ax;
+      // Horizontal-tangent cubic so the cable leaves/enters the ports flat.
+      path.setAttribute(
+        "d",
+        `M ${ax.toFixed(1)} ${ay.toFixed(1)} C ${(ax + dx * 0.4).toFixed(1)} ${ay.toFixed(1)}, ${(bx - dx * 0.4).toFixed(1)} ${by.toFixed(1)}, ${bx.toFixed(1)} ${by.toFixed(1)}`
+      );
+    }
+    _cableRedraw() {
+      if (this._cableRaf) return;
+      this._cableRaf = requestAnimationFrame(() => {
+        this._cableRaf = 0;
+        this._drawCable();
+      });
     }
     _curStyle() {
       if (this._style === undefined) {
@@ -1561,6 +1606,7 @@
           .join("");
         viz = `<div class="deck" tabindex="0" role="group" aria-roledescription="carousel" aria-label="${txt.style}">
           <div class="track" style="transform:${this._trackTransform()}">${slides}</div>
+          <svg class="cable-overlay" aria-hidden="true"><path/></svg>
           <div class="dots">${dots}</div>
         </div>`;
       }
@@ -1800,6 +1846,24 @@
         };
         deck.addEventListener("pointerup", endDrag);
         deck.addEventListener("pointercancel", endDrag);
+        // The spanning cable: colour it from the charger's charging state (not
+        // the car's), redraw it now, and keep it attached on container resize.
+        const stEnt = attrs.charger_state_entity && S[attrs.charger_state_entity];
+        const chargerCharging =
+          this._config.demo_charging === true ||
+          (stEnt
+            ? String(stEnt.state).toLowerCase() ===
+              String(attrs.charging_value || "charging").toLowerCase()
+            : false);
+        const overlay = deck.querySelector(".cable-overlay");
+        if (overlay) overlay.classList.toggle("charging", chargerCharging);
+        if (!this._cableRO && typeof ResizeObserver !== "undefined")
+          this._cableRO = new ResizeObserver(() => this._cableRedraw());
+        if (this._cableRO) {
+          this._cableRO.disconnect();
+          this._cableRO.observe(deck);
+        }
+        this._cableRedraw();
       }
       if (this._config.weather_entity) this._ensureForecast(this._config.weather_entity);
       root.querySelectorAll('.modes button').forEach((btn) => {

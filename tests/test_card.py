@@ -68,6 +68,18 @@ def test_car_slide_has_readouts_and_port():
     assert 'class="readout"' in js
 
 
+def test_card_has_cable_overlay():
+    js = _card_js()
+    # The spanning cable overlay and its redraw machinery.
+    assert "cable-overlay" in js
+    assert "_drawCable" in js
+    assert "getBoundingClientRect" in js
+    assert "ResizeObserver" in js
+    # A dedicated charging animation for the cable, with a reduced-motion guard.
+    assert "ssCableFlow" in js
+    assert "prefers-reduced-motion" in js
+
+
 class _FakeResources:
     def __init__(self):
         self.items: list[dict] = []
