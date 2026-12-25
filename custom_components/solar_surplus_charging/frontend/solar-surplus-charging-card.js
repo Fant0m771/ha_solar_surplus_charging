@@ -99,6 +99,7 @@
       invErr: "ERR",
       invHealthy: "inverter OK",
       invFaulted: "inverter fault",
+      offGrid: "Off grid",
       range: "Range",
       odometer: "Odometer",
       temp: "Battery temp",
@@ -193,6 +194,7 @@
       invErr: "ERR",
       invHealthy: "інвертор ОК",
       invFaulted: "несправність інвертора",
+      offGrid: "Поза мережею",
       range: "Запас ходу",
       odometer: "Пробіг",
       temp: "Темп. батареї",
@@ -519,6 +521,8 @@
     @keyframes invdash { to { stroke-dashoffset: -10; } }
     .inv-car { fill: none; stroke: var(--flow); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .inv-car-l { fill: var(--flow); font-size: 7px; font-weight: 800; letter-spacing: .5px; }
+    .inv-offgrid { fill: #e5534b; font-size: 7px; font-weight: 800; letter-spacing: .2px; }
+    .inv-x { stroke: #e5534b; stroke-width: 1.8; stroke-linecap: round; }
     .viz.charging .cable { stroke: var(--flow); stroke-dasharray: 6 8; animation: flow .7s linear infinite; }
     @keyframes flow { to { stroke-dashoffset: -14; } }
 
@@ -744,10 +748,16 @@
           : "";
         return `<path class="inv-edge ${on ? "on" : ""}" d="${d}" ${on ? 'marker-end="url(#ssFlow)"' : ""}/>${dot}`;
       };
+      // Off-grid: an optional "grid present" binary sensor (on = connected).
+      // When it reads off, the grid branch is cut like the real LCD — inactive
+      // line, a red "Off grid" label and an X over it.
+      const gridEnt = c.grid_connected_entity && S[c.grid_connected_entity];
+      const offGrid = !!gridEnt && !UNAVAIL(gridEnt) && gridEnt.state === "off";
       let edges = edge(PV, pvW !== null && pvW > 20, true);
       edges += edge(HM, loadW !== null && loadW > 20, false);
-      edges +=
-        gW !== null && gW > 20
+      edges += offGrid
+        ? edge(GR, false, true)
+        : gW !== null && gW > 20
           ? edge(GR, true, true)
           : gW !== null && gW < -20
             ? edge(GR, true, false)
@@ -831,6 +841,11 @@
             : "day";
       if (lcdTheme !== "night") lcdTheme = "day";
 
+      const offGridMark = offGrid
+        ? `<text class="inv-offgrid" x="148" y="45" text-anchor="middle">${txt.offGrid}</text>
+           <g class="inv-x"><line x1="137" y1="63" x2="143" y2="69"/><line x1="143" y1="63" x2="137" y2="69"/></g>`
+        : "";
+
       const svg = `<svg viewBox="0 0 240 174" role="img" aria-label="${svgLabel}">
         <defs><marker id="ssFlow" markerWidth="5" markerHeight="5" refX="2.4" refY="2.5" orient="auto">
           <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--lcd-accent)"/></marker>
@@ -850,6 +865,7 @@
         ${ring(HM.x, HM.y, loadW === null ? 0 : Math.abs(loadW) / scale, gv(loadW === null ? null : Math.abs(loadW)), "KW", maxKw.toFixed(1), icoHome)}
         ${topBlock}
         ${carLine}
+        ${offGridMark}
         <circle class="inv-c-ring ${hubCls}" cx="${C.x}" cy="${C.y}" r="13"/>
         <text class="inv-run ${hubCls}" x="${C.x}" y="${C.y}" text-anchor="middle" dominant-baseline="central">${runTxt}</text>
         <path class="cable" d="M211 130 H 228 V 104 H 240"${charging ? ' marker-end="url(#ssFlow)"' : ""}/>
@@ -2172,6 +2188,7 @@
           icon: "mdi:transmission-tower",
           schema: [
             { name: "grid_power_entity", selector: { entity: { domain: "sensor" } } },
+            { name: "grid_connected_entity", selector: { entity: { domain: "binary_sensor" } } },
             { name: "grid_import_today_entity", selector: { entity: { domain: "sensor" } } },
             { name: "grid_export_today_entity", selector: { entity: { domain: "sensor" } } },
             { name: "load_power_entity", selector: { entity: { domain: "sensor" } } },
@@ -2244,6 +2261,7 @@
             weather_entity: "Сутність погоди",
             lcd_theme: "Тема екрана інвертора",
             grid_power_entity: "Сенсор потужності мережі",
+            grid_connected_entity: "Сенсор присутності мережі",
             grid_import_today_entity: "Імпорт з мережі сьогодні",
             grid_export_today_entity: "Експорт у мережу сьогодні",
             load_power_entity: "Сенсор споживання дому",
@@ -2284,6 +2302,7 @@
             weather_entity: "Weather entity",
             lcd_theme: "Inverter screen theme",
             grid_power_entity: "Grid power sensor",
+            grid_connected_entity: "Grid present sensor",
             grid_import_today_entity: "Grid imported today",
             grid_export_today_entity: "Grid exported today",
             load_power_entity: "House load power sensor",
@@ -2330,6 +2349,8 @@
               "Сутність погоди для чипа в шапці, прогнозу та неба день/ніч.",
             grid_power_entity:
               "Сенсор потужності мережі (Вт) — значення вузла «Мережа» (+імпорт / −експорт). Необовʼязково; лише показ.",
+            grid_connected_entity:
+              "Бінарний сенсор присутності мережі (on = є мережа). Коли off — гілку мережі перекреслює червоний ✕ і напис «Поза мережею».",
             grid_import_today_entity:
               "Імпортована енергія за сьогодні (кВт·год), під вузлом «Мережа».",
             grid_export_today_entity:
@@ -2394,6 +2415,8 @@
               "Weather entity for the header chip, forecast and day/night sky.",
             grid_power_entity:
               "Grid power sensor (W) — the Grid node value (+import / −export). Optional; display only.",
+            grid_connected_entity:
+              "Grid-present binary sensor (on = grid connected). When off, the grid branch is cut with a red ✕ and an \"Off grid\" label.",
             grid_import_today_entity:
               "Today's imported energy (kWh), shown under the Grid node.",
             grid_export_today_entity:

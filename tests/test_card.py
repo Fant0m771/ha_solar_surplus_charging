@@ -94,6 +94,15 @@ def test_inverter_slide_mimics_real_lcd():
     assert "inv-run" in js
 
 
+def test_inverter_lcd_shows_off_grid():
+    js = _card_js()
+    # Optional "grid present" binary sensor, exposed in the editor.
+    assert "grid_connected_entity" in js
+    # When off-grid, a red "Off grid" label + an X cut the grid branch.
+    assert "inv-offgrid" in js
+    assert "inv-x" in js
+
+
 def test_inverter_lcd_has_day_and_night_themes():
     js = _card_js()
     # Two LCD palettes selected by a class on the screen container.
