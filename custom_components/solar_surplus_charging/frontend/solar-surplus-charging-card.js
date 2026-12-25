@@ -545,6 +545,8 @@
     .viz.station.charging .state .dot { background: var(--flow); }
     .viz.station .readout .rv { color: #eef1f6; }
     .viz.station .readout .rk, .viz.station .readout .ri { color: #aab3c4; }
+    .inv-car-a { fill: var(--flow); }
+    .inv-car-l { fill: var(--flow); font-size: 13px; font-weight: 700; letter-spacing: .5px; text-anchor: middle; }
     .viz.charging .cable { stroke: var(--flow); stroke-dasharray: 6 8; animation: flow .7s linear infinite; }
     @keyframes flow { to { stroke-dashoffset: -14; } }
 
@@ -807,6 +809,14 @@
           ${trail("M202 77V116", "forward")}${trail("M202 77V116", "backward")}
         </g>`;
 
+      // Car branch: a cable leaving the hub to the right edge (toward the car).
+      // Turns green and shows a "CAR" label + arrow while the car is charging.
+      const carBranch = `<path class="cable" d="M224 150H392"/>${
+        charging
+          ? `<path class="inv-car-a" d="M385 146L392 150L385 154Z"/><text class="inv-car-l" x="282" y="143">CAR</text>`
+          : ""
+      }`;
+
       // Centre hub: running "ON" by default (like the real screen); "ERR" only
       // when a mapped fault sensor reports a fault.
       const faultEnt = attrs.inverter_fault_entity && S[attrs.inverter_fault_entity];
@@ -853,7 +863,7 @@
         ${dial(GG, gW === null ? 0 : Math.abs(gW) / scale, gv(gW === null ? null : Math.abs(gW)), icoGrid)}
         ${dial(GB, bW === null ? 0 : Math.abs(bW) / scale, gv(bW === null ? null : Math.abs(bW)), icoBatt, soc === null ? "" : `${Math.round(soc)}%`)}
         ${dial(GH, loadW === null ? 0 : Math.abs(loadW) / scale, gv(loadW === null ? null : Math.abs(loadW)), icoHome)}
-        <path class="cable" d="M378 204 H 392 V 142 H 400"/>
+        ${carBranch}
       </svg>`;
       // Charger read-outs (power / current / session / time) live on this slide,
       // not the car slide: that avoids duplicating the car's own power/current
