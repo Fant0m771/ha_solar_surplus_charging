@@ -507,7 +507,7 @@
     .inv-ico { fill: var(--lcd-ico); }
     .inv-ico-dk { stroke: var(--lcd-ico-neg); stroke-width: 1.1; stroke-linecap: round; fill: var(--lcd-ico-neg); }
     .inv-ico-s { fill: none; stroke: var(--lcd-ico); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-    .inv-conv-bg { fill: #b2b7af; stroke: var(--lcd-ico); stroke-width: 1; }
+    .inv-conv-bg { fill: #c6b4b1; stroke: #bf564c; stroke-width: 1.3; }
     .inv-conv { fill: none; stroke: var(--lcd-ico); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
     .inv-c-ring { fill: none; stroke: var(--lcd-accent); stroke-width: 3; }
     .inv-c-ring.err { stroke: #e5534b; }
@@ -709,21 +709,22 @@
       };
       // Gauge glyphs, centred at (0,0), as bold silhouettes like the real LCD:
       // sun + panel, a lattice pylon, a horizontal battery with a bolt, a house.
-      const icoPanel = `<circle class="inv-ico" cx="-7" cy="-7.5" r="2.6"/>
-        <g class="inv-ico-s"><line x1="-7" y1="-13" x2="-7" y2="-11.2"/><line x1="-12" y1="-7.5" x2="-10.2" y2="-7.5"/><line x1="-10.8" y1="-11.3" x2="-9.6" y2="-10.1"/><line x1="-3.2" y1="-11.3" x2="-4.4" y2="-10.1"/></g>
-        <path class="inv-ico" d="M-10 0 L11 0 L13 9 L-12 9 Z"/>
-        <g class="inv-ico-dk"><line x1="-6.6" y1="0" x2="-8" y2="9"/><line x1="-0.2" y1="0" x2="-1.1" y2="9"/><line x1="6.2" y1="0" x2="5.5" y2="9"/><line x1="-11.4" y1="4.5" x2="12.4" y2="4.5"/></g>`;
-      const icoPylon = `<g class="inv-ico-s"><line x1="-8.5" y1="10" x2="-2" y2="-9"/><line x1="8.5" y1="10" x2="2" y2="-9"/>
-        <line x1="-2" y1="-9" x2="2" y2="-9"/><line x1="0" y1="-9" x2="0" y2="-11.5"/>
-        <line x1="-6.6" y1="-4.5" x2="6.6" y2="-4.5"/><line x1="-8.3" y1="0.5" x2="8.3" y2="0.5"/>
-        <line x1="-4.6" y1="-4.5" x2="3.8" y2="0.5"/><line x1="4.6" y1="-4.5" x2="-3.8" y2="0.5"/>
-        <line x1="-6.2" y1="0.5" x2="3" y2="7"/><line x1="6.2" y1="0.5" x2="-3" y2="7"/>
-        <line x1="-6.6" y1="7" x2="6.6" y2="7"/></g>`;
-      const icoBatt = `<g class="inv-ico-s"><rect x="-8.5" y="-5" width="17" height="11" rx="2"/></g>
-        <rect class="inv-ico" x="-2.2" y="-7" width="4.4" height="2.4" rx=".6"/>
-        <path class="inv-ico" d="M1.6 -3.4 L-2.9 1.4 L-0.2 1.4 L-1.6 4.6 L3.1 -0.6 L0.4 -0.6 Z"/>`;
-      const icoHome = `<g class="inv-ico"><path d="M-11 0 L0 -10.5 L11 0 Z"/><rect x="-8.5" y="0" width="17" height="10.5" rx="1"/><rect x="-6.6" y="-6.4" width="2.7" height="4.4"/></g>
-        <g class="inv-ico-dk"><rect x="-2.4" y="3.6" width="4.8" height="6.9" rx=".6"/></g>`;
+      const icoPanel = `<circle class="inv-ico" cx="-7.5" cy="-7.5" r="2.8"/>
+        <g class="inv-ico-s"><line x1="-7.5" y1="-13.4" x2="-7.5" y2="-11.4"/><line x1="-13.4" y1="-7.5" x2="-11.4" y2="-7.5"/><line x1="-11.7" y1="-11.7" x2="-10.3" y2="-10.3"/><line x1="-3.3" y1="-11.7" x2="-4.7" y2="-10.3"/><line x1="-7.5" y1="-3.4" x2="-7.5" y2="-2"/></g>
+        <path class="inv-ico" d="M-9 -1 L11 -1 L13.5 9 L-11.5 9 Z"/>
+        <g class="inv-ico-dk"><line x1="-6" y1="-1" x2="-7.6" y2="9"/><line x1="-1" y1="-1" x2="-1.9" y2="9"/><line x1="4" y1="-1" x2="3.8" y2="9"/><line x1="-10.2" y1="4" x2="12.2" y2="4"/></g>`;
+      const icoPylon = `<g class="inv-ico-s"><line x1="-7" y1="10" x2="-2.2" y2="-8"/><line x1="7" y1="10" x2="2.2" y2="-8"/>
+        <line x1="-2.2" y1="-8" x2="0" y2="-11.5"/><line x1="2.2" y1="-8" x2="0" y2="-11.5"/>
+        <line x1="-9.5" y1="-7.5" x2="9.5" y2="-7.5"/><line x1="-7" y1="-2.5" x2="7" y2="-2.5"/><line x1="-5.2" y1="2.5" x2="5.2" y2="2.5"/>
+        <line x1="-2.7" y1="-7.5" x2="3.4" y2="-2.5"/><line x1="2.7" y1="-7.5" x2="-3.4" y2="-2.5"/>
+        <line x1="-3.4" y1="-2.5" x2="4.3" y2="2.5"/><line x1="3.4" y1="-2.5" x2="-4.3" y2="2.5"/>
+        <line x1="-4.3" y1="2.5" x2="5.5" y2="7"/><line x1="4.3" y1="2.5" x2="-5.5" y2="7"/>
+        <line x1="-5.5" y1="7" x2="5.5" y2="7"/></g>`;
+      const icoBatt = `<g class="inv-ico-s"><rect x="-9" y="-4.5" width="18" height="10" rx="2"/></g>
+        <rect class="inv-ico" x="-2.2" y="-6.6" width="4.4" height="2.3" rx=".6"/>
+        <path class="inv-ico" d="M1.8 -3 L-2.9 1.6 L-0.2 1.6 L-1.8 4.4 L3.1 -0.4 L0.4 -0.4 Z"/>`;
+      const icoHome = `<g class="inv-ico"><path d="M-11 0 L0 -10.5 L11 0 Z"/><rect x="-8.5" y="0" width="17" height="10.5" rx="1"/><rect x="4" y="-6.8" width="2.7" height="4.8"/></g>
+        <g class="inv-ico-dk"><rect x="-3.5" y="3" width="2.7" height="7.5" rx=".4"/><rect x="0.8" y="3" width="2.7" height="7.5" rx=".4"/></g>`;
 
       // gauge + centre geometry
       const PV = { x: 48, y: 50 },
