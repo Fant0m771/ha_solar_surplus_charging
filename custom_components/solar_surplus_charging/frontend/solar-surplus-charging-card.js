@@ -483,8 +483,8 @@
        palettes (day / night) are set as CSS custom properties on the .stage
        theme class; every element below paints from those variables. */
     .stage.lcd-day {
-      --lcd-bg: #d7ddd1; --lcd-frame: #aeb6a7; --lcd-ring: #171c24;
-      --lcd-ico: #20262f; --lcd-ico-neg: #d7ddd1; --lcd-accent: var(--flow);
+      --lcd-bg: #eceee7; --lcd-frame: #b7bdb0; --lcd-ring: #171c24;
+      --lcd-ico: #20262f; --lcd-ico-neg: #eceee7; --lcd-accent: var(--flow);
       --lcd-scale: #6b7280; --lcd-flow: #9098a0;
     }
     .stage.lcd-night {
