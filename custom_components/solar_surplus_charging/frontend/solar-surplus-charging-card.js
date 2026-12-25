@@ -711,8 +711,8 @@
       };
       // Gauge glyphs, centred at (0,0), as bold silhouettes like the real LCD:
       // sun + panel, a lattice pylon, a horizontal battery with a bolt, a house.
-      const icoPanel = `<circle class="inv-ico" cx="-6.5" cy="-7.5" r="2.6"/>
-        <g class="inv-ico-s"><line x1="-6.5" y1="-12.1" x2="-6.5" y2="-10.7"/><line x1="-11.1" y1="-7.5" x2="-9.7" y2="-7.5"/><line x1="-9.8" y1="-10.8" x2="-8.8" y2="-9.8"/><line x1="-3.2" y1="-10.8" x2="-4.2" y2="-9.8"/><line x1="-9.8" y1="-4.2" x2="-8.8" y2="-5.2"/></g>
+      const icoPanel = `<g class="inv-ico-s"><line x1="-7" y1="-8.8" x2="-7" y2="-10.7"/><line x1="-10.4" y1="-7.4" x2="-11.8" y2="-8.8"/><line x1="-11.9" y1="-4" x2="-13.8" y2="-4"/><line x1="-3.6" y1="-7.4" x2="-2.2" y2="-8.8"/><line x1="-10.4" y1="-0.6" x2="-11.8" y2="0.8"/></g>
+        <circle class="inv-ico" cx="-7" cy="-4" r="4"/>
         <path class="inv-ico" d="M-7 -2 L9 -2 L11 8 L-9 8 Z"/>
         <g class="inv-ico-dk"><line x1="-3" y1="-2" x2="-4" y2="8"/><line x1="1" y1="-2" x2="1" y2="8"/><line x1="5" y1="-2" x2="6" y2="8"/><line x1="-7.6" y1="1.3" x2="9.7" y2="1.3"/><line x1="-8.3" y1="4.6" x2="10.3" y2="4.6"/></g>
         <g class="inv-ico-s"><line x1="1" y1="8" x2="1" y2="10.6"/><line x1="-1.6" y1="10.6" x2="3.6" y2="10.6"/></g>`;
