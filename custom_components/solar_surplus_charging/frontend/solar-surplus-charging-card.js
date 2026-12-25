@@ -498,7 +498,7 @@
     .inv-cap { fill: var(--lcd-accent); }
     .inv-val2 { font-size: 9px; font-weight: 800; fill: var(--lcd-accent); }
     .inv-top { font-size: 8px; font-weight: 800; fill: var(--lcd-accent); }
-    .inv-unit { font-size: 5.5px; font-weight: 700; fill: var(--lcd-scale); letter-spacing: .3px; }
+    .inv-unit { font-size: 5.5px; font-weight: 700; fill: var(--lcd-accent); letter-spacing: .3px; }
     .inv-scale { font-size: 6px; font-weight: 700; fill: var(--lcd-scale); }
     .inv-clock { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 8px; font-weight: 800; fill: var(--lcd-ico); letter-spacing: .2px; }
     .inv-wk { letter-spacing: .4px; }
@@ -507,14 +507,15 @@
     .inv-ico { fill: var(--lcd-ico); }
     .inv-ico-dk { stroke: var(--lcd-ico-neg); stroke-width: 1.1; stroke-linecap: round; fill: var(--lcd-ico-neg); }
     .inv-ico-s { fill: none; stroke: var(--lcd-ico); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-    .inv-conv { fill: none; stroke: #c76a60; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .inv-conv-bg { fill: #b2b7af; stroke: var(--lcd-ico); stroke-width: 1; }
+    .inv-conv { fill: none; stroke: var(--lcd-ico); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
     .inv-c-ring { fill: none; stroke: var(--lcd-accent); stroke-width: 3; }
     .inv-c-ring.err { stroke: #e5534b; }
     .inv-run { font-size: 8px; font-weight: 800; fill: var(--lcd-accent); }
     .inv-run.err { fill: #e5534b; }
     .inv-edge { fill: none; stroke: var(--lcd-flow); stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
     .inv-dot { fill: var(--lcd-accent); }
-    .inv-edge.on { stroke: var(--lcd-accent); animation: invdash .8s linear infinite; }
+    .inv-edge.on { stroke: var(--lcd-ico); animation: invdash .8s linear infinite; }
     @keyframes invdash { to { stroke-dashoffset: -10; } }
     .inv-car { fill: none; stroke: var(--flow); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .inv-car-l { fill: var(--flow); font-size: 7px; font-weight: 800; letter-spacing: .5px; }
@@ -791,13 +792,15 @@
           ? `<text class="inv-val2" x="${C.x}" y="28" text-anchor="middle">${Math.round(microW)}W</text>`
           : ""
       }
-             <g class="inv-conv" transform="translate(${C.x},38)">
-               <rect x="-10" y="-8" width="20" height="16" rx="1.5"/>
-               <line x1="-10" y1="0" x2="10" y2="0"/>
-               <line x1="-6" y1="-5" x2="6" y2="-5"/>
-               <line x1="-6" y1="-2.5" x2="6" y2="-2.5" stroke-dasharray="1.6 1.6"/>
-               <path d="M-6 4 q 3 -5 6 0 t 6 0"/>
-               <line x1="-10" y1="-4" x2="-16" y2="-4"/><line x1="-10" y1="4" x2="-16" y2="4"/>
+             <g transform="translate(${C.x},38)">
+               <rect class="inv-conv-bg" x="-10" y="-8" width="20" height="16" rx="1.5"/>
+               <g class="inv-conv">
+                 <line x1="-10" y1="0" x2="10" y2="0"/>
+                 <line x1="-6" y1="-5" x2="6" y2="-5"/>
+                 <line x1="-6" y1="-2.5" x2="6" y2="-2.5" stroke-dasharray="1.6 1.6"/>
+                 <path d="M-6 4 q 3 -5 6 0 t 6 0"/>
+                 <line x1="-10" y1="-4" x2="-16" y2="-4"/><line x1="-10" y1="4" x2="-16" y2="4"/>
+               </g>
              </g>
              <line class="inv-edge ${prod ? "on" : ""}" x1="${C.x}" y1="50" x2="${C.x}" y2="${C.y - 15}" ${prod ? 'marker-end="url(#ssFlow)"' : ""}/>`;
 
@@ -851,7 +854,7 @@
 
       const svg = `<svg viewBox="0 0 240 174" role="img" aria-label="${svgLabel}">
         <defs><marker id="ssFlow" markerWidth="5" markerHeight="5" refX="2.4" refY="2.5" orient="auto">
-          <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--lcd-accent)"/></marker>
+          <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--lcd-ico)"/></marker>
           <filter id="ssCarCharge" color-interpolation-filters="sRGB">
             <feFlood class="car-charge-flood" result="fl"/>
             <feBlend in="SourceGraphic" in2="fl" mode="multiply"/>
