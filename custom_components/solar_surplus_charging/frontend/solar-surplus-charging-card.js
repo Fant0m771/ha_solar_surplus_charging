@@ -704,14 +704,14 @@
           <text class="inv-scale" x="${(sx - 2).toFixed(1)}" y="${(sy + 5).toFixed(1)}" text-anchor="end">0</text>
           <text class="inv-scale" x="${(tx + 2).toFixed(1)}" y="${(ty + 5).toFixed(1)}" text-anchor="start">${scaleTxt}</text>
           ${top ? `<text class="inv-top" x="${cx}" y="${cy - 17}" text-anchor="middle">${top}</text>` : ""}
-          <g transform="translate(${cx},${cy + (top ? -3 : -11)})">${icon}</g>
+          <g transform="translate(${cx},${cy + (top ? -2 : -10)}) scale(1.22)">${icon}</g>
           <text class="inv-val2" x="${cx}" y="${cy + (top ? 16 : 12)}" text-anchor="middle">${val}</text>
           ${unit ? `<text class="inv-unit" x="${cx}" y="${cy + (top ? 23 : 20)}" text-anchor="middle">${unit}</text>` : ""}
         </g>`;
       };
       // Gauge glyphs, centred at (0,0), as bold silhouettes like the real LCD:
       // sun + panel, a lattice pylon, a horizontal battery with a bolt, a house.
-      const icoPanel = `<circle class="inv-ico" cx="-7.5" cy="-8" r="2.7"/>
+      const icoPanel = `<circle class="inv-ico" cx="-7.5" cy="-8" r="3.2"/>
         <g class="inv-ico-s"><line x1="-7.5" y1="-13.6" x2="-7.5" y2="-11.8"/><line x1="-13.4" y1="-8" x2="-11.6" y2="-8"/><line x1="-11.7" y1="-12.1" x2="-10.4" y2="-10.8"/><line x1="-3.4" y1="-12.1" x2="-4.7" y2="-10.8"/><line x1="-11.9" y1="-3.9" x2="-10.6" y2="-5.2"/></g>
         <path class="inv-ico" d="M-7 -2 L9 -2 L11 8 L-9 8 Z"/>
         <g class="inv-ico-dk"><line x1="-3" y1="-2" x2="-4" y2="8"/><line x1="1" y1="-2" x2="1" y2="8"/><line x1="5" y1="-2" x2="6" y2="8"/><line x1="-7.6" y1="1.3" x2="9.7" y2="1.3"/><line x1="-8.3" y1="4.6" x2="10.3" y2="4.6"/></g>
