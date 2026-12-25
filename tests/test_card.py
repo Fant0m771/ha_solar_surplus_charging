@@ -22,6 +22,25 @@ def test_card_digest_is_short_hex():
     assert re.fullmatch(r"[0-9a-f]{8}", card.card_digest())
 
 
+def _card_js() -> str:
+    return (BASE / "frontend" / "solar-surplus-charging-card.js").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_card_has_carousel_deck():
+    js = _card_js()
+    # The deck/track structure and the templated slide wrappers.
+    assert 'class="deck"' in js
+    assert 'class="track"' in js
+    assert 'class="slide"' in js
+    assert 'data-slide="${s}"' in js
+    # A dots indicator.
+    assert 'class="dots"' in js
+    # The slide order is always all three, not gated on a configured car.
+    assert '["station", "car", "flow"]' in js
+
+
 class _FakeResources:
     def __init__(self):
         self.items: list[dict] = []

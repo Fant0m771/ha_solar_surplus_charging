@@ -104,6 +104,7 @@
       temp: "Battery temp",
       settings: "Settings",
       style: "View",
+      slideDots: { station: "Inverter", car: "Car", flow: "Energy flow" },
       fullscreen: "Fullscreen",
       graph: "Session current",
       g_loading: "Loading…",
@@ -197,6 +198,7 @@
       temp: "Темп. батареї",
       settings: "Налаштування",
       style: "Вигляд",
+      slideDots: { station: "Інвертор", car: "Авто", flow: "Потік енергії" },
       fullscreen: "На весь екран",
       graph: "Струм за сесію",
       g_loading: "Завантаження…",
@@ -406,6 +408,16 @@
       .info .tip { background: #2a2b2e; color: #ededed; border-color: rgba(255, 255, 255, .14);
             box-shadow: 0 6px 20px rgba(0, 0, 0, .6); }
     }
+    /* Swipe carousel: three slides in one flex track; the deck clips, its
+       height is the tallest slide, so it stays stable across slides. */
+    .deck { position: relative; overflow: hidden; }
+    .track { display: flex; align-items: stretch; transition: transform .35s ease; will-change: transform; }
+    .slide { flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+    .dots { display: flex; justify-content: center; gap: 7px; margin-top: 8px; }
+    .dots .dot { width: 8px; height: 8px; border-radius: 50%; border: none; padding: 0; cursor: pointer;
+            background: var(--disabled-text-color, #9aa0a6); opacity: .45; transition: opacity .15s, transform .15s; }
+    .dots .dot.on { opacity: 1; transform: scale(1.3); background: var(--primary-color); }
+    @media (prefers-reduced-motion: reduce) { .track { transition: none; } }
     .viz { display: flex; flex-direction: column; gap: 10px; align-items: center; position: relative; overflow: hidden;
            border-radius: 16px; padding: 12px;
            background: radial-gradient(130px 95px at 20% 32%, rgba(245, 182, 63, .20), transparent 70%), var(--secondary-background-color); }
@@ -999,7 +1011,31 @@
       return !!(this._config && this._config.car_soc_entity);
     }
     _styleOrder() {
-      return this._carEnabled() ? ["station", "flow", "car"] : ["station", "flow"];
+      // The carousel always has all three slides, in story order
+      // inverter -> car -> flow. The car slide renders even with no car
+      // sensors (graphic + hidden values) so the spanning cable always has a
+      // destination.
+      return ["station", "car", "flow"];
+    }
+    _slideIndex() {
+      const order = this._styleOrder();
+      const i = order.indexOf(this._curStyle());
+      return i < 0 ? 0 : i;
+    }
+    _trackTransform() {
+      // translateX by the active index; Task 2 appends the live drag delta.
+      const dx = this._dragDX ? ` + ${this._dragDX}px` : "";
+      return `translateX(calc(${-this._slideIndex()} * 100%${dx}))`;
+    }
+    _goToStyle(style) {
+      if (!this._styleOrder().includes(style)) return;
+      this._style = style;
+      try {
+        localStorage.setItem("solar_surplus_charging_style", style);
+      } catch (err) {
+        /* storage may be unavailable */
+      }
+      this._render();
     }
     _curStyle() {
       if (this._style === undefined) {
@@ -1528,14 +1564,31 @@
         document.addEventListener("webkitfullscreenchange", () => this._render());
       }
       const style = this._curStyle();
-      const viz =
-        this._config.show_visual === false
-          ? ""
-          : style === "flow"
-            ? this._flow(txt, S, attrs)
-            : style === "car"
-              ? this._car(txt, S, attrs)
-              : this._visual(txt, S, attrs);
+      // The carousel renders all three slides into one flex track; the deck's
+      // height is the tallest slide (flex stretch), so it stays stable across
+      // slides. The track is translated to the active one.
+      const order = this._styleOrder();
+      const slideBody = {
+        station: () => this._visual(txt, S, attrs),
+        car: () => this._car(txt, S, attrs),
+        flow: () => this._flow(txt, S, attrs),
+      };
+      let viz = "";
+      if (this._config.show_visual !== false) {
+        const slides = order
+          .map((s) => `<div class="slide" data-slide="${s}">${slideBody[s]()}</div>`)
+          .join("");
+        const dots = order
+          .map(
+            (s, i) =>
+              `<button class="dot ${s === style ? "on" : ""}" data-dot="${i}" aria-label="${txt.slideDots[s] || s}"${s === style ? ' aria-current="true"' : ""}></button>`
+          )
+          .join("");
+        viz = `<div class="deck" tabindex="0" role="group" aria-roledescription="carousel" aria-label="${txt.style}">
+          <div class="track" style="transform:${this._trackTransform()}">${slides}</div>
+          <div class="dots">${dots}</div>
+        </div>`;
+      }
       const graphEnt =
         this._config.show_graph === false
           ? null
@@ -1688,18 +1741,27 @@
           this._call("switch", "toggle", { entity_id: e.auto_start });
       const fsBtn = root.querySelector("[data-fs]");
       if (fsBtn) fsBtn.onclick = () => this._toggleFs();
+      const stepStyle = (dir) => {
+        const order = this._styleOrder();
+        const i = (order.indexOf(this._curStyle()) + dir + order.length) % order.length;
+        this._goToStyle(order[i]);
+      };
       const stBtn = root.querySelector("[data-style]");
-      if (stBtn)
-        stBtn.onclick = () => {
-          const order = this._styleOrder();
-          this._style = order[(order.indexOf(this._curStyle()) + 1) % order.length];
-          try {
-            localStorage.setItem("solar_surplus_charging_style", this._style);
-          } catch (err) {
-            /* storage may be unavailable */
+      if (stBtn) stBtn.onclick = () => stepStyle(1);
+      root.querySelectorAll(".dots .dot").forEach((d) => {
+        d.onclick = () => this._goToStyle(this._styleOrder()[Number(d.dataset.dot)]);
+      });
+      const deck = root.querySelector(".deck");
+      if (deck)
+        deck.addEventListener("keydown", (ev) => {
+          if (ev.key === "ArrowLeft") {
+            ev.preventDefault();
+            stepStyle(-1);
+          } else if (ev.key === "ArrowRight") {
+            ev.preventDefault();
+            stepStyle(1);
           }
-          this._render();
-        };
+        });
       if (this._config.weather_entity) this._ensureForecast(this._config.weather_entity);
       root.querySelectorAll('.modes button').forEach((btn) => {
         btn.onclick = () =>
