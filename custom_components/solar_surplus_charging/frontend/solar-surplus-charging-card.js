@@ -490,45 +490,61 @@
        palettes (day / night) are set as CSS custom properties on the .stage
        theme class; every element below paints from those variables. */
     .stage.lcd-day {
-      --lcd-bg: #eceee7; --lcd-frame: #b7bdb0; --lcd-ring: #171c24;
-      --lcd-ico: #20262f; --lcd-ico-neg: #eceee7; --lcd-accent: var(--flow);
-      --lcd-scale: #6b7280; --lcd-flow: #9098a0;
+      --lcd-scr: #ffffff; --lcd-ink: #101415; --lcd-top: #142b38;
+      --lcd-scale: #24404e; --lcd-val: #165f49; --lcd-unit: #17363c;
+      --lcd-soc: #229d56; --lcd-accent: #43bd47;
+      --lcd-wire: #245163; --lcd-arrow: #131716;
+      --lcd-stk: #2d8852; --lcd-stt: #235f49;
+      --lcd-micro: #9c3f2d;
+      --lcd-frame: #000000; --lcd-card: #000000;
     }
     .stage.lcd-night {
-      --lcd-bg: #1c1026; --lcd-frame: #000000; --lcd-ring: #ffffff;
-      --lcd-ico: #ffffff; --lcd-ico-neg: #1c1026; --lcd-accent: #d63bd6;
-      --lcd-scale: #e8e0ee; --lcd-flow: #8a7d94;
+      --lcd-scr: #0f1620; --lcd-ink: #e9eef4; --lcd-top: #cfe0ec;
+      --lcd-scale: #93a7b6; --lcd-val: #43bd47; --lcd-unit: #93a7b6;
+      --lcd-soc: #43bd47; --lcd-accent: #43bd47;
+      --lcd-wire: #6f8498; --lcd-arrow: #e9eef4;
+      --lcd-stk: #43bd47; --lcd-stt: #43bd47;
+      --lcd-micro: #e07a5f;
+      --lcd-frame: #000000; --lcd-card: #000000;
     }
-    .inv-screen { fill: var(--lcd-bg); stroke: var(--lcd-frame); stroke-width: 3; }
-    .inv-ring { fill: none; stroke: var(--lcd-ring); stroke-width: 6; stroke-linecap: round; }
-    .inv-prog { fill: none; stroke: var(--lcd-accent); stroke-width: 6; stroke-linecap: round; }
-    .inv-cap { fill: var(--lcd-accent); }
-    .inv-val2 { font-size: 9px; font-weight: 800; fill: var(--lcd-accent); }
-    .inv-top { font-size: 8px; font-weight: 800; fill: var(--lcd-accent); }
-    .inv-unit { font-size: 5.5px; font-weight: 700; fill: var(--lcd-accent); letter-spacing: .3px; }
-    .inv-scale { font-size: 6px; font-weight: 700; fill: var(--lcd-scale); }
-    .inv-clock { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 8px; font-weight: 800; fill: var(--lcd-ico); letter-spacing: .2px; }
+    .inv-screen-frame { fill: var(--lcd-card); stroke: var(--lcd-frame); stroke-width: 2; }
+    .inv-screen { fill: var(--lcd-scr); }
+    .inv-clock { fill: var(--lcd-top); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
     .inv-wk { letter-spacing: .4px; }
-    .inv-gear { stroke: var(--lcd-ico); stroke-width: 1.3; fill: none; stroke-linecap: round; }
-    .inv-gear-h { fill: var(--lcd-ico); stroke: none; }
-    .inv-ico { fill: var(--lcd-ico); }
-    .inv-ico-dk { stroke: var(--lcd-ico-neg); stroke-width: 1.1; stroke-linecap: round; fill: var(--lcd-ico-neg); }
-    .inv-ico-s { fill: none; stroke: var(--lcd-ico); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-    .inv-conv-bg { fill: #c6b4b1; stroke: #bf564c; stroke-width: 1.3; }
-    .inv-conv { fill: none; stroke: var(--lcd-ico); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-    .inv-c-ring { fill: none; stroke: var(--lcd-accent); stroke-width: 3; }
-    .inv-c-ring.err { stroke: #e5534b; }
-    .inv-run { font-size: 8px; font-weight: 800; fill: var(--lcd-accent); }
-    .inv-run.err { fill: #e5534b; }
-    .inv-edge { fill: none; stroke: var(--lcd-flow); stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
+    .inv-gear { fill: var(--lcd-top); }
+    .inv-track, .inv-fill { fill: none; stroke-width: 9.7; stroke-linecap: butt; }
+    .inv-track { stroke: var(--lcd-ink); }
+    .inv-sym { color: var(--lcd-ink); }
+    .inv-scale { fill: var(--lcd-scale); font-size: 13px; }
+    .inv-val, .inv-unit, .inv-soc { text-anchor: middle; }
+    .inv-val { fill: var(--lcd-val); font-size: 16px; font-weight: 600; }
+    .inv-val.na { fill: #626a68; }
+    .inv-unit { fill: var(--lcd-unit); font-size: 9.5px; font-weight: 600; }
+    .inv-soc { fill: var(--lcd-soc); font-size: 16px; font-weight: 600; }
+    .inv-status { fill: var(--lcd-scr); stroke: var(--lcd-stk); stroke-width: 2.9; }
+    .inv-status.err { stroke: #bc3b2b; }
+    .inv-run { fill: var(--lcd-stt); font-size: 15px; font-weight: 600; text-anchor: middle; }
+    .inv-run.on { font-size: 18px; }
+    .inv-run.err { fill: #a22f23; }
+    .inv-edge { fill: none; stroke: var(--lcd-wire); stroke-width: 1.25; stroke-dasharray: 1.2 1.65; }
+    .inv-arrow { fill: var(--lcd-arrow); }
     .inv-dot { fill: var(--lcd-accent); }
-    .inv-edge.on { stroke: var(--lcd-flow); }
-    .inv-vedge { fill: none; stroke: var(--lcd-flow); stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
-    .inv-vedge.on { stroke: var(--lcd-accent); }
-    .inv-car { fill: none; stroke: var(--flow); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-    .inv-car-l { fill: var(--flow); font-size: 7px; font-weight: 800; letter-spacing: .5px; }
-    .inv-offgrid { fill: #e5534b; font-size: 7px; font-weight: 800; letter-spacing: .2px; }
-    .inv-x { stroke: #e5534b; stroke-width: 1.8; stroke-linecap: round; }
+    .inv-micro-sym { color: var(--lcd-micro); }
+    .inv-micro-val { fill: var(--lcd-val); font-size: 12px; font-weight: 600; text-anchor: middle; }
+    .inv-micro-val.na { fill: #626a68; }
+    .inv-wire .forward, .inv-wire .backward { visibility: hidden; }
+    .inv-wire[data-flow="forward"] .forward, .inv-wire[data-flow="backward"] .backward { visibility: visible; }
+    @media (prefers-reduced-motion: reduce) { .inv-dot { display: none; } }
+    .inv-offgrid { fill: #c32536; font-size: 11px; font-weight: 650; text-anchor: middle; }
+    .inv-x { stroke: #c32536; stroke-width: 2.3; fill: none; }
+    /* the inverter slide sits in a black device body, screen inset */
+    .viz.station { background: #0b0d0f; }
+    .viz.station .state { color: #c7cdd4; }
+    .viz.station .state .dot { background: #c7cdd4; }
+    .viz.station.charging .state { color: var(--flow); }
+    .viz.station.charging .state .dot { background: var(--flow); }
+    .viz.station .readout .rv { color: #eef1f6; }
+    .viz.station .readout .rk, .viz.station .readout .ri { color: #aab3c4; }
     .viz.charging .cable { stroke: var(--flow); stroke-dasharray: 6 8; animation: flow .7s linear infinite; }
     @keyframes flow { to { stroke-dashoffset: -14; } }
 
@@ -686,194 +702,158 @@
       const maxKw = Math.max(1, Math.ceil(scale / 1000));
       const gv = (w) => (w === null ? "—" : (w / 1000).toFixed(2)); // kW, 2 decimals
 
-      // one full-circle gauge (Deye "Classic"): thick dark ring with a bottom gap,
-      // green progress arc + green end caps, icon, green value, 0…max scale below.
-      const R = 27;
-      const GAP = 28; // degrees of open gap at the bottom
-      const pol = (cx, cy, r, deg) => [
-        cx + r * Math.cos((deg * Math.PI) / 180),
-        cy + r * Math.sin((deg * Math.PI) / 180),
-      ];
-      const ring = (cx, cy, frac, val, unit, scaleTxt, icon, top) => {
+      // ---- Deye-style LCD flow screen ----
+      // viewBox 400x268: four corner dials + a centre status hub; dotted
+      // connectors with a 3-dot comet trail; gradient (green->red) progress arcs.
+      const FT = 20; // flow threshold (W)
+      const GA = [70, 87],
+        GG = [333, 87],
+        GB = [70, 204],
+        GH = [333, 204];
+      const arcPt = (f) => {
+        const a = ((142 + f * 256) * Math.PI) / 180;
+        return `${(41 * Math.cos(a)).toFixed(2)} ${(41 * Math.sin(a)).toFixed(2)}`;
+      };
+      const arcD = (from, to) =>
+        `M${arcPt(from)} A41 41 0 ${(to - from) * 256 > 180 ? 1 : 0} 1 ${arcPt(to)}`;
+      const sunRays = Array.from(
+        { length: 16 },
+        (_, i) =>
+          `<path d="M-2.1 -10.1L-.3 -13.3Q0 -13.7 .3 -13.3L2.1 -10.1Z" transform="rotate(${i * 22.5})"/>`,
+      ).join("");
+      const towerArms = [-1, 1]
+        .map(
+          (d) =>
+            `<g transform="scale(${d} 1)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5-16 11.5-9v3.8m-7-3.8h7M4.5-5.1l7 7v3.8m-7-3.8h7" stroke-width="1.65"/><path d="M12.2-9.5Q17.9-5.1 24 .2M12.2-4.2Q18.6-.8 24 1.7M12.2 2.4Q18.3 3.2 24 3.3" stroke-width=".8"/></g>`,
+        )
+        .join("");
+      const gearIcon = `<path fill-rule="evenodd" d="M13.35 0a13.35 13.35 0 1 0-26.7 0 13.35 13.35 0 1 0 26.7 0ZM8.3 0a8.3 8.3 0 1 0-16.6 0 8.3 8.3 0 1 0 16.6 0Z"/>${Array.from(
+        { length: 12 },
+        (_, i) =>
+          `<path d="M-2.9-12.6-2.65-16.1Q-2.6-16.7-2-16.7h4q.6 0 .65.6l.25 3.5Z" transform="rotate(${i * 30})"/>`,
+      ).join("")}<circle r="3.45"/>`;
+      const SCR = "var(--lcd-scr)";
+      const icoSolar = `<g transform="translate(-10.6 -8.2)" fill="currentColor"><circle r="11.15"/>${sunRays}<circle r="8.85" fill="none" stroke="${SCR}" stroke-width="1.2"/><path d="M-6.65 3.45C-9.25-2.35-4.87-8.22 1.42-7.48C-3.9-6.54-6.96-2.18-6.65 3.45Z" fill="${SCR}"/></g><path d="M-10.3-6H16.4L22 12.8H-15.2Z" fill="currentColor" stroke="${SCR}" stroke-width="1.25" stroke-linejoin="round"/><path d="M-3.6-6-5.9 12.8M3.1-6l.3 18.8M9.8-6l2.9 18.8M-12 .2h30.3m-32 6.2h33.8" fill="none" stroke="${SCR}" stroke-width="1.1"/><path d="M-15.2 13.4H22v2.4H5.8v3l2.5 1.4h4.4v1.7h-18v-1.7h4.7l2.3-1.4v-3h-16.9Z" fill="currentColor"/>`;
+      const icoGrid = `${towerArms}<path d="M-9.9 21.7-4.55 1.6V-16.9Q-4.55-18.65-2.8-18.65h5.6q1.75 0 1.75 1.75V1.6L9.9 21.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M-4.15-17.5 4.15-8.95M4.15-17.5-4.15-8.95M-4.15-8.95 4.15 1.6M4.15-8.95-4.15 1.6M-4.15 1.6 7.05 11.7M4.15 1.6-7.05 11.7M-7.05 11.7 9.9 21.7M7.05 11.7-9.9 21.7M-4.35-8.95h8.7M-4.35 1.6h8.7M-7.05 11.7h14.1" fill="none" stroke="currentColor" stroke-width="1.18" stroke-linejoin="round"/><rect x="-13.7" y="21" width="27.4" height="3.2" rx=".25" fill="currentColor"/>`;
+      const icoBatt = `<rect x="-23" y="-9" width="44" height="21" rx="3" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M22-3h3v9h-3Z" fill="currentColor"/><path d="M2-6 -7 3H0L-3 10 9 0H2L5-6Z" fill="currentColor"/>`;
+      const icoHome = `<path d="M-24-5 0-18l10 5v-5h5v8l9 5-2 3L0-14-22-2Z" fill="currentColor"/><path d="M-18-1 0-11l18 10v21h-36zm10 5v12h6V4zm10 0v12h6V4zM-19 23h38l3 3h-44z" fill="currentColor" fill-rule="evenodd"/>`;
+      // Microinverter / GEN-port glyph like the real Deye LCD: a box split
+      // horizontally — "=" (DC) on top, "~" (AC) below — with two input leads
+      // exiting left, the upper one ending in a small plug.
+      const icoMicro = `<rect x="-14" y="-10" width="28" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M-14 0H14" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M-5-6H5M-5-3H5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M-5 5q1.5-2.6 3 0t3 0" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M-14-5H-26M-14 5H-26" fill="none" stroke="var(--lcd-ink)" stroke-width="1.6"/><path d="M-23-8V-2M-20-8V-2" fill="none" stroke="var(--lcd-ink)" stroke-width="1.6"/>`;
+      const maxLbl = maxKw.toFixed(1);
+      const dial = (pos, frac, valStr, icon, socStr) => {
         const f = Math.max(0, Math.min(1, frac || 0));
-        const a0 = 90 + GAP,
-          sweep = 360 - 2 * GAP;
-        const [sx, sy] = pol(cx, cy, R, a0);
-        const [tx, ty] = pol(cx, cy, R, a0 + sweep);
-        const [ex, ey] = pol(cx, cy, R, a0 + sweep * f);
-        const cap = (x, y) =>
-          `<rect class="inv-cap" x="${(x - 1.9).toFixed(1)}" y="${(y - 1.9).toFixed(1)}" width="3.8" height="3.8" rx=".8"/>`;
-        return `<g>
-          <path class="inv-ring" d="M${sx.toFixed(1)} ${sy.toFixed(1)} A ${R} ${R} 0 1 1 ${tx.toFixed(1)} ${ty.toFixed(1)}"/>
-          ${f > 0.004 ? `<path class="inv-prog" d="M${sx.toFixed(1)} ${sy.toFixed(1)} A ${R} ${R} 0 ${sweep * f > 180 ? 1 : 0} 1 ${ex.toFixed(1)} ${ey.toFixed(1)}"/>` : ""}
-          ${cap(sx, sy)}${f > 0.985 ? cap(tx, ty) : ""}
-          <text class="inv-scale" x="${(sx - 4).toFixed(1)}" y="${(sy + 9).toFixed(1)}" text-anchor="end">0</text>
-          <text class="inv-scale" x="${(tx + 4).toFixed(1)}" y="${(ty + 9).toFixed(1)}" text-anchor="start">${scaleTxt}</text>
-          ${top ? `<text class="inv-top" x="${cx}" y="${cy - 17}" text-anchor="middle">${top}</text>` : ""}
-          <g transform="translate(${cx},${cy + (top ? -3 : -9)})">${icon}</g>
-          <text class="inv-val2" x="${cx}" y="${cy + (top ? 16 : 12)}" text-anchor="middle">${val}</text>
-          ${unit ? `<text class="inv-unit" x="${cx}" y="${cy + (top ? 23 : 20)}" text-anchor="middle">${unit}</text>` : ""}
+        return `<g transform="translate(${pos[0]} ${pos[1]})">
+          <path class="inv-track" d="${arcD(0, 1)}"/>
+          ${f > 0.004 ? `<path class="inv-fill" d="${arcD(0, f)}" stroke="url(#deye-lcd-arc)"/>` : ""}
+          <g class="inv-sym" transform="translate(0 ${socStr ? 11 : 0})">${icon}</g>
+          ${socStr ? `<text class="inv-soc" x="0" y="-10">${socStr}</text>` : ""}
+          <text class="inv-scale" x="-46" y="46" text-anchor="middle">0</text>
+          <text class="inv-scale" x="47" y="46" text-anchor="middle">${maxLbl}</text>
+          <text class="inv-val${valStr === "\u2014" ? " na" : ""}" x="0" y="46">${valStr}</text>
+          <text class="inv-unit" x="0" y="57">KW</text>
         </g>`;
       };
-      // Gauge glyphs, centred at (0,0), as bold silhouettes like the real LCD:
-      // sun + panel, a lattice pylon, a horizontal battery with a bolt, a house.
-      const icoPanel = `<path class="inv-ico" fill-rule="evenodd" d="M -7.59 -12.26 C -7.70 -12.15 -8.27 -12.07 -8.84 -12.07 C -9.71 -12.09 -9.96 -11.96 -10.20 -11.44 C -10.39 -11.03 -10.77 -10.76 -11.26 -10.70 C -11.86 -10.65 -12.05 -10.46 -12.19 -9.70 C -12.30 -9.18 -12.65 -8.56 -12.98 -8.31 C -13.49 -7.93 -13.55 -7.69 -13.38 -6.76 C -13.25 -5.81 -13.28 -5.64 -13.77 -5.51 C -14.50 -5.32 -14.50 -4.88 -13.79 -4.50 C -13.19 -4.18 -13.09 -3.41 -13.52 -2.57 C -13.77 -2.14 -13.71 -2.00 -13.17 -1.81 C -12.70 -1.62 -12.46 -1.27 -12.32 -0.58 C -12.16 0.29 -12.02 0.39 -11.34 0.39 C -10.80 0.39 -10.45 0.58 -10.23 0.99 C -10.07 1.35 -9.88 1.65 -9.85 1.70 C -9.71 1.86 -8.35 1.10 -8.35 0.88 C -8.35 0.75 -8.57 0.56 -8.81 0.48 C -9.79 0.12 -9.85 -0.69 -8.92 -0.69 C -8.24 -0.69 -7.26 -1.84 -7.26 -2.65 C -7.26 -3.52 -6.86 -3.69 -4.68 -3.69 C -2.31 -3.69 -1.58 -3.99 -1.74 -4.88 C -1.90 -5.73 -1.31 -5.86 -1.09 -5.05 C -0.92 -4.42 -0.05 -4.31 0.19 -4.91 C 0.27 -5.16 0.11 -5.43 -0.24 -5.62 C -0.71 -5.86 -0.79 -6.08 -0.65 -7.09 C -0.49 -8.12 -0.54 -8.26 -1.14 -8.53 C -1.61 -8.75 -1.82 -9.10 -1.88 -9.73 C -1.96 -10.51 -2.09 -10.65 -2.97 -10.87 C -3.70 -11.06 -4.00 -11.28 -4.00 -11.63 C -4.00 -11.98 -4.22 -12.12 -4.73 -12.12 C -5.17 -12.12 -5.93 -12.20 -6.45 -12.28 C -6.96 -12.36 -7.48 -12.36 -7.59 -12.26 Z M -4.60 -10.46 C -4.11 -10.19 -3.51 -9.94 -3.29 -9.94 C -3.07 -9.94 -2.91 -9.67 -2.91 -9.29 C -2.91 -8.86 -2.72 -8.58 -2.34 -8.50 C -1.90 -8.39 -1.80 -8.17 -1.88 -7.44 C -1.99 -6.38 -2.72 -6.19 -2.86 -7.22 C -2.91 -7.58 -3.26 -8.17 -3.62 -8.50 C -3.97 -8.83 -4.27 -9.29 -4.27 -9.54 C -4.27 -9.97 -5.44 -10.05 -6.72 -9.70 C -7.10 -9.59 -7.75 -9.62 -8.19 -9.75 C -8.76 -9.94 -9.00 -9.92 -9.20 -9.64 C -9.47 -9.21 -9.25 -8.94 -8.52 -8.80 C -7.70 -8.66 -7.67 -8.09 -8.46 -7.74 C -8.84 -7.55 -9.17 -7.25 -9.17 -7.03 C -9.17 -6.84 -9.36 -6.60 -9.58 -6.52 C -9.79 -6.43 -10.09 -5.89 -10.26 -5.29 C -10.42 -4.72 -10.72 -4.07 -10.94 -3.85 C -11.56 -3.22 -11.43 -2.16 -10.66 -1.67 C -9.85 -1.13 -9.79 -0.69 -10.56 -0.69 C -10.88 -0.69 -11.18 -0.91 -11.26 -1.24 C -11.34 -1.54 -11.56 -1.78 -11.75 -1.78 C -12.00 -1.78 -12.11 -2.60 -12.13 -5.02 C -12.13 -7.96 -12.11 -8.26 -11.64 -8.39 C -11.34 -8.45 -11.07 -8.80 -11.02 -9.15 C -10.96 -9.62 -10.72 -9.83 -10.26 -9.89 C -9.90 -9.94 -9.44 -10.22 -9.25 -10.46 C -8.76 -11.17 -5.79 -11.17 -4.60 -10.46 Z M -11.07 -7.22 C -11.07 -6.92 -10.94 -6.68 -10.80 -6.68 C -10.64 -6.68 -10.53 -6.92 -10.53 -7.22 C -10.53 -7.52 -10.64 -7.77 -10.80 -7.77 C -10.94 -7.77 -11.07 -7.52 -11.07 -7.22 Z M -6.18 -1.89 C -6.67 -0.64 -6.37 -0.39 -4.62 -0.48 L -3.05 -0.56 L -3.05 -1.51 L -3.05 -2.46 L -4.49 -2.54 C -5.82 -2.63 -5.93 -2.57 -6.18 -1.89 Z M -1.22 -2.05 C -1.55 -1.73 -1.82 -1.40 -1.82 -1.29 C -1.82 -0.78 -1.09 -0.42 -0.03 -0.42 C 1.77 -0.42 1.69 0.10 -0.11 0.18 L -1.69 0.26 L -1.69 1.35 L -1.69 2.43 L 0.14 2.52 C 1.90 2.60 1.99 2.57 2.15 1.89 C 2.26 1.48 2.18 0.86 2.01 0.48 C 1.80 -0.01 1.77 -0.31 1.99 -0.53 C 2.42 -0.97 2.31 -2.24 1.82 -2.43 C 0.90 -2.79 -0.63 -2.60 -1.22 -2.05 Z M 3.97 -2.33 C 3.56 -2.16 3.35 -1.84 3.35 -1.40 C 3.35 -0.67 3.56 -0.56 5.63 -0.26 C 7.05 -0.07 7.43 -0.29 7.43 -1.46 C 7.43 -2.43 5.47 -2.92 3.97 -2.33 Z M 8.62 -2.22 C 8.54 -2.00 8.52 -1.54 8.57 -1.18 C 8.62 -0.67 8.84 -0.53 9.96 -0.39 C 11.56 -0.23 12.21 -0.58 11.97 -1.56 C 11.78 -2.30 11.15 -2.60 9.66 -2.60 C 9.14 -2.60 8.71 -2.43 8.62 -2.22 Z M -7.13 0.53 C -7.21 0.75 -7.32 1.13 -7.40 1.37 C -7.64 2.16 -6.99 2.57 -5.50 2.57 C -3.97 2.57 -3.18 2.05 -3.18 1.02 C -3.18 0.37 -3.84 0.12 -5.71 0.12 C -6.64 0.12 -7.05 0.23 -7.13 0.53 Z M 3.67 0.45 C 3.24 0.88 3.26 1.89 3.73 2.27 C 3.97 2.46 4.76 2.57 5.71 2.52 L 7.29 2.43 L 7.29 1.35 L 7.29 0.26 L 5.66 0.18 C 4.62 0.12 3.89 0.23 3.67 0.45 Z M 9.14 0.39 C 8.35 0.72 8.32 1.59 9.11 2.14 C 9.71 2.57 11.62 2.71 12.43 2.41 C 12.95 2.22 13.00 0.91 12.54 0.45 C 12.16 0.07 10.01 0.04 9.14 0.39 Z M -8.00 3.71 C -8.46 4.45 -8.87 5.97 -8.65 6.19 C -8.54 6.30 -7.48 6.38 -6.28 6.33 L -4.14 6.24 L -4.14 4.88 L -4.14 3.52 L -5.96 3.44 C -7.21 3.39 -7.83 3.47 -8.00 3.71 Z M -2.34 4.12 C -2.69 4.53 -2.91 5.16 -2.86 5.54 C -2.77 6.22 -2.72 6.24 -0.41 6.33 C 1.96 6.41 1.96 6.41 2.15 5.67 C 2.26 5.26 2.23 4.61 2.09 4.23 C 1.85 3.58 1.71 3.52 0.03 3.44 C -1.66 3.36 -1.80 3.41 -2.34 4.12 Z M 3.62 3.93 C 3.45 4.26 3.35 4.88 3.40 5.37 L 3.48 6.24 L 5.77 6.33 C 7.02 6.38 8.16 6.30 8.30 6.16 C 8.43 6.03 8.46 5.48 8.38 4.96 C 8.16 3.77 7.40 3.39 5.39 3.39 C 4.19 3.39 3.86 3.50 3.62 3.93 Z M 9.79 3.58 C 9.68 3.66 9.60 4.34 9.60 5.07 L 9.60 6.38 L 11.75 6.38 C 12.95 6.38 14.01 6.27 14.09 6.11 C 14.36 5.67 13.71 3.74 13.25 3.55 C 12.68 3.33 10.01 3.33 9.79 3.58 Z M -8.90 7.98 C -8.90 8.69 -8.32 8.77 -3.51 8.80 C -1.22 8.80 0.76 8.88 0.90 8.96 C 1.33 9.24 1.22 11.19 0.76 11.39 C 0.54 11.47 0.35 11.71 0.35 11.96 C 0.35 12.28 0.76 12.36 2.64 12.36 C 3.92 12.36 5.01 12.26 5.09 12.12 C 5.17 12.01 5.01 11.68 4.71 11.41 C 4.16 10.92 4.00 9.78 4.38 9.21 C 4.65 8.77 8.41 8.45 8.65 8.83 C 8.73 8.99 8.92 9.05 9.06 8.96 C 9.20 8.88 10.42 8.77 11.78 8.72 C 13.14 8.66 14.34 8.56 14.42 8.47 C 14.50 8.37 14.50 8.12 14.42 7.88 C 14.26 7.52 12.84 7.47 2.67 7.47 C -8.49 7.47 -8.90 7.49 -8.90 7.98 Z"/>`;
-      const icoPylon = `<path class="inv-ico" fill-rule="evenodd" d="M -2.21 -11.73 C -2.25 -11.62 -2.36 -11.32 -2.42 -11.02 C -2.51 -10.70 -3.30 -9.89 -4.47 -8.91 C -5.54 -8.03 -6.56 -7.14 -6.78 -6.92 C -7.14 -6.52 -7.14 -6.50 -6.78 -6.31 C -6.56 -6.18 -6.41 -5.84 -6.41 -5.45 C -6.41 -4.62 -5.92 -4.73 -5.77 -5.60 L -5.67 -6.22 L -4.07 -6.22 C -2.70 -6.22 -2.46 -6.16 -2.40 -5.84 C -2.23 -4.98 -2.64 -4.41 -4.49 -2.83 C -6.78 -0.86 -7.05 -0.59 -7.05 -0.33 C -7.05 -0.22 -6.90 -0.14 -6.73 -0.14 C -6.52 -0.14 -6.41 0.10 -6.41 0.61 C -6.41 1.01 -6.33 1.36 -6.22 1.36 C -5.99 1.36 -5.77 0.82 -5.77 0.27 C -5.77 -0.10 -5.60 -0.14 -4.17 -0.14 C -2.42 -0.14 -2.36 -0.07 -2.76 1.27 C -2.87 1.61 -3.06 2.42 -3.19 3.06 C -3.72 5.49 -4.62 9.49 -4.85 10.36 C -4.92 10.64 -5.22 10.74 -6.05 10.79 C -6.86 10.83 -7.18 10.94 -7.22 11.19 C -7.27 11.41 -7.10 11.60 -6.80 11.68 C -6.03 11.88 7.52 11.83 7.86 11.62 C 8.03 11.51 8.10 11.28 8.03 11.09 C 7.93 10.83 7.61 10.74 6.82 10.74 C 5.60 10.74 5.67 10.83 5.22 8.72 C 4.88 7.18 4.13 3.83 3.81 2.32 C 3.70 1.85 3.55 1.10 3.47 0.65 L 3.34 -0.16 L 4.81 -0.10 L 6.28 -0.03 L 6.35 0.65 C 6.39 1.03 6.50 1.36 6.60 1.36 C 6.82 1.36 7.03 0.82 7.03 0.29 C 7.03 0.07 7.16 -0.16 7.31 -0.22 C 7.46 -0.29 6.69 -1.16 5.37 -2.44 C 3.23 -4.49 3.17 -4.58 3.23 -5.39 L 3.30 -6.22 L 4.79 -6.22 L 6.28 -6.22 L 6.35 -5.52 C 6.41 -4.83 6.84 -4.66 6.95 -5.28 C 6.97 -5.43 7.05 -5.88 7.14 -6.22 C 7.24 -6.82 7.12 -6.99 5.22 -8.74 C 4.11 -9.78 3.19 -10.79 3.19 -11.00 C 3.19 -11.75 2.74 -11.88 0.29 -11.88 C -1.03 -11.88 -2.17 -11.81 -2.21 -11.73 Z M 1.23 -10.85 C 1.59 -10.62 1.36 -10.08 0.74 -9.74 C 0.29 -9.51 0.18 -9.53 -0.31 -10.02 C -0.61 -10.32 -0.86 -10.62 -0.86 -10.68 C -0.86 -10.96 0.82 -11.11 1.23 -10.85 Z M -0.61 -9.81 C -0.14 -9.38 -0.12 -8.93 -0.59 -8.42 C -1.21 -7.71 -1.50 -7.95 -1.50 -9.10 C -1.50 -10.25 -1.29 -10.42 -0.61 -9.81 Z M 2.19 -9.87 C 2.34 -9.49 2.12 -8.03 1.91 -8.03 C 1.68 -8.03 0.84 -8.80 0.84 -9.04 C 0.84 -9.29 1.65 -10.17 1.89 -10.17 C 2.00 -10.17 2.12 -10.04 2.19 -9.87 Z M -2.40 -8.38 C -2.29 -7.56 -2.70 -7.18 -3.66 -7.18 C -4.73 -7.18 -4.73 -7.52 -3.70 -8.40 C -2.76 -9.19 -2.49 -9.19 -2.40 -8.38 Z M 4.56 -8.06 C 5.07 -7.52 5.11 -7.39 4.83 -7.29 C 4.66 -7.20 4.24 -7.18 3.89 -7.22 C 3.36 -7.29 3.30 -7.37 3.23 -8.20 C 3.17 -9.04 3.21 -9.10 3.55 -8.93 C 3.77 -8.80 4.21 -8.42 4.56 -8.06 Z M 1.25 -7.95 C 1.68 -7.46 1.33 -7.18 0.29 -7.18 C -0.78 -7.18 -0.95 -7.52 -0.20 -8.23 C 0.29 -8.67 0.71 -8.59 1.25 -7.95 Z M 1.70 -6.07 C 1.70 -5.62 0.74 -4.41 0.37 -4.41 C -0.03 -4.41 -0.86 -5.47 -0.86 -5.99 C -0.86 -6.26 -0.61 -6.33 0.42 -6.33 C 1.27 -6.33 1.70 -6.24 1.70 -6.07 Z M -0.48 -4.56 C -0.22 -4.17 -0.01 -3.77 -0.01 -3.66 C -0.01 -3.32 -1.10 -2.06 -1.31 -2.17 C -1.42 -2.25 -1.50 -2.96 -1.50 -3.79 C -1.50 -5.47 -1.25 -5.67 -0.48 -4.56 Z M 2.25 -4.49 C 2.40 -3.75 2.25 -2.34 2.02 -2.08 C 1.93 -2.02 1.78 -2.12 1.68 -2.32 C 1.57 -2.51 1.33 -2.83 1.16 -3.00 C 0.71 -3.45 0.78 -4.00 1.33 -4.66 C 1.95 -5.43 2.08 -5.41 2.25 -4.49 Z M -2.40 -2.29 C -2.36 -1.91 -2.44 -1.46 -2.59 -1.29 C -2.85 -0.99 -4.30 -0.86 -4.58 -1.14 C -4.77 -1.33 -2.98 -3.15 -2.68 -3.06 C -2.57 -3.02 -2.44 -2.68 -2.40 -2.29 Z M 1.10 -2.44 C 1.95 -1.44 1.82 -1.12 0.46 -1.03 C -0.37 -0.99 -0.69 -1.06 -0.78 -1.29 C -0.91 -1.63 -0.03 -3.13 0.31 -3.13 C 0.42 -3.13 0.78 -2.81 1.10 -2.44 Z M 4.45 -2.19 C 5.22 -1.40 5.17 -0.99 4.36 -0.99 C 3.42 -0.99 3.19 -1.21 3.19 -2.08 C 3.19 -3.13 3.51 -3.15 4.45 -2.19 Z M 1.38 0.05 C 1.50 0.29 0.69 0.93 0.27 0.93 C -0.03 0.93 -0.65 0.35 -0.65 0.05 C -0.65 -0.20 1.21 -0.20 1.38 0.05 Z M -0.71 0.76 C -0.44 1.01 -0.22 1.29 -0.22 1.40 C -0.22 1.61 -1.74 3.06 -1.97 3.06 C -2.21 3.06 -2.19 2.36 -1.91 1.23 C -1.63 0.16 -1.42 0.07 -0.71 0.76 Z M 2.72 1.42 C 3.00 2.64 3.04 3.28 2.85 3.28 C 2.61 3.28 1.08 1.93 0.95 1.61 C 0.80 1.23 1.63 0.33 2.12 0.31 C 2.36 0.29 2.53 0.65 2.72 1.42 Z M 1.95 3.21 C 2.64 3.89 3.19 4.56 3.19 4.68 C 3.19 5.03 0.99 6.69 0.54 6.69 C 0.20 6.69 -0.91 5.92 -2.14 4.81 L -2.68 4.34 L -1.40 3.17 C -0.69 2.53 0.07 2.00 0.31 2.00 C 0.54 2.00 1.27 2.55 1.95 3.21 Z M -1.70 5.64 C -0.37 6.78 -0.01 7.14 -0.01 7.29 C -0.03 7.46 -2.89 9.66 -3.36 9.83 C -3.64 9.93 -3.68 9.81 -3.55 8.91 C -3.47 8.33 -3.32 7.52 -3.21 7.12 C -3.10 6.71 -2.96 6.11 -2.89 5.77 C -2.76 5.09 -2.40 5.05 -1.70 5.64 Z M 3.64 5.86 C 3.79 6.16 4.13 7.67 4.39 9.10 C 4.51 9.83 4.49 9.89 4.09 9.74 C 3.87 9.63 3.17 9.14 2.55 8.61 C 1.93 8.08 1.33 7.59 1.23 7.52 C 0.91 7.33 1.25 6.84 2.19 6.11 C 3.15 5.41 3.38 5.37 3.64 5.86 Z M 1.78 8.44 C 2.38 8.95 3.06 9.53 3.28 9.72 C 3.51 9.93 3.77 10.10 3.87 10.10 C 3.96 10.10 4.04 10.25 4.04 10.42 C 4.04 10.70 3.49 10.74 0.42 10.74 C -2.36 10.74 -3.21 10.68 -3.21 10.47 C -3.19 10.34 -2.66 9.83 -2.00 9.36 C -1.33 8.89 -0.69 8.40 -0.57 8.27 C -0.33 8.06 0.46 7.56 0.61 7.54 C 0.65 7.54 1.16 7.95 1.78 8.44 Z M -11.21 -4.26 C -13.77 -2.19 -14.50 -1.42 -13.88 -1.42 C -13.69 -1.42 -8.89 -5.15 -7.95 -6.05 C -7.59 -6.39 -7.63 -6.54 -8.06 -6.52 C -8.27 -6.52 -9.68 -5.49 -11.21 -4.26 Z M 8.10 -6.33 C 8.10 -6.22 8.61 -5.73 9.23 -5.24 C 9.83 -4.77 10.53 -4.21 10.77 -4.02 C 11.00 -3.81 11.62 -3.32 12.15 -2.91 C 12.69 -2.51 13.31 -2.00 13.52 -1.80 C 13.99 -1.38 14.50 -1.29 14.50 -1.63 C 14.50 -1.91 8.72 -6.54 8.38 -6.54 C 8.23 -6.54 8.10 -6.46 8.10 -6.33 Z M -10.51 -2.40 C -13.71 -0.97 -13.88 -0.86 -13.88 -0.31 L -13.88 0.31 L -10.96 0.25 C -8.33 0.18 -8.01 0.14 -7.95 -0.20 C -7.88 -0.57 -8.03 -0.57 -10.40 -0.44 C -12.73 -0.29 -12.90 -0.31 -12.62 -0.63 C -12.47 -0.84 -12.26 -0.99 -12.15 -0.99 C -11.96 -0.99 -10.55 -1.61 -8.16 -2.74 C -6.92 -3.32 -6.60 -3.62 -6.99 -3.83 C -7.10 -3.87 -8.67 -3.23 -10.51 -2.40 Z M 7.16 -3.79 C 6.97 -3.51 7.35 -3.21 8.74 -2.61 C 13.80 -0.37 13.92 -0.22 10.70 -0.44 C 9.04 -0.52 8.29 -0.50 8.18 -0.33 C 7.91 0.14 8.65 0.29 11.36 0.29 L 14.07 0.29 L 14.07 -0.33 C 14.07 -0.97 14.09 -0.97 11.68 -2.04 C 11.11 -2.29 10.25 -2.68 9.76 -2.89 C 7.84 -3.75 7.24 -3.96 7.16 -3.79 Z"/>`;
-      const icoBatt = `<path class="inv-ico" fill-rule="evenodd" d="M -12.56 -7.47 C -12.75 -7.39 -13.27 -6.95 -13.71 -6.48 L -14.50 -5.66 L -14.50 0.03 C -14.50 5.58 -14.42 6.57 -13.93 6.57 C -13.79 6.57 -13.43 6.81 -13.13 7.11 C -12.61 7.63 -12.23 7.66 -0.88 7.66 L 10.81 7.63 L 11.57 7.00 C 12.23 6.48 12.39 6.10 12.50 4.71 C 12.64 3.28 12.75 3.01 13.38 2.71 C 14.39 2.16 14.50 1.97 14.50 0.22 C 14.50 -1.53 14.31 -2.19 13.82 -2.19 C 13.16 -2.19 12.67 -3.17 12.50 -4.79 C 12.42 -5.69 12.23 -6.46 12.07 -6.51 C 11.93 -6.57 11.55 -6.84 11.19 -7.14 C 10.62 -7.63 10.10 -7.66 -0.79 -7.63 C -7.06 -7.63 -12.34 -7.55 -12.56 -7.47 Z M 10.29 -5.72 L 11.22 -5.14 L 11.22 0.08 C 11.22 5.28 11.19 5.33 10.56 5.96 L 9.90 6.59 L -0.96 6.51 C -11.33 6.43 -11.82 6.40 -12.20 5.91 C -12.50 5.47 -12.58 4.19 -12.58 -0.03 C -12.58 -5.31 -12.56 -5.44 -11.98 -5.85 C -11.46 -6.24 -9.93 -6.29 -0.98 -6.29 C 9.03 -6.29 9.41 -6.27 10.29 -5.72 Z M -1.83 -3.94 C -1.92 -3.72 -1.83 -3.01 -1.67 -2.33 C -1.50 -1.67 -1.37 -0.98 -1.37 -0.85 C -1.37 -0.38 -2.54 -0.49 -3.69 -1.09 C -4.30 -1.40 -4.92 -1.64 -5.14 -1.64 C -5.36 -1.64 -5.85 -1.83 -6.29 -2.08 C -6.76 -2.38 -7.25 -2.46 -7.55 -2.35 C -8.04 -2.13 -8.04 -2.13 -7.55 -1.83 C -7.28 -1.64 -6.84 -1.29 -6.59 -1.04 C -6.37 -0.77 -6.02 -0.55 -5.83 -0.55 C -5.64 -0.55 -5.36 -0.30 -5.20 0.00 C -5.03 0.30 -4.79 0.55 -4.65 0.55 C -4.40 0.55 -3.75 0.98 -0.71 3.15 C 0.00 3.67 0.71 4.02 0.85 3.94 C 0.98 3.86 1.09 3.04 1.09 2.11 C 1.09 0.00 1.34 -0.41 2.35 -0.16 C 5.06 0.49 6.05 0.63 6.32 0.36 C 6.73 -0.05 6.40 -0.55 5.75 -0.55 C 5.47 -0.55 5.17 -0.66 5.06 -0.79 C 4.98 -0.93 3.42 -1.81 1.61 -2.68 C -0.93 -3.97 -1.72 -4.24 -1.83 -3.94 Z"/>`;
-      const icoHome = `<path class="inv-ico" fill-rule="evenodd" d="M -5.89 -9.01 C -8.95 -6.83 -11.44 -4.93 -11.42 -4.81 C -11.37 -4.67 -10.99 -4.55 -10.52 -4.50 C -9.64 -4.43 -10.02 -4.19 -2.35 -9.49 C -1.23 -10.25 -0.21 -10.86 -0.07 -10.86 C 0.07 -10.86 1.04 -10.27 2.09 -9.53 C 8.41 -5.12 9.52 -4.45 10.49 -4.45 C 11.02 -4.45 11.44 -4.52 11.44 -4.64 C 11.44 -4.74 10.97 -5.14 10.42 -5.54 C 9.88 -5.92 8.93 -6.64 8.31 -7.09 L 7.19 -7.89 L 7.17 -10.46 L 7.17 -13.00 L 5.98 -13.00 L 4.80 -13.00 L 4.80 -11.46 C 4.80 -10.60 4.73 -9.91 4.61 -9.91 C 4.39 -9.91 2.99 -10.84 1.35 -12.10 C 0.71 -12.60 0.07 -13.00 -0.07 -13.00 C -0.19 -13.00 -2.83 -11.20 -5.89 -9.01 Z M -3.04 -7.80 C -4.54 -6.76 -6.70 -5.24 -7.86 -4.43 L -9.93 -2.98 L -9.88 3.12 L -9.81 9.20 L -0.12 9.27 L 9.55 9.32 L 9.55 3.07 L 9.55 -3.19 L 7.24 -4.76 C 5.96 -5.62 3.85 -7.06 2.54 -7.99 C 1.23 -8.92 0.05 -9.65 -0.07 -9.68 C -0.21 -9.68 -1.54 -8.82 -3.04 -7.80 Z M -0.90 0.51 C -0.90 3.83 -0.90 3.86 -2.30 3.86 C -3.40 3.86 -3.51 3.53 -3.51 0.53 C -3.51 -0.99 -3.44 -2.32 -3.35 -2.39 C -3.28 -2.48 -2.68 -2.55 -2.04 -2.55 L -0.90 -2.55 L -0.90 0.51 Z M 3.13 0.53 C 3.13 3.57 3.13 3.62 2.56 3.76 C 2.26 3.83 1.69 3.86 1.33 3.81 L 0.64 3.74 L 0.57 0.58 L 0.50 -2.55 L 1.83 -2.55 L 3.13 -2.55 L 3.13 0.53 Z M -10.16 11.62 C -10.42 11.96 -10.61 12.36 -10.57 12.50 C -10.45 12.83 10.00 13.00 10.33 12.67 C 10.47 12.53 10.35 12.17 10.04 11.72 L 9.52 10.98 L -0.07 10.98 L -9.66 10.98 L -10.16 11.62 Z"/>`;
-
-      // gauge + centre geometry
-      const PV = { x: 48, y: 50 },
-        GR = { x: 184, y: 50 },
-        BT = { x: 48, y: 130 },
-        HM = { x: 184, y: 130 },
-        C = { x: 116, y: 90 };
-      // dotted flow edges gauge↔centre, routed orthogonally (90° elbow) like Deye
-      const edge = (g, on, into) => {
-        const left = g.x < C.x;
-        const topG = g.y < C.y;
-        const gx = left ? g.x + R + 10 : g.x - R - 10;
-        const bendX = left ? C.x - 24 : C.x + 24;
-        const entryY = C.y + (topG ? -6 : 6); // separate top/bottom so lines don't merge
-        const cEnd = left ? C.x - 16 : C.x + 16;
-        let pts = [
-          [gx, g.y],
-          [bendX, g.y],
-          [bendX, entryY],
-          [cEnd, entryY],
-        ];
-        if (!into) pts = pts.slice().reverse();
-        const d = pts.map((p, i) => `${i ? "L" : "M"} ${p[0]} ${p[1]}`).join(" ");
-        const dot = on
-          ? `<circle class="inv-dot" r="2.4"><animateMotion dur="1.6s" repeatCount="indefinite" calcMode="linear" path="${d}"/></circle><circle class="inv-dot" r="1.2"><animateMotion dur="1.6s" begin="-0.8s" repeatCount="indefinite" calcMode="linear" path="${d}"/></circle>`
-          : "";
-        return `<path class="inv-edge ${on ? "on" : ""}" d="${d}" ${on ? 'marker-end="url(#ssFlow)"' : ""}/>${dot}`;
+      const arrow = (x, y, bendX, dir) => {
+        const sgn = Math.sign(x - bendX) || 1;
+        const b = x - sgn * 7;
+        return `<path class="inv-arrow ${dir}" d="M${b} ${y - 3}L${x} ${y}L${b} ${y + 3}Z"/>`;
       };
-      // Off-grid: an optional "grid present" binary sensor (on = connected).
-      // When it reads off, the grid branch is cut like the real LCD — inactive
-      // line, a red "Off grid" label and an X over it.
-      const gridEnt = c.grid_connected_entity && S[c.grid_connected_entity];
-      const offGrid = !!gridEnt && !UNAVAIL(gridEnt) && gridEnt.state === "off";
-      let edges = edge(PV, pvW !== null && pvW > 20, true);
-      edges += edge(HM, loadW !== null && loadW > 20, false);
-      edges += offGrid
-        ? edge(GR, false, true)
-        : gW !== null && gW > 20
-          ? edge(GR, true, true)
-          : gW !== null && gW < -20
-            ? edge(GR, true, false)
-            : edge(GR, false, true);
-      edges +=
-        bW !== null && bW > 20
-          ? edge(BT, true, true)
-          : bW !== null && bW < -20
-            ? edge(BT, true, false)
-            : edge(BT, false, true);
+      const trail = (path, dir) =>
+        [2.8, 1.4, 0.7]
+          .map(
+            (r, i) =>
+              `<circle class="inv-dot ${dir}" r="${r}"><animateMotion begin="${(-2 + i * 0.1).toFixed(2)}s" dur="2s" path="${path}" repeatCount="indefinite" calcMode="linear" keyTimes="0;1" keyPoints="${dir === "forward" ? "0;1" : "1;0"}"/></circle>`,
+          )
+          .join("");
+      const wire = (from, bendX, to, flow, extra) => {
+        const path = `M${from[0]} ${from[1]}H${bendX}V${to[1]}H${to[0]}`;
+        return `<g class="inv-wire" data-flow="${flow}">
+          <path class="inv-edge" d="${path}"/>
+          ${arrow(to[0], to[1], bendX, "forward")}${arrow(from[0], from[1], bendX, "backward")}
+          ${trail(path, "forward")}${trail(path, "backward")}
+          ${extra || ""}</g>`;
+      };
 
-      // solid green "CAR" branch from the centre to the home gauge while charging —
-      // no arrowhead, and it enters the home gauge lower than the dotted load line.
-      // "CAR" sits at the left; the charging power (kW into the car) to its right.
-      const chgW = watts(powerE);
-      const carMid = (C.x + (HM.x - R - 1)) / 2; // centre of the horizontal CAR segment
-      const carLine = charging
-        ? `<path class="inv-car" d="M${C.x} ${C.y + 14} V ${HM.y + 10} H ${HM.x - R - 1}"/>
-           <text class="inv-car-l" x="${carMid - 8}" y="${HM.y + 4}" text-anchor="middle">CAR</text>
-           ${chgW === null ? "" : `<text class="inv-car-l" x="${carMid}" y="${HM.y + 24}" text-anchor="middle">${(chgW / 1000).toFixed(2)} kW</text>`}`
+      const gridEnt2 = c.grid_connected_entity && S[c.grid_connected_entity];
+      const offGrid = !!gridEnt2 && !UNAVAIL(gridEnt2) && gridEnt2.state === "off";
+      const fPv = pvW !== null && pvW > FT ? "forward" : "off";
+      const fGrid = offGrid
+        ? "off"
+        : gW !== null && gW > FT
+          ? "forward"
+          : gW !== null && gW < -FT
+            ? "backward"
+            : "off";
+      const fBat =
+        bW !== null && bW < -FT ? "forward" : bW !== null && bW > FT ? "backward" : "off";
+      const fLoad = loadW !== null && loadW > FT ? "forward" : "off";
+      const offGridMark = offGrid
+        ? `<text class="inv-offgrid" x="259" y="77">${txt.offGrid}</text><path d="M254 102h10v13h-10z" fill="${SCR}"/><g class="inv-x"><path d="M255 103l8 11m0-11-8 11" fill="none"/></g>`
         : "";
-      // Top-centre inverter/converter glyph with a downward flow arrow to the ON
-      // hub, like the real Deye LCD. A mapped microinverter (GEN-port) sensor
-      // shows its wattage above the glyph.
-      const prod = (pvW !== null && pvW > 20) || (microW !== null && microW > 20);
-      const topBlock = `${
-        microW !== null
-          ? `<text class="inv-val2" x="${C.x}" y="28" text-anchor="middle">${Math.round(microW)}W</text>`
-          : ""
-      }
-             <g transform="translate(${C.x},38)">
-               <rect class="inv-conv-bg" x="-10" y="-8" width="20" height="16" rx="1.5"/>
-               <g class="inv-conv">
-                 <line x1="-10" y1="0" x2="10" y2="0"/>
-                 <line x1="-6" y1="-5" x2="6" y2="-5"/>
-                 <line x1="-6" y1="-2.5" x2="6" y2="-2.5" stroke-dasharray="1.6 1.6"/>
-                 <path d="M-6 4 q 3 -5 6 0 t 6 0"/>
-                 <line x1="-10" y1="-5" x2="-16" y2="-5"/><line x1="-10" y1="0" x2="-16" y2="0"/><line x1="-10" y1="5" x2="-16" y2="5"/>
-               </g>
-             </g>
-             <line class="inv-vedge ${prod ? "on" : ""}" x1="${C.x}" y1="50" x2="${C.x}" y2="${C.y - 15}" ${prod ? 'marker-end="url(#ssFlowA)"' : ""}/>`;
 
-      // Centre hub: a running "ON" state by default (like the real screen); red
-      // "ERR" only when a mapped fault sensor reports a fault.
-      const faultEnt =
-        attrs.inverter_fault_entity && S[attrs.inverter_fault_entity];
+      // Microinverter / GEN-port node, top-centre, feeding the hub from above.
+      // Optional: shown only when a microinverter entity is mapped.
+      const microMark =
+        microW === null
+          ? ""
+          : `<text class="inv-micro-val" x="202" y="47">${Math.round(microW)}W</text>
+        <g class="inv-sym inv-micro-sym" transform="translate(202 64)">${icoMicro}</g>
+        <g class="inv-wire" data-flow="${microW > 1 ? "forward" : microW < -1 ? "backward" : "off"}">
+          <path class="inv-edge" d="M202 77V116"/>
+          <path class="inv-arrow forward" d="M199 110L202 116L205 110Z"/>
+          <path class="inv-arrow backward" d="M199 83L202 77L205 83Z"/>
+          ${trail("M202 77V116", "forward")}${trail("M202 77V116", "backward")}
+        </g>`;
+
+      // Centre hub: running "ON" by default (like the real screen); "ERR" only
+      // when a mapped fault sensor reports a fault.
+      const faultEnt = attrs.inverter_fault_entity && S[attrs.inverter_fault_entity];
       let faulted = false;
       let hubAria = "";
       if (faultEnt && !UNAVAIL(faultEnt)) {
         const fv = String(faultEnt.state).trim().toLowerCase();
         const ok = ["0", "", "no fault", "no faults", "none", "normal", "ok", "off", "no"].includes(fv);
         faulted = !ok;
-        // SVG children are presentational under role="img", so surface the
-        // inverter health in the accessible label too.
         hubAria = ok ? txt.invHealthy : txt.invFaulted;
       }
       const hubCls = faulted ? "err" : "";
       const runTxt = faulted ? txt.invErr : txt.invOn;
-      const svgLabel = hubAria ? `${label} · ${hubAria}` : label;
+      const svgLabel = hubAria ? `${label} \u00b7 ${hubAria}` : label;
 
-      // Digital clock header (date + HH:MM, no seconds) + weekday + a decorative
-      // settings gear, like the real LCD. It refreshes each render (~30 s). The
-      // LCD palette (day / night) is a CSS theme class; "auto" follows Home
-      // Assistant's dark mode.
+      // Clock header (date + HH:MM) + weekday + settings gear.
       const now = new Date();
       const p2 = (n) => String(n).padStart(2, "0");
       const clock = `${p2(now.getMonth() + 1)}/${p2(now.getDate())}/${now.getFullYear()} ${p2(now.getHours())}:${p2(now.getMinutes())}`;
       const wkday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][now.getDay()];
-      const gear = `<g class="inv-gear" transform="translate(216,16)">
-        <circle cx="0" cy="0" r="3.1" fill="none"/><circle class="inv-gear-h" cx="0" cy="0" r="1.1"/>
-        ${[0, 45, 90, 135, 180, 225, 270, 315]
-          .map((a) => {
-            const rad = (a * Math.PI) / 180;
-            return `<line x1="${(3.1 * Math.cos(rad)).toFixed(1)}" y1="${(3.1 * Math.sin(rad)).toFixed(1)}" x2="${(5.2 * Math.cos(rad)).toFixed(1)}" y2="${(5.2 * Math.sin(rad)).toFixed(1)}"/>`;
-          })
-          .join("")}
-      </g>`;
       let lcdTheme = this._config.lcd_theme || "day";
       if (lcdTheme === "auto")
         lcdTheme =
-          this._hass && this._hass.themes && this._hass.themes.darkMode
-            ? "night"
-            : "day";
+          this._hass && this._hass.themes && this._hass.themes.darkMode ? "night" : "day";
       if (lcdTheme !== "night") lcdTheme = "day";
 
-      const offGridMark = offGrid
-        ? `<text class="inv-offgrid" x="148" y="45" text-anchor="middle">${txt.offGrid}</text>
-           <g class="inv-x"><line x1="137" y1="63" x2="143" y2="69"/><line x1="143" y1="63" x2="137" y2="69"/></g>`
-        : "";
-
-      const svg = `<svg viewBox="0 0 240 174" role="img" aria-label="${svgLabel}">
-        <defs><marker id="ssFlow" markerWidth="5" markerHeight="5" refX="2.4" refY="2.5" orient="auto">
-          <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--lcd-accent)"/></marker>
-          <marker id="ssFlowA" markerWidth="5" markerHeight="5" refX="2.4" refY="2.5" orient="auto">
-          <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--lcd-accent)"/></marker>
-          <filter id="ssCarCharge" color-interpolation-filters="sRGB">
-            <feFlood class="car-charge-flood" result="fl"/>
-            <feBlend in="SourceGraphic" in2="fl" mode="multiply"/>
-            <feComposite in2="SourceGraphic" operator="in"/>
-          </filter></defs>
-        <rect class="inv-screen" x="4" y="8" width="224" height="158" rx="16"/>
-        <text class="inv-clock" x="110" y="19" text-anchor="middle">${clock}</text>
-        <text class="inv-clock inv-wk" x="196" y="19" text-anchor="middle">${wkday}</text>
-        ${gear}
-        ${edges}
-        ${ring(PV.x, PV.y, pvW === null ? 0 : pvW / scale, gv(pvW), "KW", maxKw, icoPanel)}
-        ${ring(GR.x, GR.y, gW === null ? 0 : Math.abs(gW) / scale, gv(gW === null ? null : Math.abs(gW)), "KW", maxKw, icoPylon)}
-        ${ring(BT.x, BT.y, bW === null ? 0 : Math.abs(bW) / scale, gv(bW === null ? null : Math.abs(bW)), "KW", maxKw, icoBatt, soc === null ? "" : `${Math.round(soc)}%`)}
-        ${ring(HM.x, HM.y, loadW === null ? 0 : Math.abs(loadW) / scale, gv(loadW === null ? null : Math.abs(loadW)), "KW", maxKw, icoHome)}
-        ${topBlock}
-        ${carLine}
-        ${offGridMark}
-        <circle class="inv-c-ring ${hubCls}" cx="${C.x}" cy="${C.y}" r="13"/>
-        <text class="inv-run ${hubCls}" x="${C.x}" y="${C.y}" text-anchor="middle" dominant-baseline="central">${runTxt}</text>
-        <path class="cable" d="M211 130 H 228 V 90 H 240"${charging ? ' marker-end="url(#ssFlow)"' : ""}/>
+      const svg = `<svg viewBox="0 0 400 268" role="img" aria-label="${svgLabel}">
+        <defs><linearGradient id="deye-lcd-arc" gradientUnits="userSpaceOnUse" x1="-43" y1="12" x2="37" y2="20">
+          <stop offset="0" stop-color="#3adb36"/><stop offset=".24" stop-color="#26a73b"/><stop offset=".48" stop-color="#6e9133"/><stop offset=".66" stop-color="#a89131"/><stop offset=".83" stop-color="#ca7825"/><stop offset="1" stop-color="#bc3e2b"/>
+        </linearGradient></defs>
+        <rect class="inv-screen-frame" x="1" y="1" width="398" height="266" rx="12"/>
+        <rect class="inv-screen" x="5" y="5" width="390" height="258" rx="8"/>
+        <text class="inv-clock" x="193" y="25" text-anchor="middle">${clock}</text>
+        <text class="inv-clock inv-wk" x="340" y="25" text-anchor="end">${wkday}</text>
+        <g class="inv-gear" transform="translate(373 24)">${gearIcon}</g>
+        ${wire([118, 83], 143, [168, 133], fPv)}
+        ${wire([285, 83], 259, [235, 133], fGrid, offGridMark)}
+        ${wire([168, 150], 143, [118, 200], fBat)}
+        ${wire([235, 150], 259, [285, 200], fLoad)}
+        ${microMark}
+        <circle class="inv-status ${hubCls}" cx="202" cy="142" r="25"/>
+        <text class="inv-run ${hubCls ? "err" : "on"}" x="202" y="148">${runTxt}</text>
+        ${dial(GA, pvW === null ? 0 : pvW / scale, gv(pvW), icoSolar)}
+        ${dial(GG, gW === null ? 0 : Math.abs(gW) / scale, gv(gW === null ? null : Math.abs(gW)), icoGrid)}
+        ${dial(GB, bW === null ? 0 : Math.abs(bW) / scale, gv(bW === null ? null : Math.abs(bW)), icoBatt, soc === null ? "" : `${Math.round(soc)}%`)}
+        ${dial(GH, loadW === null ? 0 : Math.abs(loadW) / scale, gv(loadW === null ? null : Math.abs(loadW)), icoHome)}
+        <path class="cable" d="M378 204 H 392 V 142 H 400"/>
       </svg>`;
       // Charger read-outs (power / current / session / time) live on this slide,
       // not the car slide: that avoids duplicating the car's own power/current
@@ -894,7 +874,7 @@
       if (timeE && S[timeE])
         readout += `<div class="r"><ha-icon class="ri" icon="mdi:timer-outline"></ha-icon><div class="rv">${UNAVAIL(S[timeE]) ? "—" : S[timeE].state}</div><div class="rk">${txt.time}</div></div>`;
 
-      return `<div class="viz ${charging ? "charging" : ""}">
+      return `<div class="viz station ${charging ? "charging" : ""}">
         <div class="stage lcd-${lcdTheme}">${svg}</div>
         <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
         ${readout ? `<div class="readout">${readout}</div>` : ""}
