@@ -700,19 +700,19 @@
         return `<g>
           <path class="inv-ring" d="M${sx.toFixed(1)} ${sy.toFixed(1)} A ${R} ${R} 0 1 1 ${tx.toFixed(1)} ${ty.toFixed(1)}"/>
           ${f > 0.004 ? `<path class="inv-prog" d="M${sx.toFixed(1)} ${sy.toFixed(1)} A ${R} ${R} 0 ${sweep * f > 180 ? 1 : 0} 1 ${ex.toFixed(1)} ${ey.toFixed(1)}"/>` : ""}
-          ${cap(sx, sy)}${cap(tx, ty)}
+          ${cap(sx, sy)}${f > 0.985 ? cap(tx, ty) : ""}
           <text class="inv-scale" x="${(sx - 2).toFixed(1)}" y="${(sy + 5).toFixed(1)}" text-anchor="end">0</text>
           <text class="inv-scale" x="${(tx + 2).toFixed(1)}" y="${(ty + 5).toFixed(1)}" text-anchor="start">${scaleTxt}</text>
           ${top ? `<text class="inv-top" x="${cx}" y="${cy - 17}" text-anchor="middle">${top}</text>` : ""}
-          <g transform="translate(${cx},${cy + (top ? -2 : -10)}) scale(1.22)">${icon}</g>
+          <g transform="translate(${cx},${cy + (top ? -2 : -10)}) scale(1.14)">${icon}</g>
           <text class="inv-val2" x="${cx}" y="${cy + (top ? 16 : 12)}" text-anchor="middle">${val}</text>
           ${unit ? `<text class="inv-unit" x="${cx}" y="${cy + (top ? 23 : 20)}" text-anchor="middle">${unit}</text>` : ""}
         </g>`;
       };
       // Gauge glyphs, centred at (0,0), as bold silhouettes like the real LCD:
       // sun + panel, a lattice pylon, a horizontal battery with a bolt, a house.
-      const icoPanel = `<circle class="inv-ico" cx="-7.5" cy="-8" r="3.2"/>
-        <g class="inv-ico-s"><line x1="-7.5" y1="-13.6" x2="-7.5" y2="-11.8"/><line x1="-13.4" y1="-8" x2="-11.6" y2="-8"/><line x1="-11.7" y1="-12.1" x2="-10.4" y2="-10.8"/><line x1="-3.4" y1="-12.1" x2="-4.7" y2="-10.8"/><line x1="-11.9" y1="-3.9" x2="-10.6" y2="-5.2"/></g>
+      const icoPanel = `<circle class="inv-ico" cx="-6.5" cy="-7.5" r="2.6"/>
+        <g class="inv-ico-s"><line x1="-6.5" y1="-12.1" x2="-6.5" y2="-10.7"/><line x1="-11.1" y1="-7.5" x2="-9.7" y2="-7.5"/><line x1="-9.8" y1="-10.8" x2="-8.8" y2="-9.8"/><line x1="-3.2" y1="-10.8" x2="-4.2" y2="-9.8"/><line x1="-9.8" y1="-4.2" x2="-8.8" y2="-5.2"/></g>
         <path class="inv-ico" d="M-7 -2 L9 -2 L11 8 L-9 8 Z"/>
         <g class="inv-ico-dk"><line x1="-3" y1="-2" x2="-4" y2="8"/><line x1="1" y1="-2" x2="1" y2="8"/><line x1="5" y1="-2" x2="6" y2="8"/><line x1="-7.6" y1="1.3" x2="9.7" y2="1.3"/><line x1="-8.3" y1="4.6" x2="10.3" y2="4.6"/></g>
         <g class="inv-ico-s"><line x1="1" y1="8" x2="1" y2="10.6"/><line x1="-1.6" y1="10.6" x2="3.6" y2="10.6"/></g>`;
@@ -752,7 +752,7 @@
         if (!into) pts = pts.slice().reverse();
         const d = pts.map((p, i) => `${i ? "L" : "M"} ${p[0]} ${p[1]}`).join(" ");
         const dot = on
-          ? `<rect class="inv-dot" x="${(bendX - 1.6).toFixed(1)}" y="${(g.y - 1.6).toFixed(1)}" width="3.2" height="3.2" rx=".6"/>`
+          ? `<rect class="inv-dot" x="${((gx + bendX) / 2 - 1.6).toFixed(1)}" y="${(g.y - 1.6).toFixed(1)}" width="3.2" height="3.2" rx=".6"/>`
           : "";
         return `<path class="inv-edge ${on ? "on" : ""}" d="${d}" ${on ? 'marker-end="url(#ssFlow)"' : ""}/>${dot}`;
       };
