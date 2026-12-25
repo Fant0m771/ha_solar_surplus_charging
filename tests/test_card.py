@@ -64,7 +64,8 @@ def test_car_slide_has_readouts_and_port():
     js = _card_js()
     # The car slide exposes the cable's car-end port anchor.
     assert 'data-port="car"' in js
-    # The charger read-out row now lives on the card (migrated to the car slide).
+    # The charger read-out row is present (it lives on the inverter slide, kept
+    # off the car slide to avoid duplicating the car's own power/current tiles).
     assert 'class="readout"' in js
 
 

@@ -619,6 +619,9 @@
       const c = this._config;
       const auto = this._chargerReadouts(attrs);
       const powerE = c.power_entity || auto.power;
+      const currentE = c.current_entity || auto.current;
+      const sessE = c.session_energy_entity || auto.session;
+      const timeE = c.session_time_entity || auto.time;
       const connE = c.connected_entity || auto.connected;
       const stateEnt = attrs.charger_state_entity && S[attrs.charger_state_entity];
       const raw = stateEnt ? String(stateEnt.state) : "";
@@ -807,9 +810,29 @@
         <path class="cable" d="M211 130 H 228 V 104 H 240"${charging ? ' marker-end="url(#ssFlow)"' : ""}/>
         <circle class="port" data-port="inv" cx="240" cy="104" r="0.01" fill="none"/>
       </svg>`;
+      // Charger read-outs (power / current / session / time) live on this slide,
+      // not the car slide: that avoids duplicating the car's own power/current
+      // tiles and keeps the inverter and car slides a similar height.
+      const r = (eid, lab, digits, icon) => {
+        const st = eid && S[eid];
+        if (!st) return "";
+        const v = num(st);
+        const u = st.attributes.unit_of_measurement || "";
+        const rv = UNAVAIL(st)
+          ? "—"
+          : `${v === null ? st.state : Number(v.toFixed(digits))} ${u}`.trim();
+        return `<div class="r"><ha-icon class="ri" icon="${icon}"></ha-icon><div class="rv">${rv}</div><div class="rk">${lab}</div></div>`;
+      };
+      let readout = r(powerE, txt.power, 2, "mdi:flash");
+      readout += r(currentE, txt.cur, 1, "mdi:sine-wave");
+      readout += r(sessE, txt.session, 1, "mdi:counter");
+      if (timeE && S[timeE])
+        readout += `<div class="r"><ha-icon class="ri" icon="mdi:timer-outline"></ha-icon><div class="rv">${UNAVAIL(S[timeE]) ? "—" : S[timeE].state}</div><div class="rk">${txt.time}</div></div>`;
+
       return `<div class="viz ${charging ? "charging" : ""}">
         <div class="stage">${svg}</div>
         <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
+        ${readout ? `<div class="readout">${readout}</div>` : ""}
       </div>`;
     }
 
@@ -1014,7 +1037,7 @@
         sl.toggleAttribute("inert", !on);
         sl.setAttribute("aria-hidden", on ? "false" : "true");
       });
-      deck.querySelectorAll(".dots .dot").forEach((d, i) => {
+      root.querySelectorAll(".dots .dot").forEach((d, i) => {
         const on = order[i] === active;
         d.classList.toggle("on", on);
         if (on) d.setAttribute("aria-current", "true");
@@ -1526,38 +1549,12 @@
       tiles += ct(c.car_odometer_entity, txt.odometer, "mdi:counter", 0);
       tiles += ct(c.car_temp_entity, txt.temp, "mdi:thermometer", 0);
 
-      // Charger read-outs (migrated from the inverter slide): the charger's own
-      // power / current / session / time. These reflect the charger, not the
-      // car, so they are not gated by the car's offline/stale state — each cell
-      // shows "—" when its own entity is missing or unavailable.
-      const auto = this._chargerReadouts(attrs);
-      const powerE = c.power_entity || auto.power;
-      const currentE = c.current_entity || auto.current;
-      const sessE = c.session_energy_entity || auto.session;
-      const timeE = c.session_time_entity || auto.time;
-      const rr = (eid, lab, digits, icon) => {
-        const st = eid && S[eid];
-        if (!st) return "";
-        const v = num(st);
-        const u = st.attributes.unit_of_measurement || "";
-        const rv = UNAVAIL(st)
-          ? "—"
-          : `${v === null ? st.state : Number(v.toFixed(digits))} ${u}`.trim();
-        return `<div class="r"><ha-icon class="ri" icon="${icon}"></ha-icon><div class="rv">${rv}</div><div class="rk">${lab}</div></div>`;
-      };
-      let readout = rr(powerE, txt.power, 2, "mdi:flash");
-      readout += rr(currentE, txt.cur, 1, "mdi:sine-wave");
-      readout += rr(sessE, txt.session, 1, "mdi:counter");
-      if (timeE && S[timeE])
-        readout += `<div class="r"><ha-icon class="ri" icon="mdi:timer-outline"></ha-icon><div class="rv">${UNAVAIL(S[timeE]) ? "—" : S[timeE].state}</div><div class="rk">${txt.time}</div></div>`;
-
       return `<div class="viz car ${charging && !offline ? "charging" : ""}">
         <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="ssCarCharge" color-interpolation-filters="sRGB"><feFlood class="car-charge-flood" result="fl"/><feBlend in="SourceGraphic" in2="fl" mode="multiply"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs></svg>
         <div class="car-hero"><i class="port car-port" data-port="car"></i>${carPic}</div>
         ${bar}
         <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
         ${tiles ? `<div class="tiles">${tiles}</div>` : ""}
-        ${readout ? `<div class="readout">${readout}</div>` : ""}
       </div>`;
     }
 
@@ -1640,11 +1637,13 @@
               `<button class="dot ${s === style ? "on" : ""}" data-dot="${i}" aria-label="${txt.slideDots[s] || s}"${s === style ? ' aria-current="true"' : ""}></button>`
           )
           .join("");
+        // Dots sit outside the deck so the deck's overflow:hidden (which clips
+        // the spanning cable) doesn't also clip them.
         viz = `<div class="deck" tabindex="0" role="group" aria-roledescription="carousel" aria-label="${txt.style}">
           <div class="track" style="transform:${this._trackTransform()}">${slides}</div>
           <svg class="cable-overlay" aria-hidden="true"><path/></svg>
-          <div class="dots">${dots}</div>
-        </div>`;
+        </div>
+        <div class="dots">${dots}</div>`;
       }
       const graphEnt =
         this._config.show_graph === false
