@@ -410,7 +410,8 @@
     }
     /* Swipe carousel: three slides in one flex track; the deck clips, its
        height is the tallest slide, so it stays stable across slides. */
-    .deck { position: relative; overflow: hidden; touch-action: pan-y; }
+    .deck { position: relative; overflow: hidden; touch-action: pan-y; user-select: none; }
+    .deck img { -webkit-user-drag: none; user-drag: none; }
     .track.dragging { transition: none; }
     .track { display: flex; align-items: stretch; transition: transform .35s ease; will-change: transform; }
     .slide { flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
@@ -991,7 +992,36 @@
       } catch (err) {
         /* storage may be unavailable */
       }
-      this._render();
+      // Navigate the mounted deck in place so the CSS track transition animates
+      // (a full re-render swaps in a fresh .track with no prior transform to
+      // animate from, which would hard-cut). Fall back to a full render only
+      // when the deck isn't mounted yet.
+      if (!this._applyActive()) this._render();
+    }
+    // Reflect the active slide on the live deck without rebuilding it: slide the
+    // track (transition runs), move the dots, hide the inactive slides from AT,
+    // and redraw the spanning cable.
+    _applyActive() {
+      const root = this.shadowRoot;
+      const deck = root && root.querySelector(".deck");
+      if (!deck) return false;
+      const track = deck.querySelector(".track");
+      if (track) track.style.transform = this._trackTransform();
+      const order = this._styleOrder();
+      const active = this._curStyle();
+      deck.querySelectorAll(".slide").forEach((sl) => {
+        const on = sl.dataset.slide === active;
+        sl.toggleAttribute("inert", !on);
+        sl.setAttribute("aria-hidden", on ? "false" : "true");
+      });
+      deck.querySelectorAll(".dots .dot").forEach((d, i) => {
+        const on = order[i] === active;
+        d.classList.toggle("on", on);
+        if (on) d.setAttribute("aria-current", "true");
+        else d.removeAttribute("aria-current");
+      });
+      this._cableRedraw();
+      return true;
     }
     // The one continuous cable: an overlay <path> in the deck's pixel space,
     // drawn between the inverter port (slide 1) and the car port (slide 2) and
@@ -1375,8 +1405,11 @@
 
     set hass(hass) {
       this._hass = hass;
-      // Skip the rebuild while a tooltip is open, so it doesn't flicker.
-      if (this._hovering) {
+      // Skip the rebuild while a tooltip is open (flicker) or a swipe is in
+      // progress (a rebuild would destroy the dragged track and kill the
+      // gesture). The deferred render is flushed when the tooltip closes or the
+      // drag ends.
+      if (this._hovering || this._dragging) {
         this._pending = true;
         return;
       }
@@ -1596,7 +1629,10 @@
       let viz = "";
       if (this._config.show_visual !== false) {
         const slides = order
-          .map((s) => `<div class="slide" data-slide="${s}">${slideBody[s]()}</div>`)
+          .map(
+            (s) =>
+              `<div class="slide" data-slide="${s}"${s === style ? ' aria-hidden="false"' : ' inert aria-hidden="true"'}>${slideBody[s]()}</div>`
+          )
           .join("");
         const dots = order
           .map(
@@ -1809,6 +1845,7 @@
             if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
             axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
             if (axis === "x") {
+              this._dragging = true;
               try {
                 deck.setPointerCapture(ev.pointerId);
               } catch (e) {
@@ -1837,12 +1874,19 @@
             } else if (dx >= thresh && idx > 0) {
               this._goToStyle(this._styleOrder()[idx - 1]);
             } else {
-              this._render();
+              // Snap back to the current slide in place (transition animates).
+              this._applyActive();
             }
           }
           sx = 0;
           sy = 0;
           axis = null;
+          this._dragging = false;
+          // Flush any hass update that arrived (and was deferred) mid-drag.
+          if (this._pending) {
+            this._pending = false;
+            this._render();
+          }
         };
         deck.addEventListener("pointerup", endDrag);
         deck.addEventListener("pointercancel", endDrag);

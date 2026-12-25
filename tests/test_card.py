@@ -80,6 +80,19 @@ def test_card_has_cable_overlay():
     assert "prefers-reduced-motion" in js
 
 
+def test_carousel_animates_in_place_and_is_drag_safe():
+    js = _card_js()
+    # Navigation updates the mounted deck in place so the CSS track transition runs
+    # (a full innerHTML rebuild would hard-cut, never animating the spanning cable).
+    assert "_applyActive" in js
+    # A background hass update is deferred while a drag is in progress.
+    assert "_dragging" in js
+    # Inactive slides are removed from the tab order / assistive tech.
+    assert "inert" in js
+    # The car image can't start a native ghost-drag that fights the swipe.
+    assert "user-drag" in js
+
+
 class _FakeResources:
     def __init__(self):
         self.items: list[dict] = []
