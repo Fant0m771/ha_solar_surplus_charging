@@ -444,6 +444,14 @@
     .glass { fill: var(--primary-color); opacity: .18; }
     .wheel { fill: var(--primary-text-color); }
     .wheel-i { fill: var(--card-background-color); }
+    .car-shadow { fill: var(--primary-text-color); opacity: .10; }
+    .rim { fill: var(--card-background-color); }
+    .hub { fill: var(--primary-text-color); }
+    .rim-spoke { stroke: var(--primary-text-color); stroke-width: 1.8; stroke-linecap: round; }
+    .car-line { fill: none; stroke: var(--primary-text-color); stroke-width: 3.4; stroke-linejoin: round; stroke-linecap: round; }
+    .car-fill { fill: var(--primary-color); }
+    .car-cut { fill: var(--card-background-color); }
+    .lamp { fill: var(--primary-text-color); opacity: .85; }
     /* inverter "screen": a Deye-style LCD with four full-circle gauges */
     .inv-screen { fill: #ffffff; stroke: #15181d; stroke-width: 3; }
     .inv-ring { fill: none; stroke: #20262f; stroke-width: 5; stroke-linecap: round; }
@@ -813,29 +821,69 @@
     }
 
     _car_svg(v) {
+      // Click the graphic to cycle these. All draw in the same ~x[150..322],
+      // y[40..112] box (pre-scaled by the <g> transform) so the cable still meets
+      // the car. Monochrome, themed via the .car-* classes.
+      const alloy = (cx, cy, r = 15) => {
+        let spokes = "";
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+          const x2 = (cx + Math.cos(a) * (r - 5)).toFixed(1);
+          const y2 = (cy + Math.sin(a) * (r - 5)).toFixed(1);
+          spokes += `<line class="rim-spoke" x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}"/>`;
+        }
+        return `<circle class="wheel" cx="${cx}" cy="${cy}" r="${r}"/>
+          <circle class="rim" cx="${cx}" cy="${cy}" r="${(r - 4.5).toFixed(1)}"/>
+          ${spokes}<circle class="hub" cx="${cx}" cy="${cy}" r="2.6"/>`;
+      };
+
       if (v === 1)
-        // Crossover / SUV
+        // B — schematic top view (plan), nose to the right
         return `
-        <circle class="wheel" cx="188" cy="96" r="14"/><circle class="wheel-i" cx="188" cy="96" r="6"/>
-        <circle class="wheel" cx="278" cy="96" r="14"/><circle class="wheel-i" cx="278" cy="96" r="6"/>
-        <path class="carbody" d="M158 94 L158 64 Q158 56 168 54 L182 54 Q190 38 210 37 L276 37 Q290 38 298 56 L308 60 Q316 62 316 74 L316 94 Z"/>
-        <path class="glass" d="M192 52 Q198 43 210 43 L230 43 L230 52 Z"/>
-        <path class="glass" d="M236 43 L272 43 Q284 44 290 52 L236 52 Z"/>`;
+        <ellipse class="car-shadow" cx="240" cy="78" rx="88" ry="30"/>
+        <rect class="wheel" x="186" y="46" width="17" height="9" rx="3.5"/>
+        <rect class="wheel" x="270" y="46" width="17" height="9" rx="3.5"/>
+        <rect class="wheel" x="186" y="99" width="17" height="9" rx="3.5"/>
+        <rect class="wheel" x="270" y="99" width="17" height="9" rx="3.5"/>
+        <path class="carbody" d="M178 52 L286 52 Q310 54 320 77 Q310 100 286 102 L178 102 Q162 99 162 77 Q162 55 178 52 Z"/>
+        <path class="glass" d="M262 60 L288 67 Q293 77 288 87 L262 94 Z"/>
+        <path class="glass" d="M210 60 L190 67 Q185 77 190 87 L210 94 Z"/>
+        <rect class="glass" x="214" y="59" width="46" height="5" rx="2.5"/>
+        <rect class="glass" x="214" y="90" width="46" height="5" rx="2.5"/>`;
       if (v === 2)
-        // Hatchback / compact
+        // C — front view
         return `
-        <circle class="wheel" cx="196" cy="94" r="12.5"/><circle class="wheel-i" cx="196" cy="94" r="5.5"/>
-        <circle class="wheel" cx="266" cy="94" r="12.5"/><circle class="wheel-i" cx="266" cy="94" r="5.5"/>
-        <path class="carbody" d="M162 92 L162 72 Q162 64 172 62 L190 62 Q198 42 222 42 L250 42 Q274 44 298 76 L300 92 Z"/>
-        <path class="glass" d="M198 60 Q204 49 220 49 L233 49 L233 60 Z"/>
-        <path class="glass" d="M239 49 L250 49 Q266 50 282 60 L239 60 Z"/>`;
-      // Sedan (default)
+        <ellipse class="car-shadow" cx="240" cy="108" rx="66" ry="5"/>
+        <rect class="wheel" x="182" y="96" width="17" height="13" rx="3.5"/>
+        <rect class="wheel" x="281" y="96" width="17" height="13" rx="3.5"/>
+        <path class="carbody" d="M186 104 L186 70 Q186 54 206 50 L212 44 Q216 40 224 40 L256 40 Q264 40 268 44 L274 50 Q294 54 294 70 L294 104 Z"/>
+        <path class="glass" d="M214 50 Q218 46 226 46 L254 46 Q262 46 266 50 L270 64 L210 64 Z"/>
+        <rect class="lamp" x="192" y="72" width="22" height="8" rx="3"/>
+        <rect class="lamp" x="266" y="72" width="22" height="8" rx="3"/>
+        <rect class="lamp" x="214" y="94" width="52" height="7" rx="3"/>`;
+      if (v === 3)
+        // D — minimal single-stroke line art
+        return `
+        <path class="car-line" d="M156 96 L156 80 Q156 72 166 70 L186 66 Q196 48 218 47 L266 47 Q286 48 296 66 L314 70 Q322 73 322 84 L322 96"/>
+        <path class="car-line" d="M200 66 Q208 52 222 51 L262 51 Q278 52 286 65"/>
+        <circle class="car-line" cx="192" cy="96" r="14"/>
+        <circle class="car-line" cx="276" cy="96" r="14"/>`;
+      if (v === 4)
+        // E — flat fill in the accent colour, window cut-outs
+        return `
+        <ellipse class="car-shadow" cx="236" cy="110" rx="80" ry="5"/>
+        <path class="car-fill" d="M150 96 L150 78 Q150 70 160 67 L182 63 Q191 45 214 44 L268 44 Q287 45 297 63 L313 68 Q323 71 323 82 L323 96 Z"/>
+        <path class="car-cut" d="M197 62 Q203 50 216 49 L235 49 L235 62 Z"/>
+        <path class="car-cut" d="M241 49 L266 49 Q283 50 291 61 L241 61 Z"/>
+        <circle class="wheel" cx="192" cy="96" r="15"/><circle class="car-cut" cx="192" cy="96" r="6"/>
+        <circle class="wheel" cx="276" cy="96" r="15"/><circle class="car-cut" cx="276" cy="96" r="6"/>`;
+      // A (default) — refined side profile (modern crossover) with alloy wheels
       return `
-        <circle class="wheel" cx="190" cy="94" r="13"/><circle class="wheel-i" cx="190" cy="94" r="5.5"/>
-        <circle class="wheel" cx="272" cy="94" r="13"/><circle class="wheel-i" cx="272" cy="94" r="5.5"/>
-        <path class="carbody" d="M160 92 L160 70 Q160 62 170 60 L186 60 Q198 40 220 40 L258 40 Q280 40 292 62 L304 66 Q312 68 312 78 L312 92 Z"/>
-        <path class="glass" d="M194 58 Q201 47 216 47 L231 47 L231 58 Z"/>
-        <path class="glass" d="M237 47 L256 47 Q275 47 285 58 L237 58 Z"/>`;
+        <ellipse class="car-shadow" cx="236" cy="110" rx="80" ry="5"/>
+        ${alloy(192, 96, 15)}${alloy(276, 96, 15)}
+        <path class="carbody" d="M150 96 L150 78 Q150 70 160 67 L182 63 Q191 45 214 44 L268 44 Q287 45 297 63 L313 68 Q323 71 323 82 L323 96 Z"/>
+        <path class="glass" d="M197 62 Q203 50 216 49 L235 49 L235 62 Z"/>
+        <path class="glass" d="M241 49 L266 49 Q283 50 291 61 L241 61 Z"/>`;
     }
 
     // Charger readout entities for the card. Prefer the ones the integration
@@ -1743,7 +1791,7 @@
       if (carPick && !this._config.car_image) {
         carPick.style.cursor = "pointer";
         carPick.onclick = () => {
-          this._car = ((this._car || 0) + 1) % 3;
+          this._car = ((this._car || 0) + 1) % 5;
           try {
             localStorage.setItem("solar_surplus_charging_car", String(this._car));
           } catch (e) {
