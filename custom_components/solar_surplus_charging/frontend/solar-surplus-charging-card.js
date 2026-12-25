@@ -732,7 +732,7 @@
       const edge = (g, on, into) => {
         const left = g.x < C.x;
         const topG = g.y < C.y;
-        const gx = left ? g.x + R + 2 : g.x - R - 2;
+        const gx = left ? g.x + R + 10 : g.x - R - 10;
         const bendX = left ? C.x - 24 : C.x + 24;
         const entryY = C.y + (topG ? -6 : 6); // separate top/bottom so lines don't merge
         const cEnd = left ? C.x - 16 : C.x + 16;
