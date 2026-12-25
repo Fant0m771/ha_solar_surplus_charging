@@ -410,7 +410,8 @@
     }
     /* Swipe carousel: three slides in one flex track; the deck clips, its
        height is the tallest slide, so it stays stable across slides. */
-    .deck { position: relative; overflow: hidden; }
+    .deck { position: relative; overflow: hidden; touch-action: pan-y; }
+    .track.dragging { transition: none; }
     .track { display: flex; align-items: stretch; transition: transform .35s ease; will-change: transform; }
     .slide { flex: 0 0 100%; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
     .dots { display: flex; justify-content: center; gap: 7px; margin-top: 8px; }
@@ -1752,7 +1753,7 @@
         d.onclick = () => this._goToStyle(this._styleOrder()[Number(d.dataset.dot)]);
       });
       const deck = root.querySelector(".deck");
-      if (deck)
+      if (deck) {
         deck.addEventListener("keydown", (ev) => {
           if (ev.key === "ArrowLeft") {
             ev.preventDefault();
@@ -1762,6 +1763,70 @@
             stepStyle(1);
           }
         });
+        // Pointer swipe/drag. Capture only a mostly-horizontal drag so a
+        // mostly-vertical one still scrolls the page (touch-action: pan-y).
+        const track = deck.querySelector(".track");
+        let sx = 0,
+          sy = 0,
+          axis = null,
+          w = 0,
+          idx = 0,
+          last = 0;
+        deck.addEventListener("pointerdown", (ev) => {
+          if (ev.button !== undefined && ev.button !== 0) return;
+          sx = ev.clientX;
+          sy = ev.clientY;
+          axis = null;
+          w = deck.clientWidth || 1;
+          idx = this._slideIndex();
+          last = this._styleOrder().length - 1;
+        });
+        deck.addEventListener("pointermove", (ev) => {
+          if (sx === 0 && sy === 0 && axis === null) return;
+          const dx = ev.clientX - sx;
+          const dy = ev.clientY - sy;
+          if (axis === null) {
+            if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+            axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+            if (axis === "x") {
+              try {
+                deck.setPointerCapture(ev.pointerId);
+              } catch (e) {
+                /* ignore */
+              }
+              if (track) track.classList.add("dragging");
+            }
+          }
+          if (axis !== "x") return;
+          ev.preventDefault();
+          // Rubber-band at the ends.
+          let d = dx;
+          if ((idx === 0 && dx > 0) || (idx === last && dx < 0)) d = dx * 0.3;
+          this._dragDX = d;
+          if (track) track.style.transform = this._trackTransform();
+          this._cableRedraw?.();
+        });
+        const endDrag = (ev) => {
+          if (axis === "x") {
+            const dx = ev.clientX - sx;
+            if (track) track.classList.remove("dragging");
+            const thresh = w * 0.2;
+            this._dragDX = 0;
+            if (dx <= -thresh && idx < last) {
+              this._goToStyle(this._styleOrder()[idx + 1]);
+            } else if (dx >= thresh && idx > 0) {
+              this._goToStyle(this._styleOrder()[idx - 1]);
+            } else {
+              this._render();
+            }
+          }
+          sx = 0;
+          sy = 0;
+          axis = null;
+        };
+        deck.addEventListener("pointerup", endDrag);
+        deck.addEventListener("pointercancel", endDrag);
+      }
       if (this._config.weather_entity) this._ensureForecast(this._config.weather_entity);
       root.querySelectorAll('.modes button').forEach((btn) => {
         btn.onclick = () =>

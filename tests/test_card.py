@@ -41,6 +41,17 @@ def test_card_has_carousel_deck():
     assert '["station", "car", "flow"]' in js
 
 
+def test_card_has_pointer_drag():
+    js = _card_js()
+    # Pointer-based swipe/drag over the deck.
+    assert "pointerdown" in js
+    assert "pointermove" in js
+    assert "pointerup" in js
+    # Horizontal-vs-vertical guard so vertical page scroll is not hijacked.
+    assert "Math.abs" in js
+    assert "touch-action: pan-y" in js
+
+
 class _FakeResources:
     def __init__(self):
         self.items: list[dict] = []
