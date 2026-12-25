@@ -700,8 +700,8 @@
           <path class="inv-ring" d="M${sx.toFixed(1)} ${sy.toFixed(1)} A ${R} ${R} 0 1 1 ${tx.toFixed(1)} ${ty.toFixed(1)}"/>
           ${f > 0.004 ? `<path class="inv-prog" d="M${sx.toFixed(1)} ${sy.toFixed(1)} A ${R} ${R} 0 ${sweep * f > 180 ? 1 : 0} 1 ${ex.toFixed(1)} ${ey.toFixed(1)}"/>` : ""}
           ${cap(sx, sy)}${f > 0.985 ? cap(tx, ty) : ""}
-          <text class="inv-scale" x="${(sx - 2).toFixed(1)}" y="${(sy + 5).toFixed(1)}" text-anchor="end">0</text>
-          <text class="inv-scale" x="${(tx + 2).toFixed(1)}" y="${(ty + 5).toFixed(1)}" text-anchor="start">${scaleTxt}</text>
+          <text class="inv-scale" x="${(sx - 4).toFixed(1)}" y="${(sy + 9).toFixed(1)}" text-anchor="end">0</text>
+          <text class="inv-scale" x="${(tx + 4).toFixed(1)}" y="${(ty + 9).toFixed(1)}" text-anchor="start">${scaleTxt}</text>
           ${top ? `<text class="inv-top" x="${cx}" y="${cy - 17}" text-anchor="middle">${top}</text>` : ""}
           <g transform="translate(${cx},${cy + (top ? -3 : -9)})">${icon}</g>
           <text class="inv-val2" x="${cx}" y="${cy + (top ? 16 : 12)}" text-anchor="middle">${val}</text>
