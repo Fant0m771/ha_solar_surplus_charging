@@ -745,7 +745,7 @@
         if (!into) pts = pts.slice().reverse();
         const d = pts.map((p, i) => `${i ? "L" : "M"} ${p[0]} ${p[1]}`).join(" ");
         const dot = on
-          ? `<rect class="inv-dot" x="-1.6" y="-1.6" width="3.2" height="3.2" rx=".6"><animateMotion dur="1.5s" repeatCount="indefinite" calcMode="linear" path="${d}"/></rect>`
+          ? `<circle class="inv-dot" r="2.4"><animateMotion dur="1.6s" repeatCount="indefinite" calcMode="linear" path="${d}"/></circle><circle class="inv-dot" r="1.2"><animateMotion dur="1.6s" begin="-0.8s" repeatCount="indefinite" calcMode="linear" path="${d}"/></circle>`
           : "";
         return `<path class="inv-edge ${on ? "on" : ""}" d="${d}" ${on ? 'marker-end="url(#ssFlow)"' : ""}/>${dot}`;
       };
@@ -873,7 +873,7 @@
         ${offGridMark}
         <circle class="inv-c-ring ${hubCls}" cx="${C.x}" cy="${C.y}" r="13"/>
         <text class="inv-run ${hubCls}" x="${C.x}" y="${C.y}" text-anchor="middle" dominant-baseline="central">${runTxt}</text>
-        <path class="cable" d="M211 130 H 228 V 104 H 240"${charging ? ' marker-end="url(#ssFlow)"' : ""}/>
+        <path class="cable" d="M211 130 H 228 V 90 H 240"${charging ? ' marker-end="url(#ssFlow)"' : ""}/>
       </svg>`;
       // Charger read-outs (power / current / session / time) live on this slide,
       // not the car slide: that avoids duplicating the car's own power/current
