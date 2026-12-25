@@ -485,12 +485,12 @@
     .stage.lcd-day {
       --lcd-bg: #d7ddd1; --lcd-frame: #aeb6a7; --lcd-ring: #171c24;
       --lcd-ico: #20262f; --lcd-ico-neg: #d7ddd1; --lcd-accent: var(--flow);
-      --lcd-scale: #6b7280; --lcd-flow: #9098a0; --lcd-clock: var(--flow);
+      --lcd-scale: #6b7280; --lcd-flow: #9098a0;
     }
     .stage.lcd-night {
       --lcd-bg: #1c1026; --lcd-frame: #000000; --lcd-ring: #ffffff;
       --lcd-ico: #ffffff; --lcd-ico-neg: #1c1026; --lcd-accent: #d63bd6;
-      --lcd-scale: #e8e0ee; --lcd-flow: #8a7d94; --lcd-clock: #ffffff;
+      --lcd-scale: #e8e0ee; --lcd-flow: #8a7d94;
     }
     .inv-screen { fill: var(--lcd-bg); stroke: var(--lcd-frame); stroke-width: 3; }
     .inv-ring { fill: none; stroke: var(--lcd-ring); stroke-width: 6; stroke-linecap: round; }
@@ -500,14 +500,13 @@
     .inv-top { font-size: 8px; font-weight: 800; fill: var(--lcd-accent); }
     .inv-unit { font-size: 5.5px; font-weight: 700; fill: var(--lcd-scale); letter-spacing: .3px; }
     .inv-scale { font-size: 6px; font-weight: 700; fill: var(--lcd-scale); }
-    .inv-clock { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 8px; font-weight: 800; fill: var(--lcd-clock); letter-spacing: .2px; }
+    .inv-clock { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 8px; font-weight: 800; fill: var(--lcd-ico); letter-spacing: .2px; }
     .inv-wk { letter-spacing: .4px; }
     .inv-gear { stroke: var(--lcd-ico); stroke-width: 1.3; fill: none; stroke-linecap: round; }
     .inv-gear-h { fill: var(--lcd-ico); stroke: none; }
     .inv-ico { fill: var(--lcd-ico); }
     .inv-ico-dk { stroke: var(--lcd-ico-neg); stroke-width: 1.1; stroke-linecap: round; fill: var(--lcd-ico-neg); }
     .inv-ico-s { fill: none; stroke: var(--lcd-ico); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-    .inv-ico-fill { fill: var(--lcd-accent); }
     .inv-conv { fill: none; stroke: #c76a60; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
     .inv-c-ring { fill: none; stroke: var(--lcd-accent); stroke-width: 3; }
     .inv-c-ring.err { stroke: #e5534b; }
@@ -675,7 +674,6 @@
       const maxW = (Number(c.max_power) || 0) * 1000;
       const scale =
         maxW > 0 ? maxW : Math.max(Math.abs(pvW || 0), Math.abs(gW || 0), Math.abs(loadW || 0), 1000);
-      const battSoc = soc === null ? 0 : Math.max(0, Math.min(1, soc / 100));
       const maxKw = Math.max(1, Math.ceil(scale / 1000));
       const gv = (w) => (w === null ? "—" : (w / 1000).toFixed(2)); // kW, 2 decimals
 
@@ -720,12 +718,11 @@
         <line x1="-4.6" y1="-4.5" x2="3.8" y2="0.5"/><line x1="4.6" y1="-4.5" x2="-3.8" y2="0.5"/>
         <line x1="-6.2" y1="0.5" x2="3" y2="7"/><line x1="6.2" y1="0.5" x2="-3" y2="7"/>
         <line x1="-6.6" y1="7" x2="6.6" y2="7"/></g>`;
-      const icoBatt = `<g class="inv-ico-s"><rect x="-8" y="-5" width="16" height="11" rx="1.8"/></g>
-        <rect class="inv-ico" x="-2" y="-7.2" width="4" height="2.4" rx=".6"/>
-        <rect class="inv-ico-fill" x="-6.5" y="-3.3" width="${(13 * battSoc).toFixed(1)}" height="6.6" rx="1"/>
-        <path class="inv-ico-dk" d="M1.6 -3.6 L-2.6 0.9 L0.2 0.9 L-0.8 4.2 L3.2 -0.4 L0.4 -0.4 Z"/>`;
-      const icoHome = `<g class="inv-ico"><path d="M-11 0.5 L0 -10 L11 0.5 Z"/><rect x="-8" y="0.5" width="16" height="10" rx="1"/><rect x="3.4" y="-7.8" width="2.6" height="4.6"/></g>
-        <g class="inv-ico-dk"><rect x="-5.4" y="3.2" width="3.8" height="4.4" rx=".5"/><rect x="1.6" y="3.2" width="3.8" height="4.4" rx=".5"/></g>`;
+      const icoBatt = `<g class="inv-ico-s"><rect x="-8.5" y="-5" width="17" height="11" rx="2"/></g>
+        <rect class="inv-ico" x="-2.2" y="-7" width="4.4" height="2.4" rx=".6"/>
+        <path class="inv-ico" d="M1.6 -3.4 L-2.9 1.4 L-0.2 1.4 L-1.6 4.6 L3.1 -0.6 L0.4 -0.6 Z"/>`;
+      const icoHome = `<g class="inv-ico"><path d="M-11 0 L0 -10.5 L11 0 Z"/><rect x="-8.5" y="0" width="17" height="10.5" rx="1"/><rect x="-6.6" y="-6.4" width="2.7" height="4.4"/></g>
+        <g class="inv-ico-dk"><rect x="-2.4" y="3.6" width="4.8" height="6.9" rx=".6"/></g>`;
 
       // gauge + centre geometry
       const PV = { x: 48, y: 50 },
