@@ -547,6 +547,7 @@
     .viz.station .readout .rk, .viz.station .readout .ri { color: #aab3c4; }
     .inv-car-a { fill: var(--flow); }
     .inv-car-l { fill: var(--flow); font-size: 13px; font-weight: 700; letter-spacing: .5px; text-anchor: middle; }
+    .inv-car-kw { fill: var(--flow); font-size: 11px; font-weight: 600; text-anchor: middle; }
     .viz.charging .cable { stroke: var(--flow); }
 
     /* header tools: style toggle, fullscreen, weather */
@@ -809,10 +810,16 @@
         </g>`;
 
       // Car branch: a cable leaving the hub to the right edge (toward the car).
-      // Turns green and shows a "CAR" label + arrow while the car is charging.
+      // Turns solid green and shows "CAR" + the charge power while charging.
+      const carW = watts(powerE);
+      const carKwStr = carW === null ? "" : `${(carW / 1000).toFixed(2)} kW`;
       const carBranch = `<path class="cable" d="M224 150H392"/>${
         charging
-          ? `<path class="inv-car-a" d="M385 146L392 150L385 154Z"/><text class="inv-car-l" x="282" y="143">CAR</text>`
+          ? `<path class="inv-car-a" d="M385 146L392 150L385 154Z"/><text class="inv-car-l" x="282" y="143">CAR</text>${
+              carKwStr
+                ? `<text class="inv-car-kw" x="282" y="167">${carKwStr}</text>`
+                : ""
+            }`
           : ""
       }`;
 
