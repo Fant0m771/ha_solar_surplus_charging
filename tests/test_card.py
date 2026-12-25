@@ -52,6 +52,14 @@ def test_card_has_pointer_drag():
     assert "touch-action: pan-y" in js
 
 
+def test_station_slide_has_inv_port_no_car():
+    js = _card_js()
+    # The inverter slide exposes the cable's inverter-end port anchor.
+    assert 'data-port="inv"' in js
+    # The car graphic is gone from the inverter (station) slide.
+    assert 'class="car-pick"' not in js
+
+
 class _FakeResources:
     def __init__(self):
         self.items: list[dict] = []
