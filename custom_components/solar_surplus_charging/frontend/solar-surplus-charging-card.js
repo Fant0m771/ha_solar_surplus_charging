@@ -522,7 +522,7 @@
     .inv-run.err { fill: #e5534b; }
     .inv-edge { fill: none; stroke: var(--lcd-flow); stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
     .inv-dot { fill: var(--lcd-accent); }
-    .inv-edge.on { stroke: var(--lcd-ico); }
+    .inv-edge.on { stroke: var(--lcd-flow); }
     .inv-vedge { fill: none; stroke: var(--lcd-flow); stroke-width: 1.5; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
     .inv-vedge.on { stroke: var(--lcd-accent); }
     .inv-car { fill: none; stroke: var(--flow); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -851,7 +851,7 @@
 
       const svg = `<svg viewBox="0 0 240 174" role="img" aria-label="${svgLabel}">
         <defs><marker id="ssFlow" markerWidth="5" markerHeight="5" refX="2.4" refY="2.5" orient="auto">
-          <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--lcd-ico)"/></marker>
+          <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--lcd-accent)"/></marker>
           <marker id="ssFlowA" markerWidth="5" markerHeight="5" refX="2.4" refY="2.5" orient="auto">
           <path d="M0 0 L5 2.5 L0 5 Z" fill="var(--lcd-accent)"/></marker>
           <filter id="ssCarCharge" color-interpolation-filters="sRGB">
