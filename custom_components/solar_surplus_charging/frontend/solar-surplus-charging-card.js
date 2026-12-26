@@ -545,10 +545,8 @@
     .viz.station.charging .state .dot { background: var(--flow); }
     .viz.station .readout .rv { color: #eef1f6; }
     .viz.station .readout .rk, .viz.station .readout .ri { color: #aab3c4; }
-    .inv-car-a { fill: var(--flow); }
     .inv-car-l { fill: var(--flow); font-size: 13px; font-weight: 700; letter-spacing: .5px; text-anchor: middle; }
-    .inv-car-kw { fill: var(--flow); font-size: 11px; font-weight: 600; text-anchor: middle; }
-    .viz.charging .cable { stroke: var(--flow); }
+    .viz.station .cable { stroke: var(--flow); stroke-width: 4; }
 
     /* header tools: style toggle, fullscreen, weather */
     .tools { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
@@ -744,8 +742,32 @@
       // exiting left, the upper one ending in a small plug.
       const icoMicro = `<rect x="-14" y="-10" width="28" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M-14 0H14" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M-5-6H5M-5-3H5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M-5 5q1.5-2.6 3 0t3 0" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M-14-5H-26M-14 5H-26" fill="none" stroke="var(--lcd-ink)" stroke-width="1.6"/><path d="M-23-8V-2M-20-8V-2" fill="none" stroke="var(--lcd-ink)" stroke-width="1.6"/>`;
       const maxLbl = maxKw.toFixed(1);
+      // Colour a value green→red by its load fraction, sampling the same stops as
+      // the gauge fill gradient (#deye-lcd-arc): low load = green, full = red.
+      const arcStops = [
+        [0, 58, 219, 54],
+        [0.24, 38, 167, 59],
+        [0.48, 110, 145, 51],
+        [0.66, 168, 145, 49],
+        [0.83, 202, 120, 37],
+        [1, 188, 62, 43],
+      ];
+      const arcColor = (frac) => {
+        const g = Math.max(0, Math.min(1, frac || 0));
+        for (let i = 1; i < arcStops.length; i++) {
+          const a = arcStops[i - 1];
+          const b = arcStops[i];
+          if (g <= b[0]) {
+            const t = (g - a[0]) / (b[0] - a[0] || 1);
+            const c = (j) => Math.round(a[j] + (b[j] - a[j]) * t);
+            return `rgb(${c(1)},${c(2)},${c(3)})`;
+          }
+        }
+        return "rgb(188,62,43)";
+      };
       const dial = (pos, frac, valStr, icon, socStr) => {
         const f = Math.max(0, Math.min(1, frac || 0));
+        const na = valStr === "\u2014";
         return `<g transform="translate(${pos[0]} ${pos[1]})">
           <path class="inv-track" d="${arcD(0, 1)}"/>
           ${f > 0.004 ? `<path class="inv-fill" d="${arcD(0, f)}" stroke="url(#deye-lcd-arc)"/>` : ""}
@@ -753,7 +775,7 @@
           ${socStr ? `<text class="inv-soc" x="0" y="-10">${socStr}</text>` : ""}
           <text class="inv-scale" x="-46" y="46" text-anchor="middle">0</text>
           <text class="inv-scale" x="47" y="46" text-anchor="middle">${maxLbl}</text>
-          <text class="inv-val${valStr === "\u2014" ? " na" : ""}" x="0" y="46">${valStr}</text>
+          <text class="inv-val${na ? " na" : ""}" x="0" y="46"${na ? "" : ` style="fill:${arcColor(f)}"`}>${valStr}</text>
           <text class="inv-unit" x="0" y="57">KW</text>
         </g>`;
       };
@@ -809,19 +831,13 @@
           ${trail("M202 77V116", "forward")}${trail("M202 77V116", "backward")}
         </g>`;
 
-      // Car branch: a cable leaving the hub to the right edge (toward the car).
-      // Turns solid green and shows "CAR" + the charge power while charging.
-      const carW = watts(powerE);
-      const carKwStr = carW === null ? "" : `${(carW / 1000).toFixed(2)} kW`;
-      const carBranch = `<path class="cable" d="M224 150H392"/>${
-        charging
-          ? `<path class="inv-car-a" d="M385 146L392 150L385 154Z"/><text class="inv-car-l" x="282" y="143">CAR</text>${
-              carKwStr
-                ? `<text class="inv-car-kw" x="282" y="167">${carKwStr}</text>`
-                : ""
-            }`
-          : ""
-      }`;
+      // Car branch: while charging, a thick solid green line runs from the centre
+      // hub down to the Home gauge, parallel to (and not crossing) the dotted
+      // house-load connector, with one exit from the hub and one entry to the
+      // Home node, no arrowhead. Nothing is drawn when the car is not charging.
+      const carBranch = charging
+        ? `<path class="cable" d="M233 160H250V210H278"/><text class="inv-car-l" x="262" y="226">${(txt.car || "Car").toUpperCase()}</text>`
+        : "";
 
       // Centre hub: running "ON" by default (like the real screen); "ERR" only
       // when a mapped fault sensor reports a fault.
@@ -866,8 +882,8 @@
         <circle class="inv-status ${hubCls}" cx="202" cy="142" r="25"/>
         <text class="inv-run ${hubCls ? "err" : "on"}" x="202" y="148">${runTxt}</text>
         ${dial(GA, pvW === null ? 0 : pvW / scale, gv(pvW), icoSolar)}
-        ${dial(GG, gW === null ? 0 : Math.abs(gW) / scale, gv(gW === null ? null : Math.abs(gW)), icoGrid)}
-        ${dial(GB, bW === null ? 0 : Math.abs(bW) / scale, gv(bW === null ? null : Math.abs(bW)), icoBatt, soc === null ? "" : `${Math.round(soc)}%`)}
+        ${dial(GG, gW === null ? 0 : Math.abs(gW) / scale, gv(gW), icoGrid)}
+        ${dial(GB, bW === null ? 0 : Math.abs(bW) / scale, gv(bW), icoBatt, soc === null ? "" : `${Math.round(soc)}%`)}
         ${dial(GH, loadW === null ? 0 : Math.abs(loadW) / scale, gv(loadW === null ? null : Math.abs(loadW)), icoHome)}
         ${carBranch}
       </svg>`;
