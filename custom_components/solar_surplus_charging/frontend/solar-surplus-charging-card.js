@@ -1614,13 +1614,15 @@
       // The "won't turn on" claim would be false then — don't show it.
       const schedOn = !!(e.schedule && S[e.schedule] && S[e.schedule].state === "on");
       if (schedOn) {
-        const toMin = (eid) => {
+        // Seconds-of-day, matching the controller (its schedule times keep
+        // seconds, e.g. 08:00:30).
+        const toSec = (eid) => {
           const st = eid && S[eid];
-          const m = st && !UNAVAIL(st) && /^(\d{1,2}):(\d{2})/.exec(st.state);
-          return m ? +m[1] * 60 + +m[2] : null;
+          const m = st && !UNAVAIL(st) && /^(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(st.state);
+          return m ? +m[1] * 3600 + +m[2] * 60 + (+m[3] || 0) : null;
         };
-        const start = toMin(e.schedule_start);
-        const stop = toMin(e.schedule_stop);
+        const start = toSec(e.schedule_start);
+        const stop = toSec(e.schedule_stop);
         // Compare against Home Assistant's local time (the controller's), not the
         // browser's — they can differ when viewing remotely from another zone.
         const tz = this._hass && this._hass.config && this._hass.config.time_zone;
@@ -1631,13 +1633,13 @@
             hourCycle: "h23",
             hour: "2-digit",
             minute: "2-digit",
+            second: "2-digit",
           }).formatToParts(new Date());
-          now =
-            (+p.find((x) => x.type === "hour").value % 24) * 60 +
-            +p.find((x) => x.type === "minute").value;
+          const pick = (type) => +p.find((x) => x.type === type).value;
+          now = (pick("hour") % 24) * 3600 + pick("minute") * 60 + pick("second");
         } catch (err) {
           const d = new Date();
-          now = d.getHours() * 60 + d.getMinutes();
+          now = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
         }
         const within =
           start === null || stop === null || start === stop
