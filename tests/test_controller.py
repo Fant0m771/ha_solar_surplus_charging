@@ -1,7 +1,13 @@
 """The pure control law (decide) — no Home Assistant needed."""
 
+from datetime import time as dtime
+
 from custom_components.solar_surplus_charging.const import Status
-from custom_components.solar_surplus_charging.coordinator import auto_start_tick, decide
+from custom_components.solar_surplus_charging.coordinator import (
+    auto_start_tick,
+    decide,
+    within_window,
+)
 
 
 def d(**kw):
@@ -166,3 +172,61 @@ def test_auto_start_off_never_fires_but_keeps_arm():
     # With the feature off it never enables, but a pending crossing is kept so
     # turning it on later behaves correctly.
     assert a(auto_start=False, armed=True, soc=95, threshold=90) == (False, True)
+
+
+# --- time-window schedule ---
+
+
+def test_within_window_normal_inside():
+    assert within_window(dtime(12, 0), dtime(7, 0), dtime(23, 0)) is True
+
+
+def test_within_window_normal_at_start_inclusive():
+    assert within_window(dtime(7, 0), dtime(7, 0), dtime(23, 0)) is True
+
+
+def test_within_window_normal_at_stop_exclusive():
+    assert within_window(dtime(23, 0), dtime(7, 0), dtime(23, 0)) is False
+
+
+def test_within_window_normal_outside():
+    assert within_window(dtime(2, 0), dtime(7, 0), dtime(23, 0)) is False
+
+
+def test_within_window_wrap_after_start():
+    assert within_window(dtime(23, 30), dtime(22, 0), dtime(6, 0)) is True
+
+
+def test_within_window_wrap_before_stop():
+    assert within_window(dtime(2, 0), dtime(22, 0), dtime(6, 0)) is True
+
+
+def test_within_window_wrap_in_gap():
+    assert within_window(dtime(12, 0), dtime(22, 0), dtime(6, 0)) is False
+
+
+def test_within_window_equal_always_on():
+    assert within_window(dtime(3, 0), dtime(8, 0), dtime(8, 0)) is True
+
+
+def test_scheduled_off_hands_off():
+    r = d(scheduled_off=True)
+    assert r.status == Status.SCHEDULED_OFF.value
+    assert r.current is None
+    assert r.pause is None  # not paused -> touch nothing
+    assert r.disable is False
+
+
+def test_scheduled_off_releases_pause():
+    r = d(scheduled_off=True, paused=True)
+    assert r.status == Status.SCHEDULED_OFF.value
+    assert r.pause is False  # release the stop-switch so the charger can run
+
+
+def test_scheduled_off_priority_over_soc_gate():
+    r = d(mode="solar_only", soc=50, soc_start=95, scheduled_off=True)
+    assert r.status == Status.SCHEDULED_OFF.value
+
+
+def test_scheduled_off_ignored_when_disabled():
+    assert d(enabled=False, scheduled_off=True).status == Status.DISABLED.value

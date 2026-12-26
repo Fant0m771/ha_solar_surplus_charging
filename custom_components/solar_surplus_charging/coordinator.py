@@ -11,6 +11,7 @@ import asyncio
 import logging
 import math
 from dataclasses import dataclass
+from datetime import time
 
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
@@ -20,6 +21,7 @@ from homeassistant.helpers.event import (
     async_track_state_change_event,
     async_track_time_interval,
 )
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CHARGING_STATE,
@@ -34,6 +36,9 @@ from .const import (
     CONF_PV_POWER,
     DEFAULT_ENABLED,
     DEFAULT_MODE,
+    DEFAULT_SCHEDULE_ENABLED,
+    DEFAULT_SCHEDULE_START,
+    DEFAULT_SCHEDULE_STOP,
     DOMAIN,
     FALLBACK_MAX_CURRENT,
     FALLBACK_MIN_CURRENT,
@@ -63,6 +68,19 @@ class Decision:
     notify: bool = False  # send a one-time notification
 
 
+def within_window(now: time, start: time, stop: time) -> bool:
+    """Whether ``now`` falls inside the [start, stop) window (local time).
+
+    ``start == stop`` means always-on (no restriction, never a zero-width lockout).
+    ``start > stop`` is a window that crosses midnight (e.g. 22:00 -> 06:00).
+    """
+    if start == stop:
+        return True
+    if start < stop:
+        return start <= now < stop
+    return now >= start or now < stop
+
+
 def decide(
     *,
     mode: str,
@@ -82,11 +100,18 @@ def decide(
     pv_threshold: float,
     phase_limit: float,
     paused: bool,
+    scheduled_off: bool = False,
     voltage: float = VOLTAGE,
 ) -> Decision:
     """Pure control law. ``bp`` is normalized so discharging is positive."""
     if not enabled:
         return Decision(Status.DISABLED.value)
+
+    # --- time-window gate, above everything: outside the allowed hours we are
+    # fully hands-off. Release any pause we set so the charger can run on its own
+    # schedule; leave the current and the master switch untouched.
+    if scheduled_off:
+        return Decision(Status.SCHEDULED_OFF.value, pause=False if paused else None)
 
     # --- SOC gate (per mode), highest priority ---
     if mode == Mode.BALANCE.value:
@@ -175,6 +200,9 @@ class SurplusController:
         self._auto_armed: bool = False
         self.mode: str = DEFAULT_MODE
         self.values: dict[str, float] = dict(NUMBER_DEFAULTS)
+        self.schedule_enabled: bool = DEFAULT_SCHEDULE_ENABLED
+        self.schedule_start: time = DEFAULT_SCHEDULE_START
+        self.schedule_stop: time = DEFAULT_SCHEDULE_STOP
         self.status: str = Status.DISABLED.value
         self._paused = False
         self._notified = False
@@ -253,6 +281,33 @@ class SurplusController:
     def set_value(self, key: str, value: float) -> None:
         self.values[key] = value
         self.request_tick()
+
+    @callback
+    def set_schedule_enabled(self, value: bool) -> None:
+        self.schedule_enabled = value
+        self.request_tick()
+
+    @callback
+    def restore_schedule_enabled(self, value: bool) -> None:
+        self.schedule_enabled = value
+
+    @callback
+    def set_schedule_start(self, value: time) -> None:
+        self.schedule_start = value
+        self.request_tick()
+
+    @callback
+    def restore_schedule_start(self, value: time) -> None:
+        self.schedule_start = value
+
+    @callback
+    def set_schedule_stop(self, value: time) -> None:
+        self.schedule_stop = value
+        self.request_tick()
+
+    @callback
+    def restore_schedule_stop(self, value: time) -> None:
+        self.schedule_stop = value
 
     # ---- ticking ----
     @callback
@@ -352,6 +407,9 @@ class SurplusController:
             state = self.hass.states.get(self.conf(CONF_CHARGER_STATE) or "")
             charging_value = (self.conf(CONF_CHARGING_VALUE) or CHARGING_STATE).lower()
             charging = state is not None and str(state.state).lower() == charging_value
+            scheduled_off = self.schedule_enabled and not within_window(
+                dt_util.now().time(), self.schedule_start, self.schedule_stop
+            )
             decision = decide(
                 mode=self.mode,
                 enabled=self.enabled,
@@ -370,6 +428,7 @@ class SurplusController:
                 pv_threshold=self.values["pv_threshold"],
                 phase_limit=self.values["phase_limit"],
                 paused=self._paused,
+                scheduled_off=scheduled_off,
             )
             await self._apply(decision, cur)
 

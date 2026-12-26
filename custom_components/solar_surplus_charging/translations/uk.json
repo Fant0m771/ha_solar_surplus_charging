@@ -115,7 +115,12 @@
   "entity": {
     "switch": {
       "enabled": { "name": "Злив надлишку" },
-      "auto_start": { "name": "Авто-старт за SOC PV" }
+      "auto_start": { "name": "Авто-старт за SOC PV" },
+      "schedule": { "name": "Розклад Зливу надлишку" }
+    },
+    "time": {
+      "schedule_start": { "name": "Розклад з" },
+      "schedule_stop": { "name": "Розклад до" }
     },
     "select": {
       "mode": {
@@ -146,6 +151,7 @@
           "no_car": "Авто не заряджається",
           "paused_soc": "Пауза (SOC)",
           "phase_limited": "Обмеження фази",
+          "scheduled_off": "Поза розкладом",
           "disabled": "Вимкнено"
         }
       }

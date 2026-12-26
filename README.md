@@ -49,15 +49,24 @@ fights deliberate night/grid charging.
 | Entity | Purpose |
 |---|---|
 | `switch.…_surplus_diversion` | Master on/off |
+| `switch.…_schedule` | Restrict the diversion to a time window (off = 24/7) |
+| `time.…_schedule_start` / `…_schedule_stop` | Window from / to (may cross midnight) |
 | `select.…_mode` | `solar_only` / `balance` |
-| `sensor.…_status` | `active` / `balanced` / `waiting_sun` / `no_car` / `paused_soc` / `phase_limited` / `disabled` |
+| `sensor.…_status` | `active` / `balanced` / `waiting_sun` / `no_car` / `paused_soc` / `phase_limited` / `scheduled_off` / `disabled` |
 | `number.…_deadband` | Idle dead‑band around 0 W |
 | `number.…_min_soc` | Floor for **Balance** |
 | `number.…_soc_start` | Start gate for **Solar only** |
 | `number.…_max_current` | Max charging current (A) |
-| `number.…_pv_threshold` | Minimum PV to act (W) |
+| `number.…_pv_threshold` | Minimum PV to act (W). The SOC gate still applies independently — below the start/floor SOC the car won't charge even above this threshold |
 | `number.…_phase_limit` | Charger phase power limit (W) |
 | `number.…_step_max` | Max current step per cycle (A) |
+
+**Schedule (optional).** The master switch has a collapsible **Schedule** block
+(a toggle + *from*/*to* times). Off by default (runs 24/7). When on, outside the
+window the controller is fully hands‑off — it releases any pause so the car can
+charge on its own schedule (e.g. the night tariff) and leaves the charging current
+alone; status shows `scheduled_off`. The window may cross midnight (e.g.
+22:00–06:00).
 
 ### Installation
 
@@ -142,10 +151,18 @@ If this integration is useful to you, you can buy me a coffee through [monobank]
 
 Щоб вимкнути всю функцію — головний перемикач.
 
+**Розклад (опційно).** Під головним перемикачем є випадний блок **«Розклад»**
+(перемикач + час «з»/«до»). За замовчуванням вимкнено (працює цілодобово). Коли
+увімкнено, **поза вікном** контролер нічого не чіпає — відпускає паузу, щоб авто
+заряджалося за власним розкладом (напр. нічний тариф), і не керує струмом; статус
+стає «Поза розкладом». Вікно може перетинати північ (напр. 22:00–06:00).
+
 Також захищає інвертор: якщо потужність фази зарядки перевищує *Ліміт фази* —
 знижує струм (працює і з мережею, і без неї). Діє лише коли є сонце (PV понад
 *Поріг сонця*) і авто справді заряджається, тож не заважає нічній/мережевій
-зарядці.
+зарядці. Увага: **SOC-гейт працює окремо** від «Поріг сонця» — поки батарея нижче
+за *SOC старту* / нижню межу, авто не заряджатиметься, навіть коли сонця більше за
+поріг.
 
 > Він регулює струм **поки авто заряджається** — сам зарядку не запускає і розклад
 > зарядки не змінює.

@@ -26,6 +26,12 @@ AUTO_START_DESCRIPTION = SwitchEntityDescription(
     icon="mdi:battery-charging-high",
     entity_category=EntityCategory.CONFIG,
 )
+SCHEDULE_DESCRIPTION = SwitchEntityDescription(
+    key="schedule",
+    translation_key="schedule",
+    icon="mdi:clock-outline",
+    entity_category=EntityCategory.CONFIG,
+)
 
 
 async def async_setup_entry(
@@ -39,6 +45,7 @@ async def async_setup_entry(
         [
             SurplusEnableSwitch(controller, DESCRIPTION),
             SurplusAutoStartSwitch(controller, AUTO_START_DESCRIPTION),
+            SurplusScheduleSwitch(controller, SCHEDULE_DESCRIPTION),
         ]
     )
 
@@ -94,3 +101,24 @@ class SurplusAutoStartSwitch(SurplusEntity, RestoreEntity, SwitchEntity):
         await super().async_added_to_hass()
         if (last := await self.async_get_last_state()) is not None:
             self.controller.restore_auto_start(last.state == STATE_ON)
+
+
+class SurplusScheduleSwitch(SurplusEntity, RestoreEntity, SwitchEntity):
+    """Optional: restrict the diversion to an allowed time window (off = 24/7)."""
+
+    @property
+    def is_on(self) -> bool:
+        return self.controller.schedule_enabled
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        self.controller.set_schedule_enabled(True)
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        self.controller.set_schedule_enabled(False)
+        self.async_write_ha_state()
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if (last := await self.async_get_last_state()) is not None:
+            self.controller.restore_schedule_enabled(last.state == STATE_ON)

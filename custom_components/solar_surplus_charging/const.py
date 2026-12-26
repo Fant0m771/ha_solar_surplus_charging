@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import time, timedelta
 from enum import StrEnum
 
 DOMAIN = "solar_surplus_charging"
@@ -85,6 +85,7 @@ class Status(StrEnum):
     NO_CAR = "no_car"  # charger not in the charging state
     PAUSED_SOC = "paused_soc"  # SOC floor/gate reached, charging paused
     PHASE_LIMITED = "phase_limited"  # reducing to protect the inverter phase
+    SCHEDULED_OFF = "scheduled_off"  # outside the allowed time window, hands-off
     DISABLED = "disabled"  # switch off or mode off
 
 
@@ -105,3 +106,9 @@ NUMBER_DEFAULTS: dict[str, float] = {
 # Hysteresis (percentage points) below soc_start before solar_only pauses, so it
 # does not chatter right at the gate.
 SOC_HYSTERESIS = 2.0
+
+# Optional allowed-hours window for the diversion. Off by default (works 24/7);
+# when on, outside [start, stop) the controller is fully hands-off.
+DEFAULT_SCHEDULE_ENABLED = False
+DEFAULT_SCHEDULE_START = time(7, 0)
+DEFAULT_SCHEDULE_STOP = time(23, 0)

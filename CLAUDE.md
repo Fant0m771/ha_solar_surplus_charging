@@ -35,10 +35,15 @@ bugs.
   three‑phase leaves it to the user (`is_three_phase()`). Add an inverter = add a
   preset here.
 - Platforms expose the tunables as the integration's own entities:
-  `switch.py` (enable), `select.py` (mode), `number.py` (deadband, min_soc,
-  soc_start, max_current, pv_threshold, phase_limit, step_max), `sensor.py`
-  (status + the configured source entity_ids as attributes, which the card reads).
-  All use `RestoreEntity`/`RestoreNumber` and write back into the controller.
+  `switch.py` (enable, auto_start, schedule), `select.py` (mode), `number.py`
+  (deadband, min_soc, auto_start_soc, soc_start, max_current, pv_threshold,
+  phase_limit, step_max), `time.py` (schedule_start, schedule_stop — the
+  allowed-hours window), `sensor.py` (status + the configured source entity_ids as
+  attributes, which the card reads). All use `RestoreEntity`/`RestoreNumber` and
+  write back into the controller. The optional time window is a pure-function gate
+  (`within_window`) computed by the controller and passed into `decide()` as
+  `scheduled_off`; outside the window it's hands-off (release pause, status
+  `scheduled_off`).
 - `entity.py`: shared base — `has_entity_name`, `unique_id = f"{entry_id}_{key}"`,
   one device per instance, `sw_version` from the loaded integration version.
 - `config_flow.py`: three steps — `user` (name + inverter type + charger type),

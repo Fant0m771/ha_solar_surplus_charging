@@ -115,7 +115,12 @@
   "entity": {
     "switch": {
       "enabled": { "name": "Surplus diversion" },
-      "auto_start": { "name": "Auto-start at PV SOC" }
+      "auto_start": { "name": "Auto-start at PV SOC" },
+      "schedule": { "name": "Schedule surplus diversion" }
+    },
+    "time": {
+      "schedule_start": { "name": "Schedule from" },
+      "schedule_stop": { "name": "Schedule to" }
     },
     "select": {
       "mode": {
@@ -146,6 +151,7 @@
           "no_car": "No car charging",
           "paused_soc": "Paused (SOC)",
           "phase_limited": "Phase limited",
+          "scheduled_off": "Outside schedule",
           "disabled": "Disabled"
         }
       }

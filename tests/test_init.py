@@ -21,6 +21,9 @@ EXPECTED_KEYS = {
     "pv_threshold",
     "phase_limit",
     "step_max",
+    "schedule",
+    "schedule_start",
+    "schedule_stop",
 }
 
 
@@ -61,6 +64,37 @@ async def test_controller_reduces_current_on_discharge(hass):
     assert calls, "expected a charging-current write"
     assert calls[0].data["value"] == 13  # 16 - min(3, ceil(1000/230))
     assert controller.status == Status.ACTIVE.value
+
+
+async def test_schedule_outside_window_hands_off(hass):
+    """Outside the allowed window the controller is hands-off and releases the pause."""
+    from datetime import timedelta
+
+    import homeassistant.util.dt as dt_util
+
+    entry = await _setup(hass, battery_power="1500", current="16", battery_soc="90")
+    releases = async_mock_service(hass, "switch", "turn_off")
+    controller = entry.runtime_data
+    controller.enabled = True
+    controller.mode = "balance"
+    controller._paused = True  # pretend a previous tick paused the charger
+
+    # A one-minute window an hour from now, so "now" is reliably outside it.
+    now = dt_util.now()
+    controller.schedule_enabled = True
+    controller.schedule_start = (
+        (now + timedelta(hours=1)).time().replace(second=0, microsecond=0)
+    )
+    controller.schedule_stop = (
+        (now + timedelta(hours=1, minutes=1)).time().replace(second=0, microsecond=0)
+    )
+
+    await controller._run()
+
+    assert controller.status == Status.SCHEDULED_OFF.value
+    assert releases, "expected the stop-switch to be released outside the window"
+    assert releases[-1].data["entity_id"] == "switch.charger_stop"
+    assert controller._paused is False
 
 
 async def test_unload(hass):
