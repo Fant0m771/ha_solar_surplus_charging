@@ -22,7 +22,8 @@ keep the battery inside a dead‑band around 0 W.
 
 Two modes (a selector entity):
 
-- **Solar only** — like Deye: diverts only genuine surplus and **never drains the
+- **Solar only** — like the solar‑only charging mode of the **Deye EV charger**
+  (e.g. the SUN-EVSE22K01-EU-AC): diverts only genuine surplus and **never drains the
   home battery** for the car. Starts once SOC ≥ *Start SOC* (default 95 %), pauses
   below it (with hysteresis), and resumes automatically when SOC recovers.
 - **Balance** — keeps the battery near idle but **allows discharging down to
@@ -131,7 +132,8 @@ If this integration is useful to you, you can buy me a coffee through [monobank]
 
 Два режими (сутність‑перемикач):
 
-- **Лише сонце** — як у Deye: зливає лише справжній надлишок і **ніколи не
+- **Лише сонце** — як режим «лише сонце» у **зарядному пристрої для авто Deye**
+  (напр. SUN-EVSE22K01-EU-AC): зливає лише справжній надлишок і **ніколи не
   розряджає** домашню батарею в авто. Стартує при SOC ≥ *SOC старту* (деф. 95 %),
   ставить паузу нижче (з гістерезисом) і відновлюється сам, коли SOC зросте.
 - **Баланс** — тримає батарею біля нуля, але **дозволяє розряд до *Мінімального
