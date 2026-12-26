@@ -121,11 +121,31 @@
         scheduled_off: "Outside schedule",
         disabled: "Off",
       },
+      statusHelp: {
+        active:
+          "Diverting surplus — adjusting the car's charging current to track the available solar.",
+        balanced:
+          "Balanced — the home battery is near idle; the car's current is held steady.",
+        waiting_sun:
+          "Waiting for sun — PV is below the Solar threshold, so the app stays idle.",
+        no_car:
+          "No car charging — nothing to regulate until a charging session starts.",
+        paused_soc:
+          "Paused (SOC) — the home battery is below the start/floor level; charging is paused until it recovers.",
+        phase_limited:
+          "Phase limited — the charger's phase is near its power limit, so the current is reduced.",
+        scheduled_off:
+          "Outside schedule — outside the allowed hours, so the app is hands-off and the car can charge on its own schedule.",
+        disabled:
+          "Off — the master switch is off (or it self-disabled at the Balance floor).",
+      },
       schedule: "Schedule",
       schedule_on: "Use schedule",
       schedule_from: "From",
       schedule_to: "To",
       schedule_allday: "24/7",
+      block_balance_floor:
+        "Won't turn on in Balance: battery {soc}% is below Min PV SOC {min}%.",
       names: {
         deadband: "Dead-band",
         max_current: "Max current",
@@ -156,7 +176,7 @@
         pv_threshold:
           "How much solar power (W) is needed before the app does anything. Below this it stays idle and shows 'waiting for sun'. This stops it from interfering with normal night-time / grid charging when there is no sun. Example: 300 W. Note: the battery SOC gate still applies independently — while the battery is below the start/floor SOC the car will not charge even when solar is above this threshold.",
         schedule:
-          "Optional. Limits when surplus diversion may run to a time window. Outside the window the app is fully hands-off: it releases any pause so the car can charge on its own schedule (e.g. the night tariff), and does not touch the charging current. Off = runs 24/7. The window may cross midnight (e.g. 22:00–06:00).",
+          "Optional. Limits when surplus diversion may run to a time window. Only has an effect while Surplus diversion (the master switch) is ON. Outside the window the app is fully hands-off: it releases any pause so the car can charge on its own schedule (e.g. the night tariff), and does not touch the charging current. Off = runs 24/7. The window may cross midnight (e.g. 22:00–06:00).",
         phase_limit:
           "Protects the inverter from overloading a phase. If the power on the phase your charger is connected to exceeds this (W), the car current is reduced. Especially important during a power outage, when the inverter powers the house on its own. Set it near one phase's power limit of your inverter (e.g. 4800 W).",
         step_max:
@@ -224,11 +244,31 @@
         scheduled_off: "Поза розкладом",
         disabled: "Вимкнено",
       },
+      statusHelp: {
+        active:
+          "Зливає надлишок — підлаштовує струм зарядки авто під наявне сонце.",
+        balanced:
+          "Баланс — домашня батарея біля нуля; струм авто тримається стабільним.",
+        waiting_sun:
+          "Чекає сонця — PV нижче за «Поріг сонця», тож застосунок не втручається.",
+        no_car:
+          "Авто не заряджається — нема чого регулювати, доки не почнеться сесія зарядки.",
+        paused_soc:
+          "Пауза (SOC) — домашня батарея нижче за рівень старту/межі; зарядку призупинено до відновлення.",
+        phase_limited:
+          "Обмеження фази — фаза зарядки близька до ліміту потужності, тож струм знижено.",
+        scheduled_off:
+          "Поза розкладом — поза дозволеними годинами, тож застосунок не втручається, і авто може заряджатись за власним розкладом.",
+        disabled:
+          "Вимкнено — головний перемикач вимкнено (або самовимкнення на межі «Балансу»).",
+      },
       schedule: "Розклад",
       schedule_on: "Вмикати за розкладом",
       schedule_from: "З",
       schedule_to: "До",
       schedule_allday: "24/7",
+      block_balance_floor:
+        "Не ввімкнеться в «Балансі»: батарея {soc}% нижче за «Мін. SOC PV» {min}%.",
       cstate: {
         charging: "Заряджання",
         "charge complete": "Заряд завершено",
@@ -272,7 +312,7 @@
         pv_threshold:
           "Скільки має давати сонце (Вт), щоб застосунок узагалі щось робив. Нижче цього порогу він не втручається і показує «чекає сонця». Це захист, щоб уночі (коли сонця нема) він не заважав звичайній зарядці з мережі за нічним тарифом. Приклад: 300 Вт. Увага: SOC-гейт працює окремо — поки батарея нижче за SOC старту/нижньої межі, авто не заряджатиметься, навіть якщо сонця більше за цей поріг.",
         schedule:
-          "Опційно. Обмежує часовим вікном, коли може працювати Злив надлишку. Поза вікном застосунок нічого не чіпає: відпускає паузу, щоб авто заряджалося за власним розкладом (напр. нічний тариф), і не керує струмом. Вимкнено = працює цілодобово. Вікно може перетинати північ (напр. 22:00–06:00).",
+          "Опційно. Обмежує часовим вікном, коли може працювати Злив надлишку. Діє лише коли увімкнено «Злив надлишку» (головний перемикач). Поза вікном застосунок нічого не чіпає: відпускає паузу, щоб авто заряджалося за власним розкладом (напр. нічний тариф), і не керує струмом. Вимкнено = працює цілодобово. Вікно може перетинати північ (напр. 22:00–06:00).",
         phase_limit:
           "Захист інвертора від перевантаження фази. Якщо потужність на фазі, куди під'єднана зарядка, перевищить це значення (Вт) — струм авто знижується. Особливо важливо під час відключення світла, коли інвертор живить дім сам. Постав приблизно на межу потужності однієї фази твого інвертора (напр. 4800 Вт).",
         step_max:
@@ -312,9 +352,10 @@
     .head { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
     .head-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .title { font-size: 1.22rem; font-weight: 650; letter-spacing: -.01em; }
-    .chip { font-size: .78rem; font-weight: 600; padding: 4px 11px 4px 9px; border-radius: 999px;
+    .chip { position: relative; font-size: .78rem; font-weight: 600; padding: 4px 11px 4px 9px; border-radius: 999px;
             display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
             background: var(--secondary-background-color); color: var(--secondary-text-color); }
+    .chip[tabindex] { cursor: help; }
     .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
     .chip.good { background: rgba(55, 181, 127, .16); color: #1f9d6b; }
     .chip.warn { background: rgba(245, 182, 63, .20); color: #b07d12; }
@@ -350,6 +391,12 @@
        clipped. The box no longer sets overflow:hidden (it clipped the tooltip). */
     .settings-wrap .info .tip { top: auto; bottom: 160%; }
     .sched .row { padding: 2px 0; }
+    .sched-field { display: inline-flex; align-items: center; gap: 8px; }
+    .block-hint { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px;
+      padding: 8px 10px; border-radius: 10px; font-size: .85rem; line-height: 1.3;
+      color: var(--warning-color, #c77f00);
+      background: color-mix(in srgb, var(--warning-color, #c77f00) 12%, transparent); }
+    .block-hint ha-icon { --mdc-icon-size: 18px; flex: none; }
     .sched-time { font: inherit; font-size: .9rem; padding: 4px 8px; color-scheme: light dark;
       border: 1px solid var(--divider-color, rgba(0, 0, 0, .2)); border-radius: 8px;
       background: var(--card-background-color, #fff); color: var(--primary-text-color); }
@@ -420,15 +467,16 @@
             border: 1px solid var(--secondary-text-color); color: var(--secondary-text-color);
             font-size: .4rem; font-weight: 700; font-style: italic; line-height: 1;
             cursor: help; flex: none; user-select: none; }
-    .info .tip { visibility: hidden; position: absolute; z-index: 20; top: 160%; left: 0;
+    .info .tip, .chip .tip { visibility: hidden; position: absolute; z-index: 20; top: 160%; left: 0;
             width: max-content; max-width: min(300px, 82vw); padding: 9px 11px; border-radius: 10px;
             background: #ffffff; color: #1b1b1b;
             border: 1px solid rgba(0, 0, 0, .12); box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
             font-size: .78rem; font-weight: 400; font-style: normal; line-height: 1.35;
             text-align: left; white-space: pre-line; pointer-events: none; }
-    .info:hover .tip, .info:focus .tip, .info:focus-within .tip { visibility: visible; }
+    .info:hover .tip, .info:focus .tip, .info:focus-within .tip,
+    .chip:hover .tip, .chip:focus .tip, .chip:focus-within .tip { visibility: visible; }
     @media (prefers-color-scheme: dark) {
-      .info .tip { background: #2a2b2e; color: #ededed; border-color: rgba(255, 255, 255, .14);
+      .info .tip, .chip .tip { background: #2a2b2e; color: #ededed; border-color: rgba(255, 255, 255, .14);
             box-shadow: 0 6px 20px rgba(0, 0, 0, .6); }
     }
     /* Swipe carousel: three slides in one flex track; the deck clips, its
@@ -447,10 +495,19 @@
        segment from the slide's left edge to the car's charge port. It lives
        inside the car slide, so it moves with the slide (no overlay geometry).
        The inverter slide draws its own exit stub inside its SVG (.cable). */
-    .viz.car .car-cable { position: absolute; left: 0; top: 50%; width: 17%; height: 4px; border-radius: 2px; transform: translateY(-50%); background: var(--secondary-text-color); opacity: .85; z-index: 1; }
-    .viz.car.charging .car-cable { opacity: 1; background: linear-gradient(90deg, rgba(255,255,255,.55) 0 4px, transparent 4px 12px), var(--flow); background-size: 12px 100%, auto; background-repeat: repeat-x, no-repeat; animation: ssCarCable .7s linear infinite; }
-    @keyframes ssCarCable { to { background-position: 12px 0, 0 0; } }
-    @media (prefers-reduced-motion: reduce) { .viz.car.charging .car-cable { animation: none; } }
+    /* Charging gun (plug) to the car: an embedded single-colour SVG silhouette
+       used as a CSS mask, so it recolors with the theme (grey, like the old
+       cable) and turns green + pulses while charging. Raised ~22px so it meets
+       the car's charge flank rather than its mid-height. */
+    .viz.car .car-plug { --plug-svg: url("data:image/svg+xml;base64,PHN2ZyB2ZXJzaW9uPSIxLjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKIHdpZHRoPSI2MDQuMDAwMDAwcHQiIGhlaWdodD0iNDg2LjAwMDAwMHB0IiB2aWV3Qm94PSIwIDAgNjA0LjAwMDAwMCA0ODYuMDAwMDAwIgogcHJlc2VydmVBc3BlY3RSYXRpbz0ieE1pZFlNaWQgbWVldCI+Cgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwLjAwMDAwMCw0ODYuMDAwMDAwKSBzY2FsZSgwLjEwMDAwMCwtMC4xMDAwMDApIgpmaWxsPSIjMDAwMDAwIiBzdHJva2U9Im5vbmUiPgo8cGF0aCBkPSJNMzc0MCAzOTM0IGMtMTUxIC0yNyAtMTMxOSAtMzIzIC0xMzYzIC0zNDUgLTEwNCAtNTMgLTM1MSAtMjc1IC01MjEKLTQ2OSAtMjE4IC0yNTAgLTMwNyAtMzc3IC00NjIgLTY1OCBsLTczIC0xMzMgMjA3IC0yNzcgYzExNSAtMTUyIDIxNiAtMjg4CjIyNSAtMzAyIDE0IC0yMCAyNiAtMjUgNjAgLTI2IDIzIDAgODkgLTQgMTQ3IC05IDEzMSAtOSAyNTYgMTAgMzgwIDYwIDQ4IDE5CjMwNiAxNDMgNTc2IDI3NiAyNjkgMTMyIDUyOCAyNTkgNTc2IDI4MCAxMzEgNjAgMjMyIDgyIDM2MyA4MiAxMjkgLTEgMjE0IC0xOQozMjggLTY5IDEzOCAtNjAgMTY0IC02NCA0NDkgLTY0IDIxMSAwIDI2NSAzIDI5NiAxNSA0NyAyMCA3OSA1MCAxMDMgOTcgMTcgMzQKMTggNzIgMTkgNzA3IGwxIDY3MSAtMjMgNDIgYy0xMyAyMyAtNDIgNTYgLTY2IDcyIGwtNDMgMzEgLTIzNyA2IGMtMzY3IDExCi05MTQgMTggLTk0MiAxM3ogbS0xNDggLTU4NCBjNTcgLTE2IDExOSAtNjkgMTUwIC0xMjkgNTQgLTEwNCAyOSAtMjQ4IC01NwotMzE5IC0xOSAtMTUgLTgyIC01MiAtMTQyIC04MyAtNTkgLTMxIC0zODkgLTIwMiAtNzMzIC0zODAgbC02MjUgLTMyNCAtNzYgMApjLTY1IDAgLTgxIDQgLTExNyAyNyAtOTQgNjMgLTEyNCAxODMgLTY5IDI4MyA2NyAxMjIgNDI5IDUxMCA1ODIgNjIzIDEyNSA5MwoxODkgMTE3IDU1NCAyMDkgMTg1IDQ3IDM1MCA4OSAzNjYgOTMgNDUgMTIgMTI1IDExIDE2NyAweiIvPgo8cGF0aCBkPSJNNTIxOSAzNzI2IGMtMiAtMiAtMyAtMjg4IC0xIC02MzUgbDIgLTYzMSAzMDQgMCBjMjAyIDAgMzE0IDQgMzM3CjEyIDUyIDE3IDg5IDQ3IDEyMCA5NiBsMjkgNDYgMCA0NzMgYzAgNDUzIC0xIDQ3NSAtMjAgNTEzIC0xMSAyMSAtMzQgNTMgLTUyCjcwIC01OCA1NCAtOTkgNjAgLTQyMyA2MCAtMTYwIDAgLTI5NCAtMiAtMjk2IC00eiIvPgo8cGF0aCBkPSJNMTE3NSAyMjU4IGMtMjEgLTI0IC02NiAtNzIgLTk5IC0xMDggLTE1MCAtMTU4IC0xNjAgLTE4MyAtMTEwIC0yNjcKbDI2IC00NCAtOTkgLTEwMiBjLTE1NyAtMTYxIC0yNjcgLTMyMCAtMzY3IC01MzEgLTU3IC0xMTkgLTEzNiAtMzU0IC0xNDAKLTQxMyAtOSAtMTU1IDE3OSAtMjQxIDI5MiAtMTM0IDMwIDMwIDQxIDU1IDg3IDIwMSA0OCAxNTQgMTQ4IDM0OCAyNDggNDgwIDUzCjcxIDE4MyAyMTAgMTk2IDIxMCA1IDAgMjAgLTE3IDM1IC0zOSAzMCAtNDMgNjIgLTYxIDEwOCAtNjEgMzEgMCAzMzMgMTQ1IDM3MQoxNzggMjAgMTggMjIgNDggNCA1OSAtMTIgNyAtMTM5IDE3MiAtMzc1IDQ4NyAtNDUgNjAgLTgyIDExMyAtODIgMTE3IDAgNSAtMTMKOSAtMjkgOSAtMjEgMCAtMzggLTExIC02NiAtNDJ6Ii8+CjwvZz4KPC9zdmc+Cg=="); position: absolute; left: 0; top: 50%;
+      width: 15%; aspect-ratio: 604 / 486; transform: translateY(calc(-50% - 22px)); z-index: 1;
+      -webkit-mask: var(--plug-svg) left center / contain no-repeat;
+      mask: var(--plug-svg) left center / contain no-repeat;
+      background-color: var(--secondary-text-color); opacity: .9; }
+    .viz.car .car-plug.charging { opacity: 1; background-color: var(--flow); }
+    .viz.car .car-plug.loose { animation: ssPlugNudge 1.3s ease-in-out infinite; }
+    @keyframes ssPlugNudge { 0%, 100% { transform: translate(0, calc(-50% - 22px)); } 50% { transform: translate(12px, calc(-50% - 22px)); } }
+    @media (prefers-reduced-motion: reduce) { .viz.car .car-plug.loose { animation: none; } }
     .viz { display: flex; flex-direction: column; gap: 10px; align-items: center; position: relative; overflow: hidden;
            border-radius: 16px; padding: 12px;
            background: radial-gradient(130px 95px at 20% 32%, rgba(245, 182, 63, .20), transparent 70%), var(--secondary-background-color); }
@@ -1538,10 +1595,26 @@
       this._hass.callService(domain, service, data);
     }
 
+    // Amber hint under the master switch explaining why it won't stay on.
+    // Only the Balance floor self-disables (mode balance + SOC below Min PV SOC);
+    // solar_only/scheduled_off keep the switch on, so they need no hint here.
+    _blockHint(txt, S, e, attrs, mode, enabled) {
+      if (enabled) return "";
+      const soc = attrs.battery_soc_entity ? num(S[attrs.battery_soc_entity]) : null;
+      const minSoc = e.min_soc ? num(S[e.min_soc]) : null;
+      if (mode === "balance" && soc !== null && minSoc !== null && soc < minSoc) {
+        const msg = txt.block_balance_floor
+          .replace("{soc}", Math.round(soc))
+          .replace("{min}", Math.round(minSoc));
+        return `<div class="block-hint"><ha-icon icon="mdi:alert"></ha-icon><span>${msg}</span></div>`;
+      }
+      return "";
+    }
+
     // Collapsible schedule block under the master switch: a toggle + from/to
     // times. Shown only when the integration exposes the schedule switch.
-    _scheduleBlock(txt, S, e) {
-      if (!e.schedule) return "";
+    _scheduleBlock(txt, S, e, enabled) {
+      if (!e.schedule || !enabled) return ""; // hidden unless the master switch is on
       const on = !!(S[e.schedule] && S[e.schedule].state === "on");
       const hhmm = (eid) => {
         const st = eid && S[eid];
@@ -1562,13 +1635,9 @@
             <span class="lbl">${txt.schedule_on}${this._info("schedule", txt)}</span>
             <button class="toggle ${on ? "on" : ""}" data-sched-toggle aria-label="${txt.schedule_on}"></button>
           </div>
-          <div class="row">
-            <span class="lbl">${txt.schedule_from}</span>
-            <input type="time" class="sched-time" data-sched="start" value="${from}"${e.schedule_start ? "" : " disabled"}>
-          </div>
-          <div class="row">
-            <span class="lbl">${txt.schedule_to}</span>
-            <input type="time" class="sched-time" data-sched="stop" value="${to}"${e.schedule_stop ? "" : " disabled"}>
+          <div class="row sched-times">
+            <div class="sched-field"><span class="lbl">${txt.schedule_from}</span><input type="time" class="sched-time" data-sched="start" value="${from}"${e.schedule_start ? "" : " disabled"}></div>
+            <div class="sched-field"><span class="lbl">${txt.schedule_to}</span><input type="time" class="sched-time" data-sched="stop" value="${to}"${e.schedule_stop ? "" : " disabled"}></div>
           </div>
         </div>
       </details>`;
@@ -1612,6 +1681,21 @@
 
       const pct = offline || soc === null ? 0 : Math.max(0, Math.min(100, soc));
 
+      // Plug (charging gun) state from the CHARGER, independent of car telemetry:
+      // charging -> green; plugged in -> stays put; not plugged -> nudge toward car.
+      const auto = this._chargerReadouts(attrs);
+      const connE = c.connected_entity || auto.connected;
+      const stateEnt = attrs.charger_state_entity && S[attrs.charger_state_entity];
+      const rawCh = stateEnt && !UNAVAIL(stateEnt) ? String(stateEnt.state) : "";
+      const chgCharging =
+        c.demo_charging === true ||
+        (!!rawCh &&
+          rawCh.toLowerCase() ===
+            String(attrs.charging_value || "charging").toLowerCase());
+      const connEnt = connE && S[connE];
+      const chgConnected = chgCharging || !!(connEnt && connEnt.state === "on");
+      const plugCls = chgCharging ? "charging" : chgConnected ? "connected" : "loose";
+
       const carScale = Number(c.car_scale) || 100;
       const carPic = c.car_image
         ? `<img class="car-img" style="width:${(carScale * 0.62).toFixed(1)}%" src="${c.car_image}${c.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
@@ -1647,7 +1731,7 @@
 
       return `<div class="viz car ${charging && !offline ? "charging" : ""}">
         <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="ssCarCharge" color-interpolation-filters="sRGB"><feFlood class="car-charge-flood" result="fl"/><feBlend in="SourceGraphic" in2="fl" mode="multiply"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs></svg>
-        <div class="car-hero"><i class="car-cable"></i>${carPic}</div>
+        <div class="car-hero"><i class="car-plug ${plugCls}"></i>${carPic}</div>
         ${bar}
         <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
         ${tiles ? `<div class="tiles">${tiles}</div>` : ""}
@@ -1704,6 +1788,7 @@
       const statusKey = statusState.state;
       this._lastStatusKey = statusKey;
       const statusLabel = txt.status[statusKey] || statusKey;
+      const statusHelp = (txt.statusHelp && txt.statusHelp[statusKey]) || "";
       if (!this._fsHooked) {
         this._fsHooked = true;
         document.addEventListener("fullscreenchange", () => this._render());
@@ -1851,7 +1936,7 @@
             <span class="title">${this._config.title || txt.title}</span>
             <div class="head-meta">
               ${this._config.subtitle ? `<span class="subtitle">${this._config.subtitle}</span>` : ""}
-              <span class="chip ${tone}">${statusLabel}</span>
+              <span class="chip ${tone}"${statusHelp ? ' tabindex="0" role="note"' : ""}>${statusLabel}${statusHelp ? `<span class="tip">${statusHelp}</span>` : ""}</span>
               <span class="tools">
                 <span class="wx"><span class="forecast"></span>${this._weather(S)}</span>
                 <button class="tool" data-style aria-label="${txt.style}"><ha-icon icon="${style === "flow" ? "mdi:ev-station" : style === "car" ? "mdi:car-electric" : "mdi:transit-connection-variant"}"></ha-icon></button>
@@ -1864,7 +1949,8 @@
             <span class="lbl">${txt.enable}${this._info("enable", txt)}</span>
             <button class="toggle ${enabled ? "on" : ""}" data-toggle="1" aria-label="${txt.enable}"></button>
           </div>
-          ${this._scheduleBlock(txt, S, e)}
+          ${this._blockHint(txt, S, e, attrs, mode, enabled)}
+          ${this._scheduleBlock(txt, S, e, enabled)}
           <div class="row"><span class="lbl">${txt.mode}${this._info("mode", txt)}</span></div>
           <div class="modes">${modeBtns}</div>
           ${tiles ? `<div class="tiles">${tiles}</div>` : ""}
@@ -2047,7 +2133,7 @@
         };
         inp.addEventListener("change", commit);
       });
-      root.querySelectorAll('.info').forEach((el) => {
+      root.querySelectorAll(".info, .chip[tabindex]").forEach((el) => {
         el.addEventListener("pointerenter", () => (this._hovering = true));
         el.addEventListener("focusin", () => (this._hovering = true));
         el.addEventListener("pointerleave", leave);
