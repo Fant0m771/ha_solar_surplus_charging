@@ -60,10 +60,13 @@ def test_station_slide_has_cable_no_car():
     assert 'class="car-pick"' not in js
 
 
-def test_car_slide_has_readouts_and_cable():
+def test_car_slide_has_readouts_and_plug():
     js = _card_js()
-    # The car slide draws a static cable stub to the car's charge port.
-    assert 'class="car-cable"' in js
+    # The car slide draws a charging-gun plug to the car's charge port
+    # (a CSS mask of an embedded SVG silhouette, recolored by theme/charge).
+    assert 'class="car-plug ' in js
+    assert "--plug-svg" in js
+    assert "data:image/svg+xml;base64," in js
     # The charger read-out row is present (it lives on the inverter slide, kept
     # off the car slide to avoid duplicating the car's own power/current tiles).
     assert 'class="readout"' in js
@@ -77,8 +80,9 @@ def test_cable_is_static_not_a_live_overlay():
     assert "_drawCable" not in js
     assert "getBoundingClientRect" not in js
     assert "ResizeObserver" not in js
-    # The car-side cable animates on charge, guarded for reduced motion.
-    assert "ssCarCable" in js
+    # The car-side plug is a pure CSS mask that recolors/pulses on charge,
+    # guarded for reduced motion.
+    assert ".car-plug" in js
     assert "prefers-reduced-motion" in js
 
 
@@ -166,3 +170,34 @@ async def test_ensure_resource_false_in_yaml_mode(hass, monkeypatch):
     monkeypatch.setattr(card, "_resources", lambda _hass: None)
     hass.data[DATA_CARD_URL] = f"{card.CARD_URL}?v=1-aaaaaaaa"
     assert await card.async_ensure_resource(hass) is False
+
+
+def test_block_hint_explains_balance_floor():
+    js = _card_js()
+    # A warning block names why the master switch won't stay on when Balance
+    # mode is below the Min PV SOC floor (self-disable), highlighting the blocker.
+    assert "_blockHint" in js
+    assert "block-hint" in js
+    # Localized text keys with {soc}/{min} placeholders (en + uk).
+    assert "block_balance_floor" in js
+    assert "{soc}" in js
+    assert "{min}" in js
+
+
+def test_status_chip_has_hover_tooltip():
+    js = _card_js()
+    # The status chip explains the current status on hover, reusing the .tip look.
+    assert "statusHelp" in js
+    assert ".chip .tip" in js
+    # Each status key has an explanation (en + uk tables -> two occurrences each).
+    for key in ("paused_soc", "scheduled_off", "phase_limited", "waiting_sun"):
+        assert js.count(f"{key}:") >= 3  # status label + statusHelp, en & uk
+
+
+def test_plug_has_three_states():
+    js = _card_js()
+    # Not connected -> nudge toward the car; connected -> static; charging -> green.
+    assert "ssPlugNudge" in js  # nudge animation keyframes
+    assert "car-plug.loose" in js  # not-plugged state animates
+    assert "car-plug.charging" in js  # charging state turns green
+    assert "plugCls" in js  # state chosen from charger connected/charging

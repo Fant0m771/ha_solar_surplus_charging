@@ -32,6 +32,13 @@ Two modes (a selector entity):
 
 Use the master switch to turn the whole feature off.
 
+If you try to enable it in **Balance** while the battery is already below
+*Minimum SOC*, it self‑disables again right away — unless an enabled schedule is
+currently outside its window, in which case it stays on but hands‑off
+(`scheduled_off`). The card shows an amber hint under the master switch naming
+the battery % and the floor (only when enabling would actually self‑disable) so
+it isn't a mystery.
+
 It also protects the inverter: if the charger's phase power exceeds *Phase limit*
 it reduces current (works with or without the grid). It only acts while there is
 sun (PV above *Solar threshold*) and the car is actually charging, so it never
@@ -62,7 +69,8 @@ fights deliberate night/grid charging.
 | `number.…_step_max` | Max current step per cycle (A) |
 
 **Schedule (optional).** The master switch has a collapsible **Schedule** block
-(a toggle + *from*/*to* times). Off by default (runs 24/7). When on, outside the
+(a toggle + *from*/*to* times). It only has an effect while **Surplus diversion
+(the master switch) is on**. Off by default (runs 24/7). When on, outside the
 window the controller is fully hands‑off — it releases any pause so the car can
 charge on its own schedule (e.g. the night tariff) and leaves the charging current
 alone; status shows `scheduled_off`. The window may cross midnight (e.g.
@@ -151,11 +159,19 @@ If this integration is useful to you, you can buy me a coffee through [monobank]
 
 Щоб вимкнути всю функцію — головний перемикач.
 
+Якщо ввімкнути в режимі **«Баланс»**, коли батарея вже нижче за *Мінімальний
+SOC*, функція одразу вимикається знову — якщо тільки активний розклад зараз не
+поза вікном, тоді вона лишається увімкненою, але нічого не робить
+(`scheduled_off`). На картці під головним перемикачем зʼявляється бурштинова
+плашка з % батареї й межею (лише коли ввімкнення справді призвело б до
+самовимкнення) — щоб було зрозуміло, чому.
+
 **Розклад (опційно).** Під головним перемикачем є випадний блок **«Розклад»**
-(перемикач + час «з»/«до»). За замовчуванням вимкнено (працює цілодобово). Коли
-увімкнено, **поза вікном** контролер нічого не чіпає — відпускає паузу, щоб авто
-заряджалося за власним розкладом (напр. нічний тариф), і не керує струмом; статус
-стає «Поза розкладом». Вікно може перетинати північ (напр. 22:00–06:00).
+(перемикач + час «з»/«до»). Діє лише коли **увімкнено «Злив надлишку» (головний
+перемикач)**. За замовчуванням вимкнено (працює цілодобово). Коли увімкнено,
+**поза вікном** контролер нічого не чіпає — відпускає паузу, щоб авто заряджалося
+за власним розкладом (напр. нічний тариф), і не керує струмом; статус стає «Поза
+розкладом». Вікно може перетинати північ (напр. 22:00–06:00).
 
 Також захищає інвертор: якщо потужність фази зарядки перевищує *Ліміт фази* —
 знижує струм (працює і з мережею, і без неї). Діє лише коли є сонце (PV понад
