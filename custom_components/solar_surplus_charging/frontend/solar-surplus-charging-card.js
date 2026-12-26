@@ -1602,13 +1602,43 @@
       if (enabled) return "";
       const soc = attrs.battery_soc_entity ? num(S[attrs.battery_soc_entity]) : null;
       const minSoc = e.min_soc ? num(S[e.min_soc]) : null;
-      if (mode === "balance" && soc !== null && minSoc !== null && soc < minSoc) {
-        const msg = txt.block_balance_floor
-          .replace("{soc}", Math.round(soc))
-          .replace("{min}", Math.round(minSoc));
-        return `<div class="block-hint"><ha-icon icon="mdi:alert"></ha-icon><span>${msg}</span></div>`;
+      if (mode !== "balance" || soc === null || minSoc === null || soc >= minSoc)
+        return "";
+      // Schedule precedence: decide() returns scheduled_off BEFORE the Balance
+      // floor, so if an enabled schedule is currently outside its window,
+      // enabling leaves the switch on (hands-off) instead of self-disabling.
+      // The "won't turn on" claim would be false then — don't show it.
+      const schedOn = !!(e.schedule && S[e.schedule] && S[e.schedule].state === "on");
+      if (schedOn) {
+        const toMin = (eid) => {
+          const st = eid && S[eid];
+          const m = st && !UNAVAIL(st) && /^(\d{1,2}):(\d{2})/.exec(st.state);
+          return m ? +m[1] * 60 + +m[2] : null;
+        };
+        const start = toMin(e.schedule_start);
+        const stop = toMin(e.schedule_stop);
+        const d = new Date();
+        const now = d.getHours() * 60 + d.getMinutes();
+        const within =
+          start === null || stop === null || start === stop
+            ? true
+            : start < stop
+              ? now >= start && now < stop
+              : now >= start || now < stop;
+        if (!within) return "";
       }
-      return "";
+      // Keep the SOC/floor difference visible: if rounding to whole percent would
+      // make them look equal (e.g. 49.9% vs 50%), fall back to one decimal.
+      let sD = Math.round(soc);
+      let mD = Math.round(minSoc);
+      if (sD === mD) {
+        sD = Math.round(soc * 10) / 10;
+        mD = Math.round(minSoc * 10) / 10;
+      }
+      const msg = txt.block_balance_floor
+        .replace("{soc}", sD)
+        .replace("{min}", mD);
+      return `<div class="block-hint"><ha-icon icon="mdi:alert"></ha-icon><span>${msg}</span></div>`;
     }
 
     // Collapsible schedule block under the master switch: a toggle + from/to
