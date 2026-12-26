@@ -146,6 +146,8 @@
       schedule_allday: "24/7",
       block_balance_floor:
         "Won't turn on in Balance: battery {soc}% is below Min PV SOC {min}%.",
+      block_balance_floor_near:
+        "Won't turn on in Balance: battery is below Min PV SOC {min}%.",
       names: {
         deadband: "Dead-band",
         max_current: "Max current",
@@ -269,6 +271,8 @@
       schedule_allday: "24/7",
       block_balance_floor:
         "Не ввімкнеться в «Балансі»: батарея {soc}% нижче за «Мін. SOC PV» {min}%.",
+      block_balance_floor_near:
+        "Не ввімкнеться в «Балансі»: батарея нижче за «Мін. SOC PV» {min}%.",
       cstate: {
         charging: "Заряджання",
         "charge complete": "Заряд завершено",
@@ -1617,8 +1621,24 @@
         };
         const start = toMin(e.schedule_start);
         const stop = toMin(e.schedule_stop);
-        const d = new Date();
-        const now = d.getHours() * 60 + d.getMinutes();
+        // Compare against Home Assistant's local time (the controller's), not the
+        // browser's — they can differ when viewing remotely from another zone.
+        const tz = this._hass && this._hass.config && this._hass.config.time_zone;
+        let now;
+        try {
+          const p = new Intl.DateTimeFormat("en-GB", {
+            timeZone: tz || undefined,
+            hourCycle: "h23",
+            hour: "2-digit",
+            minute: "2-digit",
+          }).formatToParts(new Date());
+          now =
+            (+p.find((x) => x.type === "hour").value % 24) * 60 +
+            +p.find((x) => x.type === "minute").value;
+        } catch (err) {
+          const d = new Date();
+          now = d.getHours() * 60 + d.getMinutes();
+        }
         const within =
           start === null || stop === null || start === stop
             ? true
@@ -1628,16 +1648,14 @@
         if (!within) return "";
       }
       // Keep the SOC/floor difference visible: if rounding to whole percent would
-      // make them look equal (e.g. 49.9% vs 50%), fall back to one decimal.
-      let sD = Math.round(soc);
-      let mD = Math.round(minSoc);
-      if (sD === mD) {
-        sD = Math.round(soc * 10) / 10;
-        mD = Math.round(minSoc * 10) / 10;
-      }
-      const msg = txt.block_balance_floor
-        .replace("{soc}", sD)
-        .replace("{min}", mD);
+      // make them look equal (e.g. 49.9% or 49.99% vs 50%), drop the battery
+      // number and just say it's below the floor.
+      const sD = Math.round(soc);
+      const mD = Math.round(minSoc);
+      const msg =
+        sD === mD
+          ? txt.block_balance_floor_near.replace("{min}", mD)
+          : txt.block_balance_floor.replace("{soc}", sD).replace("{min}", mD);
       return `<div class="block-hint"><ha-icon icon="mdi:alert"></ha-icon><span>${msg}</span></div>`;
     }
 

@@ -33,8 +33,11 @@ Two modes (a selector entity):
 Use the master switch to turn the whole feature off.
 
 If you try to enable it in **Balance** while the battery is already below
-*Minimum SOC*, it self‑disables again right away; the card shows an amber hint
-under the master switch naming the battery % and the floor so it isn't a mystery.
+*Minimum SOC*, it self‑disables again right away — unless an enabled schedule is
+currently outside its window, in which case it stays on but hands‑off
+(`scheduled_off`). The card shows an amber hint under the master switch naming
+the battery % and the floor (only when enabling would actually self‑disable) so
+it isn't a mystery.
 
 It also protects the inverter: if the charger's phase power exceeds *Phase limit*
 it reduces current (works with or without the grid). It only acts while there is
@@ -157,8 +160,11 @@ If this integration is useful to you, you can buy me a coffee through [monobank]
 Щоб вимкнути всю функцію — головний перемикач.
 
 Якщо ввімкнути в режимі **«Баланс»**, коли батарея вже нижче за *Мінімальний
-SOC*, функція одразу вимикається знову; на картці під головним перемикачем
-зʼявляється бурштинова плашка з % батареї й межею — щоб було зрозуміло, чому.
+SOC*, функція одразу вимикається знову — якщо тільки активний розклад зараз не
+поза вікном, тоді вона лишається увімкненою, але нічого не робить
+(`scheduled_off`). На картці під головним перемикачем зʼявляється бурштинова
+плашка з % батареї й межею (лише коли ввімкнення справді призвело б до
+самовимкнення) — щоб було зрозуміло, чому.
 
 **Розклад (опційно).** Під головним перемикачем є випадний блок **«Розклад»**
 (перемикач + час «з»/«до»). Діє лише коли **увімкнено «Злив надлишку» (головний
