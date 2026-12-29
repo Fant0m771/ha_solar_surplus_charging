@@ -83,10 +83,13 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements-ha-minimum.txt
 .venv/bin/ruff format --check . && .venv/bin/ruff check . && .venv/bin/mypy
 .venv/bin/python -m pytest -q --cov
 node --check custom_components/solar_surplus_charging/frontend/solar-surplus-charging-card.js
+# The bundled card is Prettier-formatted (2-space; .prettierrc). Run after editing it:
+npx prettier@3.4.2 --write custom_components/solar_surplus_charging/frontend/*.js
 ```
 
 CI (`.github/workflows/validate.yml`) also runs the current HA on Python 3.14,
-hassfest and the HACS action; a change is done only when CI is green.
+hassfest, the HACS action and `prettier --check` on the card; a change is done
+only when CI is green.
 
 ## Branches and local testing
 

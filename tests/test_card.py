@@ -76,9 +76,10 @@ def test_cable_is_static_not_a_live_overlay():
     js = _card_js()
     # The buggy per-frame overlay (laggy, kept redrawing against the viewport)
     # is gone: no overlay element, no geometry recompute, no resize observer.
+    # (getBoundingClientRect on its own is allowed — the session-current graph's
+    # drag-to-scrub maps pointer coordinates with it, which is unrelated.)
     assert "cable-overlay" not in js
     assert "_drawCable" not in js
-    assert "getBoundingClientRect" not in js
     assert "ResizeObserver" not in js
     # The car-side plug is a pure CSS mask that recolors/pulses on charge,
     # guarded for reduced motion.

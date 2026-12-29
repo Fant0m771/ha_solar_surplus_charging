@@ -37,7 +37,10 @@
     "step_max",
   ];
   const MODES = ["solar_only", "balance"];
-  const MODE_ICON = { solar_only: "mdi:weather-sunny", balance: "mdi:scale-balance" };
+  const MODE_ICON = {
+    solar_only: "mdi:weather-sunny",
+    balance: "mdi:scale-balance",
+  };
 
   const WEATHER_ICON = {
     "clear-night": "mdi:weather-night",
@@ -103,13 +106,24 @@
       range: "Range",
       odometer: "Odometer",
       temp: "Battery temp",
+      cabin: "Cabin temp",
+      tire_fl: "FL",
+      tire_fr: "FR",
+      tire_rl: "RL",
+      tire_rr: "RR",
       settings: "Settings",
       style: "View",
-      slideDots: { station: "Inverter", car: "Car", flow: "Energy flow" },
+      slideDots: {
+        station: "Inverter",
+        car: "Car",
+        flow: "Energy flow",
+      },
       fullscreen: "Fullscreen",
       graph: "Session current",
       g_loading: "Loading…",
       g_empty: "No charging data for this session yet.",
+      g_current: "Current",
+      g_now: "now",
       no_device: "Pick an Solar Surplus Charging device in the card settings.",
       status: {
         active: "Adjusting",
@@ -124,30 +138,24 @@
       statusHelp: {
         active:
           "Diverting surplus — adjusting the car's charging current to track the available solar.",
-        balanced:
-          "Balanced — the home battery is near idle; the car's current is held steady.",
-        waiting_sun:
-          "Waiting for sun — PV is below the Solar threshold, so the app stays idle.",
-        no_car:
-          "No car charging — nothing to regulate until a charging session starts.",
+        balanced: "Balanced — the home battery is near idle; the car's current is held steady.",
+        waiting_sun: "Waiting for sun — PV is below the Solar threshold, so the app stays idle.",
+        no_car: "No car charging — nothing to regulate until a charging session starts.",
         paused_soc:
           "Paused (SOC) — the home battery is below the start/floor level; charging is paused until it recovers.",
         phase_limited:
           "Phase limited — the charger's phase is near its power limit, so the current is reduced.",
         scheduled_off:
           "Outside schedule — outside the allowed hours, so the app is hands-off and the car can charge on its own schedule.",
-        disabled:
-          "Off — the master switch is off (or it self-disabled at the Balance floor).",
+        disabled: "Off — the master switch is off (or it self-disabled at the Balance floor).",
       },
       schedule: "Schedule",
       schedule_on: "Use schedule",
       schedule_from: "From",
       schedule_to: "To",
       schedule_allday: "24/7",
-      block_balance_floor:
-        "Won't turn on in Balance: battery {soc}% is below Min PV SOC {min}%.",
-      block_balance_floor_near:
-        "Won't turn on in Balance: battery is below Min PV SOC {min}%.",
+      block_balance_floor: "Won't turn on in Balance: battery {soc}% is below Min PV SOC {min}%.",
+      block_balance_floor_near: "Won't turn on in Balance: battery is below Min PV SOC {min}%.",
       names: {
         deadband: "Dead-band",
         max_current: "Max current",
@@ -163,8 +171,7 @@
           "Main on/off switch for this feature. When ON, the app automatically adjusts your car's charging current to match spare solar and the home (PV) battery. When OFF, it does nothing and the car charges as usual. Turn it on when you want leftover solar to go into the car.",
         auto_start:
           "Optional. When ON, the app turns the diversion on by itself once the home PV battery reaches the 'Auto-start PV SOC' level — so the car starts soaking up solar automatically. Pairs well with Balance mode: it self-disables at the floor, then auto-starts again when the PV battery recovers. Set the auto-start level above Min PV SOC. This is about the house battery, not the car's.",
-        mode:
-          "How spare solar is used:\n• Solar only — charge the car only from surplus that would otherwise be exported, and never drain the home battery (it starts only once the battery is nearly full — see Start SOC). Choose this if the home battery matters more.\n• Balance — keep the battery at idle (neither charging nor discharging) and give the surplus to the car, even letting the battery discharge a little down to Min SOC. Choose this to charge the car faster.",
+        mode: "How spare solar is used:\n• Solar only — charge the car only from surplus that would otherwise be exported, and never drain the home battery (it starts only once the battery is nearly full — see Start SOC). Choose this if the home battery matters more.\n• Balance — keep the battery at idle (neither charging nor discharging) and give the surplus to the car, even letting the battery discharge a little down to Min SOC. Choose this to charge the car faster.",
         deadband:
           "How close to zero the app keeps the battery's power flow — it tries to keep the battery neither charging nor discharging. While the battery's power stays within ± this value, the car current is left alone, so small fluctuations don't cause constant changes. Example: 500 W. Larger = calmer, smaller = holds zero more tightly.",
         max_current:
@@ -228,13 +235,24 @@
       range: "Запас ходу",
       odometer: "Пробіг",
       temp: "Темп. батареї",
+      cabin: "Темп. в салоні",
+      tire_fl: "ПЛ",
+      tire_fr: "ПП",
+      tire_rl: "ЗЛ",
+      tire_rr: "ЗП",
       settings: "Налаштування",
       style: "Вигляд",
-      slideDots: { station: "Інвертор", car: "Авто", flow: "Потік енергії" },
+      slideDots: {
+        station: "Інвертор",
+        car: "Авто",
+        flow: "Потік енергії",
+      },
       fullscreen: "На весь екран",
       graph: "Струм за сесію",
       g_loading: "Завантаження…",
       g_empty: "Поки немає даних зарядки для цієї сесії.",
+      g_current: "Струм",
+      g_now: "зараз",
       no_device: "Оберіть пристрій Solar Surplus Charging у налаштуваннях картки.",
       status: {
         active: "Регулює",
@@ -247,22 +265,17 @@
         disabled: "Вимкнено",
       },
       statusHelp: {
-        active:
-          "Зливає надлишок — підлаштовує струм зарядки авто під наявне сонце.",
-        balanced:
-          "Баланс — домашня батарея біля нуля; струм авто тримається стабільним.",
-        waiting_sun:
-          "Чекає сонця — PV нижче за «Поріг сонця», тож застосунок не втручається.",
-        no_car:
-          "Авто не заряджається — нема чого регулювати, доки не почнеться сесія зарядки.",
+        active: "Зливає надлишок — підлаштовує струм зарядки авто під наявне сонце.",
+        balanced: "Баланс — домашня батарея біля нуля; струм авто тримається стабільним.",
+        waiting_sun: "Чекає сонця — PV нижче за «Поріг сонця», тож застосунок не втручається.",
+        no_car: "Авто не заряджається — нема чого регулювати, доки не почнеться сесія зарядки.",
         paused_soc:
           "Пауза (SOC) — домашня батарея нижче за рівень старту/межі; зарядку призупинено до відновлення.",
         phase_limited:
           "Обмеження фази — фаза зарядки близька до ліміту потужності, тож струм знижено.",
         scheduled_off:
           "Поза розкладом — поза дозволеними годинами, тож застосунок не втручається, і авто може заряджатись за власним розкладом.",
-        disabled:
-          "Вимкнено — головний перемикач вимкнено (або самовимкнення на межі «Балансу»).",
+        disabled: "Вимкнено — головний перемикач вимкнено (або самовимкнення на межі «Балансу»).",
       },
       schedule: "Розклад",
       schedule_on: "Вмикати за розкладом",
@@ -301,8 +314,7 @@
           "Головний вмикач усієї функції. Коли УВІМКНЕНО — застосунок сам підлаштовує струм зарядки авто під наявне сонце і стан домашньої (PV) батареї. Коли ВИМКНЕНО — нічого не чіпає, авто заряджається як завжди. Увімкни, коли хочеш, щоб зайва сонячна енергія йшла в авто.",
         auto_start:
           "Необов’язково. Коли УВІМКНЕНО — застосунок сам вмикає злив надлишку, щойно домашня PV-батарея досягне рівня «Авто-старт SOC PV», тож авто починає брати сонце автоматично. Добре працює з режимом «Баланс»: він сам вимикається на нижній межі, а потім авто-стартує, коли PV-батарея відновиться. Став рівень авто-старту вище за «Мін. SOC PV». Це про домашню батарею, а не про батарею авто.",
-        mode:
-          "Як саме використовувати сонце:\n• Лише сонце — заряджати авто тільки надлишком, який інакше пішов би в мережу, і НЕ розряджати домашню батарею (почне лише коли батарея майже повна — див. «SOC старту»). Обери, якщо домашня батарея важливіша.\n• Баланс — тримати батарею «в нулі» (ні заряд, ні розряд) і віддавати надлишок авто, навіть трохи розряджаючи батарею до межі «Мін. SOC». Обери, щоб зарядити авто швидше.",
+        mode: "Як саме використовувати сонце:\n• Лише сонце — заряджати авто тільки надлишком, який інакше пішов би в мережу, і НЕ розряджати домашню батарею (почне лише коли батарея майже повна — див. «SOC старту»). Обери, якщо домашня батарея важливіша.\n• Баланс — тримати батарею «в нулі» (ні заряд, ні розряд) і віддавати надлишок авто, навіть трохи розряджаючи батарею до межі «Мін. SOC». Обери, щоб зарядити авто швидше.",
         deadband:
           "Наскільки близько до нуля тримати потік батареї — застосунок намагається, щоб вона ні заряджалась, ні розряджалась. Поки потужність батареї в межах ± цього значення — струм авто не чіпається, щоб дрібні коливання не смикали його постійно. Приклад: 500 Вт. Більше = спокійніше, менше = точніше тримає нуль.",
         max_current:
@@ -330,13 +342,11 @@
     const lang = cfg.language && cfg.language !== "auto" ? cfg.language : hass.language;
     return TEXT[(lang || "en").slice(0, 2)] || TEXT.en;
   };
-
   const num = (state) => {
     if (!state) return null;
     const v = Number(state.state);
     return Number.isFinite(v) ? v : null;
   };
-
   // True when an entity exists but reports no data (HA `unavailable`/`unknown`),
   // so the card can show its `—` placeholder instead of the raw state string.
   const UNAVAIL = (state) => {
@@ -344,7 +354,6 @@
     const s = String(state.state).toLowerCase();
     return s === "unavailable" || s === "unknown";
   };
-
   // ── Styles (the card's CSS) ─────────────────────────────────────────────────
   const STYLE = `
     :host { display: block; overflow: visible; overflow-x: clip;
@@ -405,18 +414,20 @@
       border: 1px solid var(--divider-color, rgba(0, 0, 0, .2)); border-radius: 8px;
       background: var(--card-background-color, #fff); color: var(--primary-text-color); }
     .sched-time[disabled] { opacity: .5; }
-    .settings-wrap > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 7px;
-            padding: 10px 12px; user-select: none; }
+    .settings-wrap > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px;
+            padding: 7px 10px; user-select: none; }
     .settings-wrap > summary::-webkit-details-marker { display: none; }
     .settings-wrap > summary > ha-icon { --mdc-icon-size: 16px; color: var(--secondary-text-color); flex: none; }
     .settings-wrap .set-title { font-size: .84rem; font-weight: 600; color: var(--secondary-text-color);
             white-space: nowrap; flex: none; }
-    .settings-wrap .chev { margin-left: auto; --mdc-icon-size: 20px; transition: transform .15s; }
+    .settings-wrap .chev { margin-left: auto; --mdc-icon-size: 20px; color: var(--secondary-text-color); transition: transform .15s; }
     .settings-wrap[open] > summary .chev { transform: rotate(180deg); }
-    .settings-wrap .set-chips { display: flex; flex-wrap: wrap; gap: 5px 7px; flex: 1; }
-    .set-chip { font-size: .72rem; font-weight: 400; color: var(--primary-text-color);
-            background: var(--secondary-background-color); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
-    .set-chip b { font-weight: 600; color: var(--secondary-text-color); font-size: .68rem; }
+    .settings-wrap .set-chips { display: flex; flex-wrap: wrap; gap: 5px 6px; flex: 1; }
+    .set-chip { display: inline-flex; align-items: baseline; gap: 4px; font-size: .72rem; font-weight: 600;
+            color: var(--primary-text-color); background: var(--secondary-background-color);
+            border: 1px solid var(--divider-color, rgba(0, 0, 0, .12)); border-radius: 8px;
+            padding: 2px 8px; white-space: nowrap; }
+    .set-chip b { font-weight: 500; color: var(--secondary-text-color); font-size: .68rem; }
     .settings-wrap[open] .set-chips { display: none; }
     .settings-wrap .settings { padding: 4px 12px 12px; }
     .auto-wrap { border: 1px solid var(--divider-color, rgba(0, 0, 0, .16)); border-radius: 10px;
@@ -445,19 +456,33 @@
     .slider .bubble::after { content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
             border: 4px solid transparent; border-top-color: var(--primary-color); }
     .slider .track.dragging .bubble { opacity: 1; }
-    .graph-wrap { border: 1px solid var(--divider-color, rgba(0, 0, 0, .12)); border-radius: 12px; overflow: hidden; }
-    .graph-wrap > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 7px;
-            padding: 10px 12px; font-size: .88rem; font-weight: 600; color: var(--primary-text-color); user-select: none; }
+    /* --g-cur is the session-current series colour; a future second series
+       would define e.g. --g-alt and reuse the .alt modifiers. */
+    .graph-wrap { --g-cur: #2b9bf4; border: 1px solid var(--divider-color, rgba(0, 0, 0, .12)); border-radius: 12px; overflow: hidden; }
+    .graph-wrap > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px;
+            padding: 7px 10px; user-select: none; }
     .graph-wrap > summary::-webkit-details-marker { display: none; }
-    .graph-wrap > summary ha-icon { --mdc-icon-size: 18px; color: var(--primary-color); }
+    .graph-wrap > summary > ha-icon { --mdc-icon-size: 16px; color: var(--secondary-text-color); flex: none; }
+    .graph-wrap .g-head-legend { display: inline-flex; align-items: center; gap: 6px;
+            font-size: .78rem; font-weight: 600; color: var(--secondary-text-color); }
+    .g-key { width: 11px; height: 11px; border-radius: 3px; flex: none; }
+    .g-key.cur { background: var(--g-cur); }
     .graph-wrap > summary .chev { margin-left: auto; --mdc-icon-size: 20px;
             color: var(--secondary-text-color); transition: transform .15s; }
     .graph-wrap[open] > summary .chev { transform: rotate(180deg); }
     .graph-body { padding: 2px 10px 12px; }
-    .graph-body svg { width: 100%; height: auto; display: block; }
-    .g-area { fill: var(--primary-color); opacity: .14; }
-    .g-line { fill: none; stroke: var(--primary-color); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    /* The whole plot is the time scrubber: capture horizontal drags, leave
+       vertical page scroll to the browser. */
+    .graph-body svg { width: 100%; height: auto; display: block; cursor: ew-resize; touch-action: pan-y; }
+    .g-read { display: flex; align-items: baseline; gap: 8px; margin: 0 0 2px; min-height: 22px; }
+    .g-read-v { font-size: 1.15rem; font-weight: 700; color: var(--g-cur); line-height: 1; }
+    .g-read-v small { font-size: .7rem; font-weight: 600; margin-left: 2px; }
+    .g-read-t { font-size: .78rem; font-weight: 600; color: var(--secondary-text-color); }
+    .g-area.cur { fill: var(--g-cur); opacity: .15; }
+    .g-line.cur { fill: none; stroke: var(--g-cur); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
     .g-base { stroke: var(--divider-color, rgba(0, 0, 0, .15)); stroke-width: 1; }
+    .g-cursor { stroke: var(--secondary-text-color); stroke-width: 1; stroke-dasharray: 2 2; opacity: .6; }
+    .g-dot.cur { fill: var(--g-cur); stroke: var(--card-background-color, #fff); stroke-width: 2; }
     .g-lbl { fill: var(--secondary-text-color); font-size: 9px; }
     .g-max { fill: var(--secondary-text-color); font-size: 9px; font-weight: 600; }
     .g-empty { color: var(--secondary-text-color); font-size: .85rem; text-align: center; padding: 18px 0; }
@@ -504,7 +529,7 @@
        cable) and turns green + pulses while charging. Raised ~22px so it meets
        the car's charge flank rather than its mid-height. */
     .viz.car .car-plug { --plug-svg: url("data:image/svg+xml;base64,PHN2ZyB2ZXJzaW9uPSIxLjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIKIHdpZHRoPSI2MDQuMDAwMDAwcHQiIGhlaWdodD0iNDg2LjAwMDAwMHB0IiB2aWV3Qm94PSIwIDAgNjA0LjAwMDAwMCA0ODYuMDAwMDAwIgogcHJlc2VydmVBc3BlY3RSYXRpbz0ieE1pZFlNaWQgbWVldCI+Cgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwLjAwMDAwMCw0ODYuMDAwMDAwKSBzY2FsZSgwLjEwMDAwMCwtMC4xMDAwMDApIgpmaWxsPSIjMDAwMDAwIiBzdHJva2U9Im5vbmUiPgo8cGF0aCBkPSJNMzc0MCAzOTM0IGMtMTUxIC0yNyAtMTMxOSAtMzIzIC0xMzYzIC0zNDUgLTEwNCAtNTMgLTM1MSAtMjc1IC01MjEKLTQ2OSAtMjE4IC0yNTAgLTMwNyAtMzc3IC00NjIgLTY1OCBsLTczIC0xMzMgMjA3IC0yNzcgYzExNSAtMTUyIDIxNiAtMjg4CjIyNSAtMzAyIDE0IC0yMCAyNiAtMjUgNjAgLTI2IDIzIDAgODkgLTQgMTQ3IC05IDEzMSAtOSAyNTYgMTAgMzgwIDYwIDQ4IDE5CjMwNiAxNDMgNTc2IDI3NiAyNjkgMTMyIDUyOCAyNTkgNTc2IDI4MCAxMzEgNjAgMjMyIDgyIDM2MyA4MiAxMjkgLTEgMjE0IC0xOQozMjggLTY5IDEzOCAtNjAgMTY0IC02NCA0NDkgLTY0IDIxMSAwIDI2NSAzIDI5NiAxNSA0NyAyMCA3OSA1MCAxMDMgOTcgMTcgMzQKMTggNzIgMTkgNzA3IGwxIDY3MSAtMjMgNDIgYy0xMyAyMyAtNDIgNTYgLTY2IDcyIGwtNDMgMzEgLTIzNyA2IGMtMzY3IDExCi05MTQgMTggLTk0MiAxM3ogbS0xNDggLTU4NCBjNTcgLTE2IDExOSAtNjkgMTUwIC0xMjkgNTQgLTEwNCAyOSAtMjQ4IC01NwotMzE5IC0xOSAtMTUgLTgyIC01MiAtMTQyIC04MyAtNTkgLTMxIC0zODkgLTIwMiAtNzMzIC0zODAgbC02MjUgLTMyNCAtNzYgMApjLTY1IDAgLTgxIDQgLTExNyAyNyAtOTQgNjMgLTEyNCAxODMgLTY5IDI4MyA2NyAxMjIgNDI5IDUxMCA1ODIgNjIzIDEyNSA5MwoxODkgMTE3IDU1NCAyMDkgMTg1IDQ3IDM1MCA4OSAzNjYgOTMgNDUgMTIgMTI1IDExIDE2NyAweiIvPgo8cGF0aCBkPSJNNTIxOSAzNzI2IGMtMiAtMiAtMyAtMjg4IC0xIC02MzUgbDIgLTYzMSAzMDQgMCBjMjAyIDAgMzE0IDQgMzM3CjEyIDUyIDE3IDg5IDQ3IDEyMCA5NiBsMjkgNDYgMCA0NzMgYzAgNDUzIC0xIDQ3NSAtMjAgNTEzIC0xMSAyMSAtMzQgNTMgLTUyCjcwIC01OCA1NCAtOTkgNjAgLTQyMyA2MCAtMTYwIDAgLTI5NCAtMiAtMjk2IC00eiIvPgo8cGF0aCBkPSJNMTE3NSAyMjU4IGMtMjEgLTI0IC02NiAtNzIgLTk5IC0xMDggLTE1MCAtMTU4IC0xNjAgLTE4MyAtMTEwIC0yNjcKbDI2IC00NCAtOTkgLTEwMiBjLTE1NyAtMTYxIC0yNjcgLTMyMCAtMzY3IC01MzEgLTU3IC0xMTkgLTEzNiAtMzU0IC0xNDAKLTQxMyAtOSAtMTU1IDE3OSAtMjQxIDI5MiAtMTM0IDMwIDMwIDQxIDU1IDg3IDIwMSA0OCAxNTQgMTQ4IDM0OCAyNDggNDgwIDUzCjcxIDE4MyAyMTAgMTk2IDIxMCA1IDAgMjAgLTE3IDM1IC0zOSAzMCAtNDMgNjIgLTYxIDEwOCAtNjEgMzEgMCAzMzMgMTQ1IDM3MQoxNzggMjAgMTggMjIgNDggNCA1OSAtMTIgNyAtMTM5IDE3MiAtMzc1IDQ4NyAtNDUgNjAgLTgyIDExMyAtODIgMTE3IDAgNSAtMTMKOSAtMjkgOSAtMjEgMCAtMzggLTExIC02NiAtNDJ6Ii8+CjwvZz4KPC9zdmc+Cg=="); position: absolute; left: 6px; top: 50%;
-      width: 15%; aspect-ratio: 604 / 486; transform: translateY(calc(-50% - 17px)); z-index: 1;
+      width: 15%; aspect-ratio: 604 / 486; transform: translateY(calc(-50% - 17px)); z-index: 3;
       -webkit-mask: var(--plug-svg) left center / contain no-repeat;
       mask: var(--plug-svg) left center / contain no-repeat;
       background-color: var(--secondary-text-color); opacity: .9; }
@@ -524,6 +549,9 @@
            border-radius: 16px; padding: 12px;
            background: radial-gradient(130px 95px at 20% 32%, rgba(245, 182, 63, .20), transparent 70%), var(--secondary-background-color); }
     .viz.charging { background: radial-gradient(150px 110px at 20% 32%, rgba(245, 182, 63, .40), transparent 72%), var(--secondary-background-color); }
+    /* Car slide lost its top cabin row and tall SOC number, so it sits a touch
+       shorter than the other two; a bit of extra top padding evens it out. */
+    .viz.car { padding-top: 26px; }
     .viz svg { width: 100%; max-width: 330px; height: auto; display: block; }
     .viz .stage { position: relative; width: 100%; max-width: none; margin: 0; align-self: stretch; }
     .viz .stage svg { max-width: none; }
@@ -541,21 +569,51 @@
     .viz.car .car-hero .car-img { position: static; left: auto; top: auto; transform: none;
             aspect-ratio: auto; width: 62%; max-width: 320px; object-fit: contain; pointer-events: auto; }
     .viz.car .car-hero .car-ph { --mdc-icon-size: 110px; color: var(--secondary-text-color); }
+    /* Wheel (TPMS) badges pinned to the hero corners: FL/FR top, RL/RR bottom. */
+    .viz.car .tire { position: absolute; z-index: 2; display: flex; flex-direction: column;
+            align-items: center; line-height: 1.05; padding: 3px 8px; border-radius: 11px;
+            background: var(--card-background-color, var(--secondary-background-color));
+            box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
+    .viz.car .tire.fl { bottom: 2px; left: 2px; }
+    .viz.car .tire.fr { bottom: 2px; right: 2px; }
+    .viz.car .tire.rl { top: 2px; left: 2px; }
+    .viz.car .tire.rr { top: 2px; right: 2px; }
+    .viz.car .tire .tw-l { font-size: .58rem; font-weight: 700; letter-spacing: .4px; color: var(--secondary-text-color); }
+    .viz.car .tire .tw-p { font-weight: 750; font-size: .95rem; color: var(--primary-text-color); }
+    .viz.car .tire .tw-u { font-weight: 600; font-size: .58em; color: var(--secondary-text-color); margin-left: 2px; }
+    .viz.car .tire .tw-t { font-size: .62rem; font-weight: 600; color: var(--secondary-text-color); }
+    .viz.car .tire.low .tw-p { color: var(--error-color, #d9534f); }
+    /* Road with lane markings under the car; the dashes scroll while driving. */
+    .viz.car .car-hero .car-img { position: relative; z-index: 1; }
+    .viz.car .car-road { position: absolute; left: -16px; right: -16px; bottom: 2px; height: 110px; z-index: 0;
+            border-radius: 5px; background: linear-gradient(180deg, #2c3036 0%, #4a5058 100%);
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35); overflow: hidden;
+            transform: perspective(290px) rotateX(56deg); transform-origin: center bottom; }
+    .viz.car .car-road::before { content: ""; position: absolute; top: 50%; left: -60px; right: -60px; height: 4px;
+            transform: translate(0, -50%); border-radius: 2px;
+            background: repeating-linear-gradient(90deg, #f2d04a 0 28px, transparent 28px 56px); }
+    .viz.car.driving .car-road::before { animation: ssRoad .55s linear infinite; }
+    @keyframes ssRoad { from { transform: translate(0, -50%); } to { transform: translate(-56px, -50%); } }
+    @media (prefers-reduced-motion: reduce) { .viz.car.driving .car-road::before { animation: none; } }
     .viz.car .car-soc { width: 100%; max-width: 430px; margin: 2px auto 0; }
-    .viz.car .car-soc-num { text-align: center; font-size: 30px; font-weight: 750; line-height: 1; color: var(--primary-text-color); }
-    .viz.car .car-soc-num .u { font-size: 15px; font-weight: 600; color: var(--secondary-text-color); margin-left: 2px; }
-    .viz.car .car-bar { position: relative; height: 18px; border-radius: 9px; margin-top: 16px; overflow: visible;
+    .viz.car .car-bar { position: relative; height: 24px; border-radius: 12px; overflow: hidden;
             background: linear-gradient(90deg, #e5534b 0 25%, #f5b63f 25% 60%, var(--flow) 60% 100%);
             box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
-    .viz.car .car-bar-empty { position: absolute; top: 0; right: 0; bottom: 0; border-radius: 0 9px 9px 0;
+    .viz.car .car-bar-empty { position: absolute; top: 0; right: 0; bottom: 0;
             background: var(--ha-card-background, var(--card-background-color, #fff)); opacity: .66; transition: left .4s ease; }
-    .viz.car .car-bar-mark { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px;
-            background: var(--primary-text-color);
-            box-shadow: 0 0 0 2px var(--ha-card-background, var(--card-background-color, #fff)); transition: left .4s ease; }
-    .viz.car .car-bar-mark::after { content: ""; position: absolute; left: 50%; top: -7px; transform: translateX(-50%);
-            border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid var(--primary-text-color); }
+    .viz.car .car-bar-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            font-size: 15px; font-weight: 800; line-height: 1; color: #fff; letter-spacing: .2px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 0 2px rgba(0, 0, 0, .4); }
+    .viz.car .car-bar-num .u { font-size: 10px; font-weight: 700; margin-left: 2px; opacity: .95; }
     .viz.car .car-bar-ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: .68rem; font-weight: 600; color: var(--secondary-text-color); }
-    .viz.car .tiles { width: 100%; }
+    /* Car tiles: a tighter grid + smaller text so all metric tiles stay on one
+       row even on a narrow phone (like the first slide's readout), instead of the
+       4th wrapping to a second line. min-width:0 lets each cell bound its content. */
+    .viz.car .tiles { width: 100%; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+    .viz.car .tile { min-width: 0; padding: 9px 3px; }
+    .viz.car .tile ha-icon { --mdc-icon-size: 18px; }
+    .viz.car .tile .k { font-size: .58rem; line-height: 1.15; overflow-wrap: anywhere; }
+    .viz.car .tile .v { font-size: .9rem; overflow-wrap: anywhere; }
     .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 6px; width: 100%; }
     /* min-width:0 lets each cell bound its content (grid items default to
        min-width:auto, so a wide value like "28.4 kWh" would otherwise overflow
@@ -712,11 +770,31 @@
             max-width: none; width: 100%; margin: 0; padding: 0; justify-content: center; }
     :host(:fullscreen) .viz .stage { max-width: min(1150px, 86vw); margin: 0 auto; align-self: center; }
     :host(:fullscreen) .viz .stage svg { max-width: none; width: 100%; height: auto; }
-    :host(:fullscreen) .viz .car-img { max-width: 60%; max-height: none; }
-    :host(:fullscreen) .viz.car .car-soc-num { color: #eef1f6; }
-    :host(:fullscreen) .viz.car .car-soc-num .u,
+    /* Cap the car image to its native width on big screens: the source raster is
+       1024px wide (the car itself ~900px), so scaling past that only upscales and
+       softens it. min() keeps it <=60% on smaller fullscreen displays. */
+    :host(:fullscreen) .viz .car-img { max-width: min(60%, 1024px); max-height: none; }
+    /* Separate fullscreen image (car_image_fullscreen): hidden off-fullscreen; in
+       fullscreen it replaces the normal one. aspect-ratio:auto defeats the square
+       car-img box so a wide source is NOT letterboxed (which would float the car in
+       a tall box and detach the road); height follows the real ratio. max-height
+       stops a tall/square source blowing up the slide. A vector scales crisply, so
+       it may go a touch wider than the raster cap above. */
+    .viz.car .car-img-fs { display: none; }
+    :host(:fullscreen) .viz.car.has-fs .car-img:not(.car-img-fs) { display: none; }
+    :host(:fullscreen) .viz.car.has-fs .car-img-fs {
+      display: block; aspect-ratio: auto; object-fit: contain;
+      width: min(70%, 1100px); height: auto; max-width: none; max-height: 60vh;
+    }
     :host(:fullscreen) .viz.car .car-bar-ends { color: #aab3c4; }
     :host(:fullscreen) .viz.car .state { color: #cdd3de; }
+    /* The global fullscreen rule hides .tiles (station/flow declutter); the car
+       slide keeps its metric tiles, restyled for the dark stage. */
+    :host(:fullscreen) .viz.car .tiles { display: grid; max-width: min(900px, 72vw); margin: 10px auto 0; }
+    :host(:fullscreen) .viz.car .tile { background: rgba(255, 255, 255, .06); }
+    :host(:fullscreen) .viz.car .tile .v { color: #eef1f6; }
+    :host(:fullscreen) .viz.car .tile .k,
+    :host(:fullscreen) .viz.car .tile ha-icon { color: #aab3c4; }
     :host(:fullscreen) .viz .state { color: #cdd4e0; font-size: 1.2rem; margin-top: 6px; }
     :host(:fullscreen) .readout { max-width: min(900px, 66vw); margin: 20px auto 0; }
     :host(:fullscreen) .readout .rv { color: #eef1f6; font-size: 1.45rem; }
@@ -758,7 +836,9 @@
       const connE = c.connected_entity || auto.connected;
       const stateEnt = attrs.charger_state_entity && S[attrs.charger_state_entity];
       const raw = stateEnt ? String(stateEnt.state) : "";
-      const charging = this._config.demo_charging === true || raw.toLowerCase() === String(attrs.charging_value || "charging").toLowerCase();
+      const charging =
+        this._config.demo_charging === true ||
+        raw.toLowerCase() === String(attrs.charging_value || "charging").toLowerCase();
       const connEnt = connE && S[connE];
       const connected = charging || (connEnt && connEnt.state === "on");
       // When the charger's state entity reports no data, show a distinct muted
@@ -789,14 +869,18 @@
       // ceiling (e.g. the inverter's 15 kW) instead of to whatever is biggest now.
       const maxW = (Number(c.max_power) || 0) * 1000;
       const scale =
-        maxW > 0 ? maxW : Math.max(Math.abs(pvW || 0), Math.abs(gW || 0), Math.abs(loadW || 0), 1000);
+        maxW > 0
+          ? maxW
+          : Math.max(Math.abs(pvW || 0), Math.abs(gW || 0), Math.abs(loadW || 0), 1000);
       const maxKw = Math.max(1, Math.ceil(scale / 1000));
-      const gv = (w) => (w === null ? "—" : (w / 1000).toFixed(2)); // kW, 2 decimals
+      const gv = (w) => (w === null ? "—" : (w / 1000).toFixed(2));
+      // kW, 2 decimals
 
       // ---- Deye-style LCD flow screen ----
       // viewBox 400x268: four corner dials + a centre status hub; dotted
       // connectors with a 3-dot comet trail; gradient (green->red) progress arcs.
-      const FT = 20; // flow threshold (W)
+      const FT = 20;
+      // flow threshold (W)
       const GA = [70, 87],
         GG = [333, 87],
         GB = [70, 204],
@@ -808,7 +892,9 @@
       const arcD = (from, to) =>
         `M${arcPt(from)} A41 41 0 ${(to - from) * 256 > 180 ? 1 : 0} 1 ${arcPt(to)}`;
       const sunRays = Array.from(
-        { length: 16 },
+        {
+          length: 16,
+        },
         (_, i) =>
           `<path d="M-2.1 -10.1L-.3 -13.3Q0 -13.7 .3 -13.3L2.1 -10.1Z" transform="rotate(${i * 22.5})"/>`,
       ).join("");
@@ -819,7 +905,9 @@
         )
         .join("");
       const gearIcon = `<path fill-rule="evenodd" d="M13.35 0a13.35 13.35 0 1 0-26.7 0 13.35 13.35 0 1 0 26.7 0ZM8.3 0a8.3 8.3 0 1 0-16.6 0 8.3 8.3 0 1 0 16.6 0Z"/>${Array.from(
-        { length: 12 },
+        {
+          length: 12,
+        },
         (_, i) =>
           `<path d="M-2.9-12.6-2.65-16.1Q-2.6-16.7-2-16.7h4q.6 0 .65.6l.25 3.5Z" transform="rotate(${i * 30})"/>`,
       ).join("")}<circle r="3.45"/>`;
@@ -890,7 +978,6 @@
           ${trail(path, "forward")}${trail(path, "backward")}
           ${extra || ""}</g>`;
       };
-
       const gridEnt2 = c.grid_connected_entity && S[c.grid_connected_entity];
       const offGrid = !!gridEnt2 && !UNAVAIL(gridEnt2) && gridEnt2.state === "off";
       const fPv = pvW !== null && pvW > FT ? "forward" : "off";
@@ -937,7 +1024,9 @@
       let hubAria = "";
       if (faultEnt && !UNAVAIL(faultEnt)) {
         const fv = String(faultEnt.state).trim().toLowerCase();
-        const ok = ["0", "", "no fault", "no faults", "none", "normal", "ok", "off", "no"].includes(fv);
+        const ok = ["0", "", "no fault", "no faults", "none", "normal", "ok", "off", "no"].includes(
+          fv,
+        );
         faulted = !ok;
         hubAria = ok ? txt.invHealthy : txt.invFaulted;
       }
@@ -952,8 +1041,7 @@
       const wkday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][now.getDay()];
       let lcdTheme = this._config.lcd_theme || "day";
       if (lcdTheme === "auto")
-        lcdTheme =
-          this._hass && this._hass.themes && this._hass.themes.darkMode ? "night" : "day";
+        lcdTheme = this._hass && this._hass.themes && this._hass.themes.darkMode ? "night" : "day";
       if (lcdTheme !== "night") lcdTheme = "day";
 
       const svg = `<svg viewBox="0 0 400 268" role="img" aria-label="${svgLabel}">
@@ -999,7 +1087,7 @@
           ? "—"
           : String(S[timeE].state).replace(
               /[A-Za-z\u0400-\u04FF]+/g,
-              (m) => `<span class="ru">${m}</span>`
+              (m) => `<span class="ru">${m}</span>`,
             );
         readout += `<div class="r"><ha-icon class="ri" icon="mdi:timer-outline"></ha-icon><div class="rv">${tv}</div><div class="rk">${txt.time}</div></div>`;
       }
@@ -1022,8 +1110,7 @@
         time: attrs.charger_session_time_entity || undefined,
         connected: attrs.charger_connected_entity || undefined,
       };
-      if (out.power && out.current && out.session && out.time && out.connected)
-        return out;
+      if (out.power && out.current && out.session && out.time && out.connected) return out;
       const reg = (this._hass && this._hass.entities) || {};
       const anchor = attrs.charger_current_entity;
       const dev = anchor && reg[anchor] && reg[anchor].device_id;
@@ -1051,7 +1138,7 @@
     // ---- session current graph (collapsible) ----
     _graphDetails(txt) {
       return `<details class="graph-wrap">
-        <summary><ha-icon icon="mdi:chart-line"></ha-icon>${txt.graph}<ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></summary>
+        <summary aria-label="${txt.graph}" title="${txt.graph}"><ha-icon icon="mdi:chart-line"></ha-icon><span class="g-head-legend"><span class="g-key cur"></span>${txt.g_current}</span><ha-icon class="chev" icon="mdi:chevron-down"></ha-icon></summary>
         <div class="graph-body"><div class="g-empty">${txt.g_loading}</div></div>
       </details>`;
     }
@@ -1069,8 +1156,10 @@
           if (m) secs = Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0);
         }
       }
-      if (!secs) secs = 3 * 3600; // no active session → show a recent window
-      secs = Math.min(secs + 120, 24 * 3600); // small lead-in, cap at 24 h
+      if (!secs) secs = 3 * 3600;
+      // no active session → show a recent window
+      secs = Math.min(secs + 120, 24 * 3600);
+      // small lead-in, cap at 24 h
       return new Date(Date.now() - secs * 1000);
     }
 
@@ -1093,7 +1182,11 @@
           for (const s of series) {
             const v = Number(s.state);
             const ts = s.last_changed || s.lu || s.last_updated;
-            if (Number.isFinite(v) && ts) pts.push({ t: new Date(ts).getTime(), v });
+            if (Number.isFinite(v) && ts)
+              pts.push({
+                t: new Date(ts).getTime(),
+                v,
+              });
           }
           this._graphPts = pts;
           this._drawGraph();
@@ -1107,6 +1200,13 @@
     _drawGraph() {
       const host = this.shadowRoot && this.shadowRoot.querySelector(".graph-body");
       if (!host) return;
+      // A history response can land mid-scrub; replacing the mounted SVG then
+      // would drop pointer capture and strand _graphDragging. Defer to the
+      // gesture-end flush, which re-renders with the latest data.
+      if (this._graphDragging && host.querySelector("svg")) {
+        this._pending = true;
+        return;
+      }
       const txt = this._graphTxt || {};
       const pts = this._graphPts;
       if (!pts) {
@@ -1118,6 +1218,96 @@
         return;
       }
       host.innerHTML = this._graphSvg(pts);
+      // The graph itself is the time scale: drag anywhere on the plot to
+      // scrub. Re-attach each redraw (the whole shadow DOM is rebuilt on
+      // every state tick) and restore the saved cursor position.
+      const svg = host.querySelector("svg");
+      if (svg) {
+        const toRaw = (clientX) => {
+          const g = this._graphGeo;
+          const r = svg.getBoundingClientRect();
+          if (!g || !r.width) return this._graphCursor == null ? 1000 : this._graphCursor;
+          const vbX = ((clientX - r.left) / r.width) * g.W;
+          const frac = (vbX - g.pl) / g.innerW;
+          return Math.max(0, Math.min(1000, Math.round(frac * 1000)));
+        };
+        const move = (ev) => {
+          this._updateGraphCursor(toRaw(ev.clientX));
+          ev.preventDefault();
+        };
+        svg.addEventListener("pointerdown", (ev) => {
+          this._graphDragging = true;
+          try {
+            svg.setPointerCapture(ev.pointerId);
+          } catch (e) {}
+          move(ev);
+        });
+        svg.addEventListener("pointermove", (ev) => {
+          if (this._graphDragging) move(ev);
+        });
+        const end = () => {
+          this._graphDragging = false;
+          // Flush any render/history update deferred during the scrub.
+          if (this._pending) {
+            this._pending = false;
+            this._render();
+          }
+        };
+        svg.addEventListener("pointerup", end);
+        svg.addEventListener("pointercancel", end);
+      }
+      this._updateGraphCursor(this._graphCursor == null ? 1000 : this._graphCursor);
+    }
+
+    // Value of the (step-held) series at an arbitrary time. Reads the snapshot
+    // that matches the mounted plot/geometry (_graphShown), not the latest
+    // fetched _graphPts — a history response landing mid-scrub updates _graphPts
+    // while the redraw is deferred, and the cursor must stay on the shown scale.
+    _graphValueAt(t) {
+      const pts = this._graphShown;
+      if (!pts || !pts.length) return null;
+      let v = pts[0].v;
+      for (let i = 0; i < pts.length; i++) {
+        if (pts[i].t <= t) v = pts[i].v;
+        else break;
+      }
+      return v;
+    }
+
+    // Move the cursor line/dot and update the readout for scrub position 0..1000.
+    _updateGraphCursor(raw) {
+      const g = this._graphGeo;
+      const root = this.shadowRoot;
+      if (!g || !root) return;
+      raw = Math.max(0, Math.min(1000, Number(raw) || 0));
+      this._graphCursor = raw;
+      const frac = raw / 1000;
+      const t = g.t0 + frac * (g.tEnd - g.t0);
+      const v = this._graphValueAt(t);
+      const x = g.pl + frac * g.innerW;
+      const y = v == null ? g.pt + g.innerH : g.pt + (1 - v / g.vmax) * g.innerH;
+      const line = root.querySelector(".g-cursor");
+      const dot = root.querySelector(".g-dot");
+      if (line) {
+        line.setAttribute("x1", x.toFixed(1));
+        line.setAttribute("x2", x.toFixed(1));
+      }
+      if (dot) {
+        dot.setAttribute("cx", x.toFixed(1));
+        dot.setAttribute("cy", y.toFixed(1));
+      }
+      const rv = root.querySelector(".g-read-v");
+      const rt = root.querySelector(".g-read-t");
+      const txt = this._graphTxt || {};
+      if (rv) rv.innerHTML = v == null ? "—" : `${v.toFixed(1)}<small>A</small>`;
+      if (rt) {
+        const atEnd = raw >= 1000;
+        const tm = new Date(t).toLocaleTimeString(this._hass.language || [], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        rt.textContent = atEnd ? `${tm} · ${txt.g_now || ""}` : tm;
+      }
     }
 
     _graphSvg(pts) {
@@ -1134,13 +1324,30 @@
       let vmax = 1;
       for (const p of pts) if (p.v > vmax) vmax = p.v;
       vmax = Math.max(1, Math.ceil(vmax));
+      // Keep the geometry AND the exact series it was built from so the scrubber
+      // maps slider → time/value → x/y against the same data that is on screen.
+      this._graphShown = pts;
+      this._graphGeo = {
+        pl,
+        pr,
+        pt,
+        pb,
+        W,
+        H,
+        innerW,
+        innerH,
+        t0,
+        tEnd,
+        vmax,
+      };
       const X = (t) => pl + ((t - t0) / (tEnd - t0)) * innerW;
       const Y = (v) => pt + (1 - v / vmax) * innerH;
       let d = `M ${X(pts[0].t).toFixed(1)} ${Y(pts[0].v).toFixed(1)}`;
       for (let i = 1; i < pts.length; i++) {
         d += ` L ${X(pts[i].t).toFixed(1)} ${Y(pts[i - 1].v).toFixed(1)} L ${X(pts[i].t).toFixed(1)} ${Y(pts[i].v).toFixed(1)}`;
       }
-      d += ` L ${X(tEnd).toFixed(1)} ${Y(pts[pts.length - 1].v).toFixed(1)}`; // hold last value to the edge
+      d += ` L ${X(tEnd).toFixed(1)} ${Y(pts[pts.length - 1].v).toFixed(1)}`;
+      // hold last value to the edge
       const base = Y(0).toFixed(1);
       const area = `${d} L ${X(tEnd).toFixed(1)} ${base} L ${X(t0).toFixed(1)} ${base} Z`;
       const fmt = (t) =>
@@ -1148,15 +1355,24 @@
           hour: "2-digit",
           minute: "2-digit",
         });
-      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${this._graphTxt.graph}">
-        <line class="g-base" x1="${pl}" y1="${base}" x2="${W - pr}" y2="${base}"/>
-        <text class="g-max" x="2" y="${(pt + 4).toFixed(1)}">${vmax}A</text>
-        <text class="g-lbl" x="2" y="${(Number(base) + 3).toFixed(1)}">0</text>
-        <path class="g-area" d="${area}"/>
-        <path class="g-line" d="${d}"/>
-        <text class="g-lbl" x="${pl}" y="${H - 5}">${fmt(t0)}</text>
-        <text class="g-lbl" x="${W - pr}" y="${H - 5}" text-anchor="end">${fmt(tEnd)}</text>
-      </svg>`;
+      const txt = this._graphTxt || {};
+      // The current series carries the ".cur" modifier; a future second
+      // series would add ".alt" with its own colour and legend key.
+      return `<div class="g-read">
+          <span class="g-read-v">—</span>
+          <span class="g-read-t"></span>
+        </div>
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${txt.graph || ""}">
+          <line class="g-base" x1="${pl}" y1="${base}" x2="${W - pr}" y2="${base}"/>
+          <text class="g-max" x="2" y="${(pt + 4).toFixed(1)}">${vmax}A</text>
+          <text class="g-lbl" x="2" y="${(Number(base) + 3).toFixed(1)}">0</text>
+          <path class="g-area cur" d="${area}"/>
+          <path class="g-line cur" d="${d}"/>
+          <line class="g-cursor" x1="${pl}" y1="${pt}" x2="${pl}" y2="${base}"/>
+          <circle class="g-dot cur" cx="${pl}" cy="${base}" r="3.4"/>
+          <text class="g-lbl" x="${pl}" y="${H - 5}">${fmt(t0)}</text>
+          <text class="g-lbl" x="${W - pr}" y="${H - 5}" text-anchor="end">${fmt(tEnd)}</text>
+        </svg>`;
     }
 
     // ---- visual style (station / flow / car) ----
@@ -1256,7 +1472,8 @@
       if (sun) return sun.state === "below_horizon";
       const we = this._config.weather_entity && S[this._config.weather_entity];
       if (we) return String(we.state).includes("night");
-      return true; // no reference → treat zero production as night
+      return true;
+      // no reference → treat zero production as night
     }
 
     _weather(S) {
@@ -1280,7 +1497,18 @@
       this._fcAt = now;
       this._fcEnt = we;
       this._hass
-        .callService("weather", "get_forecasts", { type: "hourly" }, { entity_id: we }, false, true)
+        .callService(
+          "weather",
+          "get_forecasts",
+          {
+            type: "hourly",
+          },
+          {
+            entity_id: we,
+          },
+          false,
+          true,
+        )
         .then((r) => {
           const f = r && r.response && r.response[we] && r.response[we].forecast;
           this._fc = Array.isArray(f) ? f : [];
@@ -1306,7 +1534,10 @@
             hour: "2-digit",
           });
           const ic = WEATHER_ICON[h.condition] || "mdi:weather-cloudy";
-          const tp = h.temperature === undefined || h.temperature === null ? "" : `${Math.round(h.temperature)}°`;
+          const tp =
+            h.temperature === undefined || h.temperature === null
+              ? ""
+              : `${Math.round(h.temperature)}°`;
           return `<span class="fc"><span>${hh}</span><ha-icon icon="${ic}"></ha-icon><span class="ft">${tp}</span></span>`;
         })
         .join("");
@@ -1374,22 +1605,81 @@
 
       const pvW = watts(pvE) || 0;
       let bW = watts(bpE);
-      if (bW !== null && sign === "charge_positive") bW = -bW; // normalize: discharge +
+      if (bW !== null && sign === "charge_positive") bW = -bW;
+      // normalize: discharge +
       const soc = socE ? num(S[socE]) : null;
       const gW = gridPE ? watts(gridPE) : null;
       const carW = watts(powerE) || 0;
       const raw = stateEnt ? String(stateEnt.state) : "";
-      const charging = this._config.demo_charging === true || raw.toLowerCase() === String(attrs.charging_value || "charging").toLowerCase();
+      const charging =
+        this._config.demo_charging === true ||
+        raw.toLowerCase() === String(attrs.charging_value || "charging").toLowerCase();
 
       // --- geometry (wider spread in fullscreen) ---
       const fs = this._fsOn();
-      const VB = fs ? { w: 780, h: 330 } : { x: 40, y: 42, w: 400, h: 292 };
-      const H = fs ? { x: 390, y: 150 } : { x: 240, y: 152 };
-      const SUN = fs ? { x: 130, y: 112 } : { x: 95, y: 110 };
-      const BAT = fs ? { x: 130, y: 238 } : { x: 95, y: 240 };
-      const GRID = fs ? { x: 650, y: 112 } : { x: 390, y: 110 };
-      const CAR = fs ? { x: 390, y: 252 } : { x: 240, y: 272 };
-      const R = { home: 36, sun: 24, bat: 24, grid: 24, car: 30 };
+      const VB = fs
+        ? {
+            w: 780,
+            h: 330,
+          }
+        : {
+            x: 40,
+            y: 42,
+            w: 400,
+            h: 292,
+          };
+      const H = fs
+        ? {
+            x: 390,
+            y: 150,
+          }
+        : {
+            x: 240,
+            y: 152,
+          };
+      const SUN = fs
+        ? {
+            x: 130,
+            y: 112,
+          }
+        : {
+            x: 95,
+            y: 110,
+          };
+      const BAT = fs
+        ? {
+            x: 130,
+            y: 238,
+          }
+        : {
+            x: 95,
+            y: 240,
+          };
+      const GRID = fs
+        ? {
+            x: 650,
+            y: 112,
+          }
+        : {
+            x: 390,
+            y: 110,
+          };
+      const CAR = fs
+        ? {
+            x: 390,
+            y: 252,
+          }
+        : {
+            x: 240,
+            y: 272,
+          };
+      const R = {
+        home: 36,
+        sun: 24,
+        bat: 24,
+        grid: 24,
+        car: 30,
+      };
 
       // connection point: move `off` px from node `a` toward node `b`
       const pt = (a, b, off) => {
@@ -1404,22 +1694,62 @@
       let edges = "";
       // sun → home
       edges += this._edge(
-        pt(SUN, H, R.sun), pt(H, SUN, R.home), pvW > 20, "var(--sun)", 18, edgeVal(pvW)
+        pt(SUN, H, R.sun),
+        pt(H, SUN, R.home),
+        pvW > 20,
+        "var(--sun)",
+        18,
+        edgeVal(pvW),
       );
       // battery ↔ home
       if (bW !== null && bW > 50)
-        edges += this._edge(pt(BAT, H, R.bat), pt(H, BAT, R.home), true, "var(--flow)", -14, edgeVal(bW));
+        edges += this._edge(
+          pt(BAT, H, R.bat),
+          pt(H, BAT, R.home),
+          true,
+          "var(--flow)",
+          -14,
+          edgeVal(bW),
+        );
       else if (bW !== null && bW < -50)
-        edges += this._edge(pt(H, BAT, R.home), pt(BAT, H, R.bat), true, "var(--flow)", 14, edgeVal(bW));
+        edges += this._edge(
+          pt(H, BAT, R.home),
+          pt(BAT, H, R.bat),
+          true,
+          "var(--flow)",
+          14,
+          edgeVal(bW),
+        );
       else edges += this._edge(pt(BAT, H, R.bat), pt(H, BAT, R.home), false, "var(--flow)", -14);
       // grid ↔ home
       if (gW !== null && gW > 20)
-        edges += this._edge(pt(GRID, H, R.grid), pt(H, GRID, R.home), true, GRID_COLOR, -18, edgeVal(gW));
+        edges += this._edge(
+          pt(GRID, H, R.grid),
+          pt(H, GRID, R.home),
+          true,
+          GRID_COLOR,
+          -18,
+          edgeVal(gW),
+        );
       else if (gW !== null && gW < -20)
-        edges += this._edge(pt(H, GRID, R.home), pt(GRID, H, R.grid), true, GRID_COLOR, 18, edgeVal(gW));
+        edges += this._edge(
+          pt(H, GRID, R.home),
+          pt(GRID, H, R.grid),
+          true,
+          GRID_COLOR,
+          18,
+          edgeVal(gW),
+        );
       else edges += this._edge(pt(GRID, H, R.grid), pt(H, GRID, R.home), false, GRID_COLOR, -18);
       // home → car
-      edges += this._edge(pt(H, CAR, R.home), pt(CAR, H, R.car), carW > 20, "var(--flow)", 0, edgeVal(carW));
+      edges += this._edge(
+        pt(H, CAR, R.home),
+        pt(CAR, H, R.car),
+        carW > 20,
+        "var(--flow)",
+        0,
+        edgeVal(carW),
+      );
 
       // --- glyphs ---
       const sunGlyph = (x, y) => {
@@ -1430,19 +1760,22 @@
         }
         return `<circle class="sun-ico" cx="${x}" cy="${y}" r="11"/><g class="sun-ray">${rays}</g>`;
       };
-      const moonGlyph = (x, y) =>
-        `<path class="moon-ico" fill-rule="evenodd" d="M${x - 12} ${y} a 12 12 0 1 0 24 0 a 12 12 0 1 0 -24 0 Z M${x - 3} ${y} a 9.5 9.5 0 1 0 19 0 a 9.5 9.5 0 1 0 -19 0 Z"/>
+      const moonGlyph = (
+        x,
+        y,
+      ) => `<path class="moon-ico" fill-rule="evenodd" d="M${x - 12} ${y} a 12 12 0 1 0 24 0 a 12 12 0 1 0 -24 0 Z M${x - 3} ${y} a 9.5 9.5 0 1 0 19 0 a 9.5 9.5 0 1 0 -19 0 Z"/>
          <circle class="moon-star" cx="${x + 16}" cy="${y - 11}" r="1.4"/>
          <circle class="moon-star" cx="${x + 20}" cy="${y - 3}" r="1"/>`;
       const M = `style="fill:url(#esMetal)"`;
-      const houseGlyph = (x, y) =>
-        `<g filter="url(#esShadow)">
+      const houseGlyph = (x, y) => `<g filter="url(#esShadow)">
            <path ${M} d="M${x - 27} ${y + 2} L${x} ${y - 26} L${x + 27} ${y + 2} Z"/>
            <rect ${M} x="${x - 21}" y="${y + 2}" width="42" height="30" rx="2"/>
          </g>
          <rect class="batt-fill" x="${x - 6}" y="${y + 10}" width="12" height="16" rx="2" opacity=".9"/>`;
-      const pylonGlyph = (x, y) =>
-        `<g filter="url(#esShadow)" style="stroke:url(#esMetal); stroke-width:2; fill:none; stroke-linecap:round">
+      const pylonGlyph = (
+        x,
+        y,
+      ) => `<g filter="url(#esShadow)" style="stroke:url(#esMetal); stroke-width:2; fill:none; stroke-linecap:round">
            <line x1="${x - 13}" y1="${y + 24}" x2="${x - 5}" y2="${y - 22}"/>
            <line x1="${x + 13}" y1="${y + 24}" x2="${x + 5}" y2="${y - 22}"/>
            <line x1="${x - 16}" y1="${y - 14}" x2="${x + 16}" y2="${y - 14}"/>
@@ -1459,8 +1792,7 @@
           <rect class="batt-fill" x="${x - 10}" y="${(y + 17 - h).toFixed(1)}" width="20" height="${h.toFixed(1)}" rx="2"/>
         </g>`;
       };
-      const carGlyph = (x, y) =>
-        `<g filter="url(#esShadow)">
+      const carGlyph = (x, y) => `<g filter="url(#esShadow)">
            <path ${M} d="M${x - 29} ${y + 7} L${x - 29} ${y - 1} Q${x - 29} ${y - 4} ${x - 23} ${y - 5} L${x - 15} ${y - 5} Q${x - 9} ${y - 14} ${x + 3} ${y - 14} L${x + 13} ${y - 14} Q${x + 22} ${y - 13} ${x + 26} ${y - 3} L${x + 29} ${y - 2} Q${x + 31} ${y - 1} ${x + 31} ${y + 3} L${x + 31} ${y + 7} Z"/>
            <circle ${M} cx="${x - 16}" cy="${y + 7}" r="5"/><circle ${M} cx="${x + 18}" cy="${y + 7}" r="5"/>
          </g>`;
@@ -1470,9 +1802,14 @@
         const h = w / 1.769;
         return `<image class="car-photo" x="${(x - w / 2).toFixed(1)}" y="${(y - 2 - h / 2).toFixed(1)}" width="${w}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMid meet" href="${CAR_PHOTO_URI}"/>`;
       };
-
-      const lbl = (x, y, name, val, sub, cls = "") =>
-        `<text class="n-name" x="${x}" y="${y}" text-anchor="middle">${name}</text>
+      const lbl = (
+        x,
+        y,
+        name,
+        val,
+        sub,
+        cls = "",
+      ) => `<text class="n-name" x="${x}" y="${y}" text-anchor="middle">${name}</text>
          <text class="n-val ${cls}" x="${x}" y="${y + 18}" text-anchor="middle">${val}</text>
          ${sub ? `<text class="n-sub" x="${x}" y="${y + 31}" text-anchor="middle">${sub}</text>` : ""}`;
 
@@ -1503,8 +1840,7 @@
         if (parts.length) gridToday = `${parts.join("  ")} ${u}`;
       }
       const gridSub =
-        gridToday ||
-        (gW === null ? "" : gW > 20 ? txt.imp : gW < -20 ? txt.exp : txt.idle);
+        gridToday || (gW === null ? "" : gW > 20 ? txt.imp : gW < -20 ? txt.exp : txt.idle);
       const sunTodayE = c.sun_today_entity;
       const sunSub = sunTodayE && S[sunTodayE] ? `${txt.today} ${vu(sunTodayE)}` : "";
       const sessE = c.session_energy_entity || auto.session;
@@ -1516,13 +1852,22 @@
 
       const night = !!pvE && pvW < 5 && this._isNight(S);
       const STAR_FRAC = [
-        [0.3, 0.17], [0.52, 0.12], [0.68, 0.2], [0.84, 0.13], [0.94, 0.29],
-        [0.1, 0.45], [0.95, 0.55], [0.27, 0.92], [0.74, 0.95], [0.42, 0.33], [0.08, 0.74],
+        [0.3, 0.17],
+        [0.52, 0.12],
+        [0.68, 0.2],
+        [0.84, 0.13],
+        [0.94, 0.29],
+        [0.1, 0.45],
+        [0.95, 0.55],
+        [0.27, 0.92],
+        [0.74, 0.95],
+        [0.42, 0.33],
+        [0.08, 0.74],
       ];
       const stars = night
         ? STAR_FRAC.map(
             ([fx, fy], i) =>
-              `<circle class="star" cx="${((VB.x || 0) + fx * VB.w).toFixed(0)}" cy="${((VB.y || 0) + fy * VB.h).toFixed(0)}" r="${i % 3 === 0 ? 1.6 : 1}"/>`
+              `<circle class="star" cx="${((VB.x || 0) + fx * VB.w).toFixed(0)}" cy="${((VB.y || 0) + fy * VB.h).toFixed(0)}" r="${i % 3 === 0 ? 1.6 : 1}"/>`,
           ).join("")
         : "";
 
@@ -1564,11 +1909,11 @@
 
     set hass(hass) {
       this._hass = hass;
-      // Skip the rebuild while a tooltip is open (flicker) or a swipe is in
-      // progress (a rebuild would destroy the dragged track and kill the
-      // gesture). The deferred render is flushed when the tooltip closes or the
-      // drag ends.
-      if (this._hovering || this._dragging) {
+      // Skip the rebuild while a tooltip is open (flicker), a swipe is in
+      // progress, or the graph is being scrubbed (a rebuild would destroy the
+      // dragged track/SVG, drop pointer capture and strand the gesture). The
+      // deferred render is flushed when the tooltip closes or the drag ends.
+      if (this._hovering || this._dragging || this._graphDragging) {
         this._pending = true;
         return;
       }
@@ -1578,7 +1923,11 @@
       return 4;
     }
     getGridOptions() {
-      return { columns: 12, min_columns: 6, rows: "auto" };
+      return {
+        columns: 12,
+        min_columns: 6,
+        rows: "auto",
+      };
     }
 
     // --- Config element, entity map, service calls ---
@@ -1588,9 +1937,14 @@
     static getStubConfig(hass) {
       const reg = (hass && hass.entities) || {};
       for (const ent of Object.values(reg)) {
-        if (ent.platform === DOMAIN && ent.device_id) return { device: ent.device_id };
+        if (ent.platform === DOMAIN && ent.device_id)
+          return {
+            device: ent.device_id,
+          };
       }
-      return { device: "" };
+      return {
+        device: "",
+      };
     }
 
     _entities() {
@@ -1622,8 +1976,7 @@
       if (enabled) return "";
       const soc = attrs.battery_soc_entity ? num(S[attrs.battery_soc_entity]) : null;
       const minSoc = e.min_soc ? num(S[e.min_soc]) : null;
-      if (mode !== "balance" || soc === null || minSoc === null || soc >= minSoc)
-        return "";
+      if (mode !== "balance" || soc === null || minSoc === null || soc >= minSoc) return "";
       // Schedule precedence: decide() returns scheduled_off BEFORE the Balance
       // floor, so if an enabled schedule is currently outside its window,
       // enabling leaves the switch on (hands-off) instead of self-disabling.
@@ -1680,7 +2033,8 @@
     // Collapsible schedule block under the master switch: a toggle + from/to
     // times. Shown only when the integration exposes the schedule switch.
     _scheduleBlock(txt, S, e, enabled) {
-      if (!e.schedule || !enabled) return ""; // hidden unless the master switch is on
+      if (!e.schedule || !enabled) return "";
+      // hidden unless the master switch is on
       const on = !!(S[e.schedule] && S[e.schedule].state === "on");
       const hhmm = (eid) => {
         const st = eid && S[eid];
@@ -1718,16 +2072,21 @@
       const soc = socSt ? num(socSt) : null;
       const chgSt = g(c.car_charging_entity);
       const parkedSt = g(c.car_parked_entity);
-      const charging = this._config.demo_charging === true || (chgSt ? String(chgSt.state).toLowerCase() === "on" : false);
-      const parked = parkedSt ? String(parkedSt.state).toLowerCase() === "on" : null;
+      const charging =
+        this._config.demo_charging === true ||
+        (chgSt ? String(chgSt.state).toLowerCase() === "on" : false);
+      // null when the parking sensor is missing or unavailable/unknown, so an
+      // unavailable sensor is not read as "not parked" (which would wrongly show
+      // "Driving" and start the road animation).
+      const parked =
+        parkedSt && !UNAVAIL(parkedSt) ? String(parkedSt.state).toLowerCase() === "on" : null;
 
       // Some car integrations keep the last values when the car is off instead of
       // going "unavailable" (so "charging" can stay on, etc.). Treat the car as
       // offline when its last-update timestamp is older than car_stale_minutes
       // (default 15; set 0 or leave the sensor empty to disable the check).
       const luSt = g(c.car_last_update_entity);
-      const staleMin =
-        c.car_stale_minutes != null ? Number(c.car_stale_minutes) : 15;
+      const staleMin = c.car_stale_minutes != null ? Number(c.car_stale_minutes) : 15;
       let stale = false;
       if (luSt && staleMin > 0 && !UNAVAIL(luSt)) {
         const t = Date.parse(luSt.state);
@@ -1756,22 +2115,57 @@
       const chgCharging =
         c.demo_charging === true ||
         (!!rawCh &&
-          rawCh.toLowerCase() ===
-            String(attrs.charging_value || "charging").toLowerCase());
+          rawCh.toLowerCase() === String(attrs.charging_value || "charging").toLowerCase());
       const connEnt = connE && S[connE];
       const chgConnected = chgCharging || !!(connEnt && connEnt.state === "on");
       const plugCls = chgCharging ? "charging" : chgConnected ? "connected" : "loose";
 
       const carScale = Number(c.car_scale) || 100;
+      const carW = (carScale * 0.62).toFixed(1);
       const carPic = c.car_image
-        ? `<img class="car-img" style="width:${(carScale * 0.62).toFixed(1)}%" src="${c.car_image}${c.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
-        : `<img class="car-img car-photo" style="width:${(carScale * 0.62).toFixed(1)}%" src="${CAR_PHOTO_URI}" alt="">`;
+        ? `<img class="car-img" style="width:${carW}%" src="${c.car_image}${c.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
+        : `<img class="car-img car-photo" style="width:${carW}%" src="${CAR_PHOTO_URI}" alt="">`;
+      // Optional separate image for fullscreen (shown only in :fullscreen, via the
+      // `has-fs` class on the viz). A vector (SVG) here stays crisp at any size on
+      // the big dark fullscreen stage, where a raster `car_image` would upscale.
+      const carPicFs = c.car_image_fullscreen
+        ? `<img class="car-img car-img-fs" src="${c.car_image_fullscreen}${c.car_image_fullscreen.includes("?") ? "&" : "?"}v=1" alt="">`
+        : "";
+
+      // Wheel badges at the hero corners (FL/FR top, RL/RR bottom). Pressure
+      // sensors report kPa (shown in bar); an optional per-wheel temp sensor adds
+      // a °C line. A corner renders only when its pressure sensor is mapped AND has
+      // a value — otherwise nothing at all (no dashes). Red below tire_low_kpa.
+      const lowKpa = Number(c.tire_low_kpa) || 250;
+      const wheel = (presEid, tempEid, pos, lab) => {
+        const ps = g(presEid);
+        const raw = ps && !UNAVAIL(ps) ? num(ps) : null;
+        if (raw === null) return "";
+        const isBar = (ps.attributes.unit_of_measurement || "").toLowerCase().includes("bar");
+        const kpa = isBar ? raw * 100 : raw;
+        const barVal = (kpa / 100).toFixed(2);
+        const ts = g(tempEid);
+        const tv = ts && !UNAVAIL(ts) ? num(ts) : null;
+        const tempHtml = tv === null ? "" : `<span class="tw-t">${Math.round(tv)}°</span>`;
+        return `<div class="tire ${pos} ${kpa < lowKpa ? "low" : ""}"><span class="tw-l">${lab}</span><span class="tw-p">${barVal}<span class="tw-u">bar</span></span>${tempHtml}</div>`;
+      };
+      const tires =
+        wheel(c.car_tire_fl_entity, c.car_tire_fl_temp_entity, "fl", txt.tire_fl) +
+        wheel(c.car_tire_fr_entity, c.car_tire_fr_temp_entity, "fr", txt.tire_fr) +
+        wheel(c.car_tire_rl_entity, c.car_tire_rl_temp_entity, "rl", txt.tire_rl) +
+        wheel(c.car_tire_rr_entity, c.car_tire_rr_temp_entity, "rr", txt.tire_rr);
+
+      // "Driving" = telemetry fresh, not charging, explicitly not parked. Drives the
+      // animated road markings under the car.
+      const driving = !offline && !charging && parked === false;
 
       // Charge as a straight bar: a fixed three-zone background (Low -> Fuel) with
-      // a grey overlay hiding the part above the current charge.
+      // a grey overlay hiding the part above the current charge. The charge % sits
+      // centred inside the bar (the empty overlay precedes it in the DOM, so the
+      // number paints on top of both the colour zones and the overlay).
+      const socTxt = offline || soc === null ? "—" : Math.round(soc);
       const bar = `<div class="car-soc">
-        <div class="car-soc-num">${offline || soc === null ? "—" : Math.round(soc)}<span class="u">%</span></div>
-        <div class="car-bar" role="img" aria-label="${pct}%"><div class="car-bar-empty" style="left:${pct}%"></div>${offline || soc === null ? "" : `<div class="car-bar-mark" style="left:${pct}%"></div>`}</div>
+        <div class="car-bar" role="img" aria-label="${pct}%"><div class="car-bar-empty" style="left:${pct}%"></div><div class="car-bar-num">${socTxt}<span class="u">%</span></div></div>
         <div class="car-bar-ends"><span>${txt.low}</span><span>${txt.fuel}</span></div>
       </div>`;
 
@@ -1794,10 +2188,11 @@
       tiles += ct(c.car_range_entity, txt.range, "mdi:map-marker-distance", 0);
       tiles += ct(c.car_odometer_entity, txt.odometer, "mdi:counter", 0);
       tiles += ct(c.car_temp_entity, txt.temp, "mdi:thermometer", 0);
+      tiles += ct(c.car_cabin_temp_entity, txt.cabin, "mdi:thermometer-lines", 0);
 
-      return `<div class="viz car ${charging && !offline ? "charging" : ""}">
+      return `<div class="viz car ${charging && !offline ? "charging" : ""} ${driving ? "driving" : ""} ${c.car_image_fullscreen ? "has-fs" : ""}">
         <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="ssCarCharge" color-interpolation-filters="sRGB"><feFlood class="car-charge-flood" result="fl"/><feBlend in="SourceGraphic" in2="fl" mode="multiply"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs></svg>
-        <div class="car-hero"><i class="car-plug ${plugCls}"></i>${carPic}</div>
+        <div class="car-hero"><div class="car-road"></div><i class="car-plug ${plugCls}"></i>${carPic}${carPicFs}${tires}</div>
         ${bar}
         <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
         ${tiles ? `<div class="tiles">${tiles}</div>` : ""}
@@ -1836,7 +2231,10 @@
     // --- Main render: pick the view, draw the card chrome ---
     _render() {
       if (!this._hass || !this._config) return;
-      if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+      if (!this.shadowRoot)
+        this.attachShadow({
+          mode: "open",
+        });
       const txt = t(this._hass, this._config);
       const S = this._hass.states;
       const e = this._entities();
@@ -1875,13 +2273,13 @@
         const slides = order
           .map(
             (s) =>
-              `<div class="slide" data-slide="${s}"${s === style ? ' aria-hidden="false"' : ' inert aria-hidden="true"'}>${slideBody[s]()}</div>`
+              `<div class="slide" data-slide="${s}"${s === style ? ' aria-hidden="false"' : ' inert aria-hidden="true"'}>${slideBody[s]()}</div>`,
           )
           .join("");
         const dots = order
           .map(
             (s, i) =>
-              `<button class="dot ${s === style ? "on" : ""}" data-dot="${i}" aria-label="${txt.slideDots[s] || s}"${s === style ? ' aria-current="true"' : ""}></button>`
+              `<button class="dot ${s === style ? "on" : ""}" data-dot="${i}" aria-label="${txt.slideDots[s] || s}"${s === style ? ' aria-current="true"' : ""}></button>`,
           )
           .join("");
         // Dots sit outside the deck so the deck's overflow:hidden doesn't clip
@@ -1937,7 +2335,11 @@
           const eid = e[k];
           const st = eid ? S[eid] : null;
           if (!st) continue;
-          rows.push({ k, eid, st });
+          rows.push({
+            k,
+            eid,
+            st,
+          });
         }
         let autoSlider = "";
         let socSlider = "";
@@ -1967,7 +2369,8 @@
           }
           if (k === "min_soc" || k === "soc_start") {
             socSlider = slider;
-            settings += "\u0000AUTOBOX\u0000"; // box takes this slot
+            settings += "\u0000AUTOBOX\u0000";
+            // box takes this slot
             return;
           }
           settings += slider;
@@ -1986,7 +2389,7 @@
 
       const modeBtns = MODES.map(
         (m) =>
-          `<button data-mode="${m}" class="${m === mode ? "sel" : ""}"><ha-icon icon="${MODE_ICON[m]}"></ha-icon>${txt[m]}</button>`
+          `<button data-mode="${m}" class="${m === mode ? "sel" : ""}"><ha-icon icon="${MODE_ICON[m]}"></ha-icon>${txt[m]}</button>`,
       ).join("");
 
       const tone = ["active", "balanced"].includes(statusKey)
@@ -2020,13 +2423,11 @@
           <div class="row"><span class="lbl">${txt.mode}${this._info("mode", txt)}</span></div>
           <div class="modes">${modeBtns}</div>
           ${tiles ? `<div class="tiles">${tiles}</div>` : ""}
-          ${graphEnt ? this._graphDetails(txt) : ""}
           ${
             settings
               ? `<details class="settings-wrap">
-                   <summary>
+                   <summary aria-label="${txt.settings}" title="${txt.settings}">
                      <ha-icon icon="mdi:tune-vertical"></ha-icon>
-                     <span class="set-title">${txt.settings}</span>
                      <div class="set-chips">${setChips}</div>
                      <ha-icon class="chev" icon="mdi:chevron-down"></ha-icon>
                    </summary>
@@ -2034,26 +2435,37 @@
                  </details>`
               : ""
           }
+          ${graphEnt ? this._graphDetails(txt) : ""}
         </ha-card>
       `;
 
       const root = this.shadowRoot;
-      const toggle = root.querySelector('[data-toggle]');
+      const toggle = root.querySelector("[data-toggle]");
       if (toggle && e.enabled)
-        toggle.onclick = () => this._call("switch", "toggle", { entity_id: e.enabled });
-      const autoToggle = root.querySelector('[data-auto]');
+        toggle.onclick = () =>
+          this._call("switch", "toggle", {
+            entity_id: e.enabled,
+          });
+      const autoToggle = root.querySelector("[data-auto]");
       if (autoToggle && e.auto_start)
         autoToggle.onclick = () =>
-          this._call("switch", "toggle", { entity_id: e.auto_start });
+          this._call("switch", "toggle", {
+            entity_id: e.auto_start,
+          });
       const schedToggle = root.querySelector("[data-sched-toggle]");
       if (schedToggle && e.schedule)
         schedToggle.onclick = () =>
-          this._call("switch", "toggle", { entity_id: e.schedule });
+          this._call("switch", "toggle", {
+            entity_id: e.schedule,
+          });
       root.querySelectorAll(".sched-time").forEach((inp) => {
         inp.onchange = () => {
           const eid = inp.dataset.sched === "start" ? e.schedule_start : e.schedule_stop;
           if (eid && inp.value)
-            this._call("time", "set_value", { entity_id: eid, time: `${inp.value}:00` });
+            this._call("time", "set_value", {
+              entity_id: eid,
+              time: `${inp.value}:00`,
+            });
         };
       });
       const fsBtn = root.querySelector("[data-fs]");
@@ -2151,7 +2563,7 @@
         deck.addEventListener("pointercancel", endDrag);
       }
       if (this._config.weather_entity) this._ensureForecast(this._config.weather_entity);
-      root.querySelectorAll('.modes button').forEach((btn) => {
+      root.querySelectorAll(".modes button").forEach((btn) => {
         btn.onclick = () =>
           e.mode &&
           this._call("select", "select_option", {
@@ -2166,13 +2578,14 @@
           this._render();
         }
       };
-      root.querySelectorAll('.slider').forEach((sl) => {
-        const inp = sl.querySelector('input');
-        const track = sl.querySelector('.track');
-        const bubble = sl.querySelector('.bubble');
-        const valPill = sl.querySelector('.val');
+      root.querySelectorAll(".slider").forEach((sl) => {
+        const inp = sl.querySelector("input");
+        const track = sl.querySelector(".track");
+        const bubble = sl.querySelector(".bubble");
+        const valPill = sl.querySelector(".val");
         const unit = sl.dataset.unit || "";
-        const THUMB = 16; // approximate native thumb width (px)
+        const THUMB = 16;
+        // approximate native thumb width (px)
         const place = () => {
           const min = Number(inp.min),
             max = Number(inp.max),
@@ -2185,7 +2598,8 @@
         };
         place();
         inp.addEventListener("input", () => {
-          this._hovering = true; // don't let a re-render snap the thumb back mid-drag
+          this._hovering = true;
+          // don't let a re-render snap the thumb back mid-drag
           track.classList.add("dragging");
           place();
         });
@@ -2210,8 +2624,7 @@
         if (det) {
           if (this._graphOpen === undefined) {
             try {
-              this._graphOpen =
-                localStorage.getItem("solar_surplus_charging_graph_open") === "1";
+              this._graphOpen = localStorage.getItem("solar_surplus_charging_graph_open") === "1";
             } catch (e) {
               this._graphOpen = false;
             }
@@ -2220,10 +2633,7 @@
           det.addEventListener("toggle", () => {
             this._graphOpen = det.open;
             try {
-              localStorage.setItem(
-                "solar_surplus_charging_graph_open",
-                det.open ? "1" : "0"
-              );
+              localStorage.setItem("solar_surplus_charging_graph_open", det.open ? "1" : "0");
             } catch (e) {
               /* storage may be unavailable */
             }
@@ -2232,12 +2642,15 @@
           if (det.open) this._ensureGraph(graphEnt, attrs, txt);
         }
       }
-      const setDet = root.querySelector(".settings-wrap");
+      // The schedule block also carries .settings-wrap (plus .sched-wrap) and
+      // renders first, so scope this to the real settings block or querySelector
+      // would grab the schedule one and the settings block would reset to closed
+      // on every re-render.
+      const setDet = root.querySelector(".settings-wrap:not(.sched-wrap)");
       if (setDet) {
         if (this._setOpen === undefined) {
           try {
-            this._setOpen =
-              localStorage.getItem("solar_surplus_charging_settings_open") === "1";
+            this._setOpen = localStorage.getItem("solar_surplus_charging_settings_open") === "1";
           } catch (e) {
             this._setOpen = false;
           }
@@ -2246,10 +2659,27 @@
         setDet.addEventListener("toggle", () => {
           this._setOpen = setDet.open;
           try {
-            localStorage.setItem(
-              "solar_surplus_charging_settings_open",
-              setDet.open ? "1" : "0"
-            );
+            localStorage.setItem("solar_surplus_charging_settings_open", setDet.open ? "1" : "0");
+          } catch (e) {
+            /* storage may be unavailable */
+          }
+        });
+      }
+      // The schedule wrapper has the same re-render-closes problem; persist it too.
+      const schedDet = root.querySelector(".sched-wrap");
+      if (schedDet) {
+        if (this._schedOpen === undefined) {
+          try {
+            this._schedOpen = localStorage.getItem("solar_surplus_charging_schedule_open") === "1";
+          } catch (e) {
+            this._schedOpen = false;
+          }
+        }
+        schedDet.open = this._schedOpen;
+        schedDet.addEventListener("toggle", () => {
+          this._schedOpen = schedDet.open;
+          try {
+            localStorage.setItem("solar_surplus_charging_schedule_open", schedDet.open ? "1" : "0");
           } catch (e) {
             /* storage may be unavailable */
           }
@@ -2274,7 +2704,11 @@
         this._form = document.createElement("ha-form");
         this._form.addEventListener("value-changed", (ev) => {
           this.dispatchEvent(
-            new CustomEvent("config-changed", { detail: { config: ev.detail.value } })
+            new CustomEvent("config-changed", {
+              detail: {
+                config: ev.detail.value,
+              },
+            }),
           );
         });
         this.appendChild(this._form);
@@ -2283,17 +2717,38 @@
       this._form.data = this._config;
       const uk = (this._hass.language || "").slice(0, 2) === "uk";
       this._form.schema = [
-        { name: "device", selector: { device: { integration: DOMAIN } } },
-        { name: "title", selector: { text: {} } },
+        {
+          name: "device",
+          selector: {
+            device: {
+              integration: DOMAIN,
+            },
+          },
+        },
+        {
+          name: "title",
+          selector: {
+            text: {},
+          },
+        },
         {
           name: "language",
           selector: {
             select: {
               mode: "dropdown",
               options: [
-                { value: "auto", label: "Auto" },
-                { value: "en", label: "English" },
-                { value: "uk", label: "Українська" },
+                {
+                  value: "auto",
+                  label: "Auto",
+                },
+                {
+                  value: "en",
+                  label: "English",
+                },
+                {
+                  value: "uk",
+                  label: "Українська",
+                },
               ],
             },
           },
@@ -2304,18 +2759,28 @@
             select: {
               mode: "dropdown",
               options: [
-                { value: "station", label: "Station" },
-                { value: "flow", label: "Energy flow" },
-                { value: "car", label: "Car" },
+                {
+                  value: "station",
+                  label: "Station",
+                },
+                {
+                  value: "flow",
+                  label: "Energy flow",
+                },
+                {
+                  value: "car",
+                  label: "Car",
+                },
               ],
             },
           },
         },
         {
           name: "demo_charging",
-          selector: { boolean: {} },
-        },
-        // The rest is grouped into collapsible sections (collapsed by default).
+          selector: {
+            boolean: {},
+          },
+        }, // The rest is grouped into collapsible sections (collapsed by default).
         // Every group uses flatten:true so its values stay at the top level and
         // the card reads the same keys — no config nesting.
         {
@@ -2326,11 +2791,36 @@
           title: uk ? "Розділи картки" : "Card sections",
           icon: "mdi:view-dashboard-outline",
           schema: [
-            { name: "show_visual", selector: { boolean: {} } },
-            { name: "show_tiles", selector: { boolean: {} } },
-            { name: "show_settings", selector: { boolean: {} } },
-            { name: "show_graph", selector: { boolean: {} } },
-            { name: "show_flow_values", selector: { boolean: {} } },
+            {
+              name: "show_visual",
+              selector: {
+                boolean: {},
+              },
+            },
+            {
+              name: "show_tiles",
+              selector: {
+                boolean: {},
+              },
+            },
+            {
+              name: "show_settings",
+              selector: {
+                boolean: {},
+              },
+            },
+            {
+              name: "show_graph",
+              selector: {
+                boolean: {},
+              },
+            },
+            {
+              name: "show_flow_values",
+              selector: {
+                boolean: {},
+              },
+            },
           ],
         },
         {
@@ -2341,23 +2831,60 @@
           title: uk ? "Вигляд" : "Appearance",
           icon: "mdi:palette-outline",
           schema: [
-            { name: "home_name", selector: { text: {} } },
-            { name: "subtitle", selector: { text: {} } },
-            { name: "weather_entity", selector: { entity: { domain: "weather" } } },
+            {
+              name: "home_name",
+              selector: {
+                text: {},
+              },
+            },
+            {
+              name: "subtitle",
+              selector: {
+                text: {},
+              },
+            },
+            {
+              name: "weather_entity",
+              selector: {
+                entity: {
+                  domain: "weather",
+                },
+              },
+            },
             {
               name: "lcd_theme",
               selector: {
                 select: {
                   mode: "dropdown",
                   options: [
-                    { value: "day", label: uk ? "Денна" : "Day" },
-                    { value: "night", label: uk ? "Нічна" : "Night" },
-                    { value: "auto", label: uk ? "Авто (за темою HA)" : "Auto (HA theme)" },
+                    {
+                      value: "day",
+                      label: uk ? "Денна" : "Day",
+                    },
+                    {
+                      value: "night",
+                      label: uk ? "Нічна" : "Night",
+                    },
+                    {
+                      value: "auto",
+                      label: uk ? "Авто (за темою HA)" : "Auto (HA theme)",
+                    },
                   ],
                 },
               },
             },
-            { name: "max_power", selector: { number: { min: 1, max: 100, step: 0.5, unit_of_measurement: "kW", mode: "box" } } },
+            {
+              name: "max_power",
+              selector: {
+                number: {
+                  min: 1,
+                  max: 100,
+                  step: 0.5,
+                  unit_of_measurement: "kW",
+                  mode: "box",
+                },
+              },
+            },
           ],
         },
         {
@@ -2368,13 +2895,62 @@
           title: uk ? "Схема: джерела даних" : "Diagram data sources",
           icon: "mdi:transmission-tower",
           schema: [
-            { name: "grid_power_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "grid_connected_entity", selector: { entity: { domain: "binary_sensor" } } },
-            { name: "grid_import_today_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "grid_export_today_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "load_power_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "microinverter_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "sun_today_entity", selector: { entity: { domain: "sensor" } } },
+            {
+              name: "grid_power_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "grid_connected_entity",
+              selector: {
+                entity: {
+                  domain: "binary_sensor",
+                },
+              },
+            },
+            {
+              name: "grid_import_today_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "grid_export_today_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "load_power_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "microinverter_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "sun_today_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
           ],
         },
         {
@@ -2385,11 +2961,46 @@
           title: uk ? "Показники зарядки (перекриття)" : "Charger readouts (override)",
           icon: "mdi:ev-station",
           schema: [
-            { name: "power_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "current_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "session_energy_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "session_time_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "connected_entity", selector: { entity: { domain: "binary_sensor" } } },
+            {
+              name: "power_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "current_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "session_energy_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "session_time_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "connected_entity",
+              selector: {
+                entity: {
+                  domain: "binary_sensor",
+                },
+              },
+            },
           ],
         },
         {
@@ -2403,23 +3014,212 @@
           title: uk ? "Вигляд «Авто» та показники" : "Car view & metrics",
           icon: "mdi:car-electric",
           schema: [
-            { name: "car_image", selector: { text: {} } },
+            {
+              name: "car_image",
+              selector: {
+                text: {},
+              },
+            },
+            {
+              name: "car_image_fullscreen",
+              selector: {
+                text: {},
+              },
+            },
             {
               name: "car_scale",
               selector: {
-                number: { min: 40, max: 260, step: 5, mode: "slider", unit_of_measurement: "%" },
+                number: {
+                  min: 40,
+                  max: 260,
+                  step: 5,
+                  mode: "slider",
+                  unit_of_measurement: "%",
+                },
               },
             },
-            { name: "car_soc_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "car_charging_entity", selector: { entity: { domain: "binary_sensor" } } },
-            { name: "car_parked_entity", selector: { entity: { domain: "binary_sensor" } } },
-            { name: "car_power_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "car_current_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "car_range_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "car_odometer_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "car_temp_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "car_last_update_entity", selector: { entity: { domain: "sensor" } } },
-            { name: "car_stale_minutes", selector: { number: { min: 1, max: 240, step: 1, mode: "box", unit_of_measurement: "min" } } },
+            {
+              name: "car_soc_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "car_charging_entity",
+              selector: {
+                entity: {
+                  domain: "binary_sensor",
+                },
+              },
+            },
+            {
+              name: "car_parked_entity",
+              selector: {
+                entity: {
+                  domain: "binary_sensor",
+                },
+              },
+            },
+            {
+              name: "car_power_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "car_current_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "car_range_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "car_odometer_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "car_temp_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "car_cabin_temp_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "car_last_update_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "car_stale_minutes",
+              selector: {
+                number: {
+                  min: 1,
+                  max: 240,
+                  step: 1,
+                  mode: "box",
+                  unit_of_measurement: "min",
+                },
+              },
+            },
+          ],
+        },
+        {
+          // Wheel (TPMS) sensors for the Car view's corner badges. Pressure in
+          // kPa (shown as bar); the per-wheel temp sensors are optional. A corner
+          // shows only when its pressure sensor is mapped. flatten keeps the keys
+          // at the top level so the card reads them directly.
+          name: "tires",
+          type: "expandable",
+          flatten: true,
+          expanded: false,
+          title: uk ? "Колеса (тиск / температура)" : "Wheels (pressure / temp)",
+          icon: "mdi:car-tire-alert",
+          schema: [
+            {
+              name: "tire_low_kpa",
+              selector: {
+                number: {
+                  min: 100,
+                  max: 400,
+                  step: 5,
+                  mode: "box",
+                  unit_of_measurement: "kPa",
+                },
+              },
+            },
+            {
+              name: "car_tire_fl_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "car_tire_fr_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "car_tire_rl_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "car_tire_rr_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "car_tire_fl_temp_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "car_tire_fr_temp_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "car_tire_rl_temp_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
+            {
+              name: "car_tire_rr_temp_entity",
+              selector: {
+                entity: {
+                  domain: "sensor",
+                },
+              },
+            },
           ],
         },
       ];
@@ -2436,6 +3236,7 @@
             show_graph: "Показувати графік історії",
             show_flow_values: "Показувати значення на схемі потоку",
             car_image: "Картинка авто",
+            car_image_fullscreen: "Картинка авто (повний екран)",
             car_scale: "Розмір картинки авто",
             home_name: "Підпис дому",
             subtitle: "Підзаголовок",
@@ -2462,8 +3263,18 @@
             car_range_entity: "Запас ходу авто",
             car_odometer_entity: "Пробіг авто",
             car_temp_entity: "Температура батареї авто",
+            car_cabin_temp_entity: "Температура в салоні",
             car_last_update_entity: "Сенсор останнього оновлення авто",
             car_stale_minutes: "Вважати офлайн через (хв)",
+            tire_low_kpa: "Поріг низького тиску (kPa)",
+            car_tire_fl_entity: "Тиск — переднє ліве",
+            car_tire_fr_entity: "Тиск — переднє праве",
+            car_tire_rl_entity: "Тиск — заднє ліве",
+            car_tire_rr_entity: "Тиск — заднє праве",
+            car_tire_fl_temp_entity: "Темп. — переднє ліве",
+            car_tire_fr_temp_entity: "Темп. — переднє праве",
+            car_tire_rl_temp_entity: "Темп. — заднє ліве",
+            car_tire_rr_temp_entity: "Темп. — заднє праве",
           }
         : {
             device: "Controller instance",
@@ -2477,6 +3288,7 @@
             show_graph: "Show history graph",
             show_flow_values: "Show values on the flow diagram",
             car_image: "Car picture",
+            car_image_fullscreen: "Car picture (fullscreen)",
             car_scale: "Car picture size",
             home_name: "Home label",
             subtitle: "Subtitle",
@@ -2503,8 +3315,18 @@
             car_range_entity: "Car range",
             car_odometer_entity: "Car odometer",
             car_temp_entity: "Car battery temperature",
+            car_cabin_temp_entity: "Cabin temperature",
             car_last_update_entity: "Car last-update sensor",
             car_stale_minutes: "Mark offline after (min)",
+            tire_low_kpa: "Low-pressure threshold (kPa)",
+            car_tire_fl_entity: "Pressure — front left",
+            car_tire_fr_entity: "Pressure — front right",
+            car_tire_rl_entity: "Pressure — rear left",
+            car_tire_rr_entity: "Pressure — rear right",
+            car_tire_fl_temp_entity: "Temp — front left",
+            car_tire_fr_temp_entity: "Temp — front right",
+            car_tire_rl_temp_entity: "Temp — rear left",
+            car_tire_rr_temp_entity: "Temp — rear right",
           };
       this._form.computeLabel = (s) => LABELS[s.name] || s.name;
       const HELP = uk
@@ -2522,12 +3344,13 @@
             show_flow_values: "Показувати числові значення (Вт) на схемі «Потік енергії».",
             car_image:
               "Картинка авто замість малюнка. Поклади файл у /config/www/ (через Файловий редактор або SMB) і впиши шлях /local/назва.png — напр. /local/car.png. Можна й повний URL (https://…). Порожнє поле — векторне авто (клік по ньому перемикає вигляд). PNG із прозорим фоном виглядає найкраще.",
+            car_image_fullscreen:
+              "Окрема картинка авто для повноекранного режиму (велике темне тло). Векторний SVG тут лишається чітким за будь-якого розміру, тоді як растр розтягується й мʼякшає. Порожнє — у повному екрані використовується звичайна картинка.",
             car_scale:
               "Розмір картинки авто у відсотках відносно блоку. Перетягни повзунок (деф. 110%).",
             home_name: "Підпис під вузлом «Дім» (деф. «Дім»).",
             subtitle: "Дрібний текст під заголовком картки.",
-            weather_entity:
-              "Сутність погоди для чипа в шапці, прогнозу та неба день/ніч.",
+            weather_entity: "Сутність погоди для чипа в шапці, прогнозу та неба день/ніч.",
             grid_power_entity:
               "Сенсор потужності мережі (Вт) — значення вузла «Мережа» (+імпорт / −експорт). Необовʼязково; лише показ.",
             grid_connected_entity:
@@ -2536,89 +3359,79 @@
               "Імпортована енергія за сьогодні (кВт·год), під вузлом «Мережа».",
             grid_export_today_entity:
               "Експортована енергія за сьогодні (кВт·год), під вузлом «Мережа».",
-            load_power_entity:
-              "Сенсор споживання дому (Вт) — значення вузла «Дім».",
+            load_power_entity: "Сенсор споживання дому (Вт) — значення вузла «Дім».",
             microinverter_entity:
               "Потужність мікроінвертора (Вт), напр. порт GEN Deye — показується згори в хаб.",
             max_power: "Максимум шкали гейджів/дуг діаграми, кВт.",
             lcd_theme:
               "Палітра екрана інвертора: денна (світла), нічна (темна) або авто — за темною темою HA.",
-            sun_today_entity:
-              "Сонячна енергія за сьогодні (кВт·год), під вузлом «Сонце».",
-            power_entity:
-              "Виміряна потужність зарядки (Вт). Перекриває авто-значення із зарядки.",
-            current_entity:
-              "Виміряний струм зарядки (А). Перекриває авто-значення із зарядки.",
-            session_energy_entity:
-              "Енергія сесії зарядки (кВт·год). Перекриває авто-значення.",
-            session_time_entity:
-              "Тривалість сесії зарядки. Перекриває авто-значення.",
+            sun_today_entity: "Сонячна енергія за сьогодні (кВт·год), під вузлом «Сонце».",
+            power_entity: "Виміряна потужність зарядки (Вт). Перекриває авто-значення із зарядки.",
+            current_entity: "Виміряний струм зарядки (А). Перекриває авто-значення із зарядки.",
+            session_energy_entity: "Енергія сесії зарядки (кВт·год). Перекриває авто-значення.",
+            session_time_entity: "Тривалість сесії зарядки. Перекриває авто-значення.",
             connected_entity:
               "Сенсор під'єднання авто; показує «Під'єднано» vs «Очікування», коли заряд не йде. Перекриває авто-значення.",
             car_soc_entity:
               "Сенсор заряду батареї авто (%) з інтеграції твого авто. Щойно він заданий — у перемикачі вигляду та в полі «Стиль» зʼявляється режим «Авто» (велике кільце SOC + стан + плитки). Решта полів car_* — необовʼязкові, кожне додає свою плитку.",
-            car_charging_entity:
-              "Власний сенсор заряджання авто (стан у вигляді «Авто»).",
-            car_parked_entity:
-              "Сенсор паркування/дому авто (стан у вигляді «Авто»).",
+            car_charging_entity: "Власний сенсор заряджання авто (стан у вигляді «Авто»).",
+            car_parked_entity: "Сенсор паркування/дому авто (стан у вигляді «Авто»).",
             car_power_entity: "Потужність зарядки авто — додає плитку у вигляді «Авто».",
             car_current_entity: "Струм зарядки авто — додає плитку у вигляді «Авто».",
             car_range_entity: "Запас ходу авто — додає плитку у вигляді «Авто».",
             car_odometer_entity: "Пробіг авто — додає плитку у вигляді «Авто».",
-            car_temp_entity:
-              "Температура батареї авто — додає плитку у вигляді «Авто».",
+            car_temp_entity: "Температура батареї авто — додає плитку у вигляді «Авто».",
+            car_cabin_temp_entity:
+              "Температура в салоні — додає плитку у вигляді «Авто». Без сенсора нічого не виводиться.",
             car_last_update_entity:
               "Сенсор-позначка часу останнього оновлення авто. Якщо він старіший за ліміт нижче — авто вважається офлайн (статус «недоступне», SOC і плитки показують «—»). Корисно, коли інтеграція тримає старі значення, поки авто вимкнене.",
             car_stale_minutes:
               "Наскільки давнім може бути останнє оновлення, перш ніж авто показується офлайн (деф. 15 хв). Залиш сенсор оновлення порожнім, щоб вимкнути перевірку.",
+            tire_low_kpa:
+              "Нижче цього тиску (kPa) бейдж колеса стає червоним (деф. 250). Тиск на картці показується в bar (kPa÷100).",
+            car_tire_fl_entity:
+              "Сенсор тиску колеса (kPa) — додає бейдж у відповідний кут авто у вигляді «Авто». Кут показується, лише коли сенсор заданий і має значення (інакше нічого). Так само для решти коліс; температурні сенсори опційні.",
           }
         : {
             device: "Which Solar Surplus Charging instance this card shows.",
             title: "Header text. Leave empty for the default name.",
             language: "Text language. Auto follows Home Assistant.",
-            visual_style:
-              "The main diagram: Station gauges, Energy flow, or the Car view.",
+            visual_style: "The main diagram: Station gauges, Energy flow, or the Car view.",
             demo_charging:
               "Demo mode: shows the car as if it were charging (car turns green, arrows flow) so you can preview the look without a real session. Turn off for normal operation.",
             show_visual: "Show the main diagram.",
             show_tiles: "Show the row of metric tiles under the diagram.",
-            show_settings:
-              "Show the collapsible tuning sliders (deadband, SOC, limits…).",
+            show_settings: "Show the collapsible tuning sliders (deadband, SOC, limits…).",
             show_graph: "Show the history graph.",
             show_flow_values: "Show numeric watt values on the Energy flow diagram.",
             car_image:
               "Car picture instead of the drawing. Put the file in /config/www/ and enter /local/name.png — e.g. /local/car.png. A full URL (https://…) also works. Leave empty for the vector car (click it to switch). A transparent PNG looks best.",
-            car_scale:
-              "Car picture size as a percent of the panel. Drag to taste (default 110%).",
+            car_image_fullscreen:
+              "Separate car picture for fullscreen (the big dark stage). A vector SVG here stays crisp at any size, whereas a raster upscales and softens. Leave empty to reuse the normal picture in fullscreen.",
+            car_scale: "Car picture size as a percent of the panel. Drag to taste (default 110%).",
             home_name: "Label under the Home node (default 'Home').",
             subtitle: "Small text under the card title.",
-            weather_entity:
-              "Weather entity for the header chip, forecast and day/night sky.",
+            weather_entity: "Weather entity for the header chip, forecast and day/night sky.",
             grid_power_entity:
               "Grid power sensor (W) — the Grid node value (+import / −export). Optional; display only.",
             grid_connected_entity:
-              "Grid-present binary sensor (on = grid connected). When off, the grid branch is cut with a red ✕ and an \"Off grid\" label.",
-            grid_import_today_entity:
-              "Today's imported energy (kWh), shown under the Grid node.",
-            grid_export_today_entity:
-              "Today's exported energy (kWh), shown under the Grid node.",
-            load_power_entity:
-              "House load power sensor (W) — the Home node value.",
+              'Grid-present binary sensor (on = grid connected). When off, the grid branch is cut with a red ✕ and an "Off grid" label.',
+            grid_import_today_entity: "Today's imported energy (kWh), shown under the Grid node.",
+            grid_export_today_entity: "Today's exported energy (kWh), shown under the Grid node.",
+            load_power_entity: "House load power sensor (W) — the Home node value.",
             microinverter_entity:
               "Microinverter power (W), e.g. Deye GEN port — shown entering the hub from the top.",
             max_power: "Full scale of the diagram gauges/arcs, in kW.",
             lcd_theme:
               "Inverter screen palette: day (light), night (dark) or auto — follows Home Assistant's dark mode.",
-            sun_today_entity:
-              "Today's solar energy (kWh), shown under the Sun node.",
+            sun_today_entity: "Today's solar energy (kWh), shown under the Sun node.",
             power_entity:
               "Measured charging power (W). Overrides the value auto-filled from the charger.",
             current_entity:
               "Measured charging current (A). Overrides the value auto-filled from the charger.",
             session_energy_entity:
               "Charging-session energy (kWh). Overrides the auto-filled value.",
-            session_time_entity:
-              "Charging-session duration. Overrides the auto-filled value.",
+            session_time_entity: "Charging-session duration. Overrides the auto-filled value.",
             connected_entity:
               "Car plugged-in sensor; shows 'Plugged in' vs 'Standby' when not charging. Overrides the auto-filled value.",
             car_soc_entity:
@@ -2629,12 +3442,17 @@
             car_current_entity: "Car charging current — adds a tile in the Car view.",
             car_range_entity: "Car range — adds a tile in the Car view.",
             car_odometer_entity: "Car odometer — adds a tile in the Car view.",
-            car_temp_entity:
-              "Car battery temperature — adds a tile in the Car view.",
+            car_temp_entity: "Car battery temperature — adds a tile in the Car view.",
+            car_cabin_temp_entity:
+              "Cabin temperature — adds a tile in the Car view. Nothing is shown without a sensor.",
             car_last_update_entity:
               "Timestamp sensor of the car's last update. If it's older than the limit below, the car is treated as offline (status 'unavailable', SOC and tiles show '—') — useful when the integration keeps stale values while the car is off.",
             car_stale_minutes:
               "How old the last update may be before the car is shown offline (default 15 min). Leave the last-update sensor empty to disable this check.",
+            tire_low_kpa:
+              "A wheel badge turns red below this pressure in kPa (default 250). Pressure is shown on the card in bar (kPa÷100).",
+            car_tire_fl_entity:
+              "Wheel pressure sensor (kPa) — adds a badge to that corner of the car in the Car view. The corner shows only when the sensor is mapped and has a value (otherwise nothing). Same for the other wheels; the temperature sensors are optional.",
           };
       this._form.computeHelper = (s) => HELP[s.name] || "";
     }
@@ -2643,10 +3461,7 @@
   if (!customElements.get("solar-surplus-charging-card")) {
     // ══ Registration ══════════════════════════════════════════════════════════════
     customElements.define("solar-surplus-charging-card", SolarSurplusChargingCard);
-    customElements.define(
-      "solar-surplus-charging-card-editor",
-      SolarSurplusChargingCardEditor
-    );
+    customElements.define("solar-surplus-charging-card-editor", SolarSurplusChargingCardEditor);
     window.customCards = window.customCards || [];
     window.customCards.push({
       type: "solar-surplus-charging-card",
@@ -2655,6 +3470,10 @@
       preview: true,
       documentationURL: "https://github.com/Fant0m771/ha_solar_surplus_charging",
     });
-    console.info(`%c solar-surplus-charging-card %c ${CARD_VERSION} `, "background:#1b5e20;color:#fff;border-radius:3px 0 0 3px", "background:#333;color:#fff;border-radius:0 3px 3px 0");
+    console.info(
+      `%c solar-surplus-charging-card %c ${CARD_VERSION} `,
+      "background:#1b5e20;color:#fff;border-radius:3px 0 0 3px",
+      "background:#333;color:#fff;border-radius:0 3px 3px 0",
+    );
   }
 })();
