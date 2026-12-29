@@ -354,6 +354,24 @@
     const s = String(state.state).toLowerCase();
     return s === "unavailable" || s === "unknown";
   };
+  // Escape a value before it goes into an HTML template string (text or an
+  // attribute). Every entity state, unit and card option is untrusted: markup in
+  // any of them would otherwise run in the browser of anyone viewing the card.
+  const esc = (v) =>
+    String(v == null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  // Escape a readout string and wrap its letter runs (units) in `.ru` spans. The
+  // text is tokenised into letter/non-letter runs and each run is escaped on its
+  // own, so escaping a character never splits across the span boundary.
+  const wrapUnits = (v) =>
+    String(v == null ? "" : v).replace(
+      /([A-Za-z\u0400-\u04FF]+)|([^A-Za-z\u0400-\u04FF]+)/g,
+      (_m, letters, other) => (letters ? `<span class="ru">${esc(letters)}</span>` : esc(other)),
+    );
   // ── Styles (the card's CSS) ─────────────────────────────────────────────────
   const STYLE = `
     :host { display: block; overflow: visible; overflow-x: clip;
@@ -1032,7 +1050,7 @@
       }
       const hubCls = faulted ? "err" : "";
       const runTxt = faulted ? txt.invErr : txt.invOn;
-      const svgLabel = hubAria ? `${label} \u00b7 ${hubAria}` : label;
+      const svgLabel = esc(hubAria ? `${label} \u00b7 ${hubAria}` : label);
 
       // Clock header (date + HH:MM) + weekday + settings gear.
       const now = new Date();
@@ -1076,25 +1094,20 @@
         const u = st.attributes.unit_of_measurement || "";
         const rv = UNAVAIL(st)
           ? "—"
-          : `${v === null ? st.state : Number(v.toFixed(digits))}${u ? ` <span class="ru">${u}</span>` : ""}`;
+          : `${v === null ? esc(st.state) : Number(v.toFixed(digits))}${u ? ` <span class="ru">${esc(u)}</span>` : ""}`;
         return `<div class="r"><ha-icon class="ri" icon="${icon}"></ha-icon><div class="rv">${rv}</div><div class="rk">${lab}</div></div>`;
       };
       let readout = r(powerE, txt.power, 2, "mdi:flash");
       readout += r(currentE, txt.cur, 1, "mdi:sine-wave");
       readout += r(sessE, txt.session, 1, "mdi:counter");
       if (timeE && S[timeE]) {
-        const tv = UNAVAIL(S[timeE])
-          ? "—"
-          : String(S[timeE].state).replace(
-              /[A-Za-z\u0400-\u04FF]+/g,
-              (m) => `<span class="ru">${m}</span>`,
-            );
+        const tv = UNAVAIL(S[timeE]) ? "—" : wrapUnits(S[timeE].state);
         readout += `<div class="r"><ha-icon class="ri" icon="mdi:timer-outline"></ha-icon><div class="rv">${tv}</div><div class="rk">${txt.time}</div></div>`;
       }
 
       return `<div class="viz station ${charging ? "charging" : ""}">
         <div class="stage lcd-${lcdTheme}">${svg}</div>
-        <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
+        <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${esc(label)}</span>
         ${readout ? `<div class="readout">${readout}</div>` : ""}
       </div>`;
     }
@@ -1483,7 +1496,7 @@
       const icon = WEATHER_ICON[st.state] || "mdi:weather-cloudy";
       const temp = st.attributes.temperature;
       const unit = st.attributes.temperature_unit || "°";
-      const t = temp === undefined || temp === null ? "" : `${Math.round(temp)}${unit}`;
+      const t = temp === undefined || temp === null ? "" : `${Math.round(temp)}${esc(unit)}`;
       return `<span class="weather"><ha-icon icon="${icon}"></ha-icon>${t}</span>`;
     }
 
@@ -1596,9 +1609,9 @@
         const v = num(st);
         const u = st.attributes.unit_of_measurement || "";
         if (UNAVAIL(st)) return "—";
-        if (v === null) return st.state;
+        if (v === null) return esc(st.state);
         const r = Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 100) / 100;
-        return `${r} ${u}`.trim();
+        return `${r} ${esc(u)}`.trim();
       };
       const fmtW = (w) =>
         Math.abs(w) >= 1000 ? `${(w / 1000).toFixed(2)} kW` : `${Math.round(w)} W`;
@@ -1837,17 +1850,18 @@
         const ex = expT ? num(expT) : null;
         if (i !== null) parts.push(`↓${Math.round(i * 10) / 10}`);
         if (ex !== null) parts.push(`↑${Math.round(ex * 10) / 10}`);
-        if (parts.length) gridToday = `${parts.join("  ")} ${u}`;
+        if (parts.length) gridToday = `${parts.join("  ")} ${esc(u)}`;
       }
       const gridSub =
         gridToday || (gW === null ? "" : gW > 20 ? txt.imp : gW < -20 ? txt.exp : txt.idle);
       const sunTodayE = c.sun_today_entity;
       const sunSub = sunTodayE && S[sunTodayE] ? `${txt.today} ${vu(sunTodayE)}` : "";
       const sessE = c.session_energy_entity || auto.session;
-      const carState =
+      const carState = esc(
         stateEnt && UNAVAIL(stateEnt)
           ? txt.unavailable
-          : this._cstate(raw, txt) || (charging ? txt.charging : txt.standby);
+          : this._cstate(raw, txt) || (charging ? txt.charging : txt.standby),
+      );
       const carSub = sessE && S[sessE] ? `${carState} · ${vu(sessE)}` : carState;
 
       const night = !!pvE && pvW < 5 && this._isNight(S);
@@ -1894,7 +1908,7 @@
         <g>${pylonGlyph(GRID.x, GRID.y)}</g>
         ${lbl(GRID.x, GRID.y - 58, (txt.grid || "").toUpperCase(), gW === null ? "—" : vu(gridPE), gridSub, "grid")}
         <g>${houseGlyph(H.x, H.y)}</g>
-        ${lbl(H.x, H.y - 60, (c.home_name || txt.home).toUpperCase(), loadE ? vu(loadE) : "", statusLabel)}
+        ${lbl(H.x, H.y - 60, esc((c.home_name || txt.home).toUpperCase()), loadE ? vu(loadE) : "", statusLabel)}
         <g>${battGlyph(BAT.x, BAT.y)}</g>
         ${lbl(BAT.x, BAT.y - 56, (txt.battery || "").toUpperCase(), soc !== null ? Math.round(soc) + "%" : "—", battSub)}
         <g class="${charging ? "charging" : ""}">${carPhoto(CAR.x, CAR.y)}</g>
@@ -2123,13 +2137,13 @@
       const carScale = Number(c.car_scale) || 100;
       const carW = (carScale * 0.62).toFixed(1);
       const carPic = c.car_image
-        ? `<img class="car-img" style="width:${carW}%" src="${c.car_image}${c.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
+        ? `<img class="car-img" style="width:${carW}%" src="${esc(c.car_image + (c.car_image.includes("?") ? "&" : "?") + "v=1")}" alt="">`
         : `<img class="car-img car-photo" style="width:${carW}%" src="${CAR_PHOTO_URI}" alt="">`;
       // Optional separate image for fullscreen (shown only in :fullscreen, via the
       // `has-fs` class on the viz). A vector (SVG) here stays crisp at any size on
       // the big dark fullscreen stage, where a raster `car_image` would upscale.
       const carPicFs = c.car_image_fullscreen
-        ? `<img class="car-img car-img-fs" src="${c.car_image_fullscreen}${c.car_image_fullscreen.includes("?") ? "&" : "?"}v=1" alt="">`
+        ? `<img class="car-img car-img-fs" src="${esc(c.car_image_fullscreen + (c.car_image_fullscreen.includes("?") ? "&" : "?") + "v=1")}" alt="">`
         : "";
 
       // Wheel badges at the hero corners (FL/FR top, RL/RR bottom). Pressure
@@ -2179,8 +2193,8 @@
           offline || UNAVAIL(st)
             ? "—"
             : v === null
-              ? st.state
-              : `${Number(v.toFixed(digits))} ${u}`.trim();
+              ? esc(st.state)
+              : `${Number(v.toFixed(digits))} ${esc(u)}`.trim();
         return `<div class="tile">${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ""}<div class="k">${lab}</div><div class="v">${val}</div></div>`;
       };
       let tiles = ct(c.car_power_entity, txt.power, "mdi:flash", 2);
@@ -2194,7 +2208,7 @@
         <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="ssCarCharge" color-interpolation-filters="sRGB"><feFlood class="car-charge-flood" result="fl"/><feBlend in="SourceGraphic" in2="fl" mode="multiply"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs></svg>
         <div class="car-hero"><div class="car-road"></div><i class="car-plug ${plugCls}"></i>${carPic}${carPicFs}${tires}</div>
         ${bar}
-        <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
+        <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${esc(label)}</span>
         ${tiles ? `<div class="tiles">${tiles}</div>` : ""}
       </div>`;
     }
@@ -2219,12 +2233,12 @@
           cls = "pos";
           extra = txt.charging;
         }
-        return `<div class="tile">${ic}<div class="k">${label}</div><div class="v ${cls}">${mag} ${unit}</div><div class="k">${extra}</div></div>`;
+        return `<div class="tile">${ic}<div class="k">${label}</div><div class="v ${cls}">${mag} ${esc(unit)}</div><div class="k">${extra}</div></div>`;
       }
       // No data (unavailable/unknown) collapses to the `—` placeholder.
       const vtxt = UNAVAIL(state)
         ? "—"
-        : `${v === null ? state.state : Math.round(v * 10) / 10} ${unit}`.trim();
+        : `${v === null ? esc(state.state) : Math.round(v * 10) / 10} ${esc(unit)}`.trim();
       return `<div class="tile ${tone}">${ic}<div class="k">${label}</div><div class="v">${vtxt}</div></div>`;
     }
 
@@ -2353,15 +2367,15 @@
             max = Number(a.max),
             v = Number(st.state);
           const pct = max > min ? ((v - min) / (max - min)) * 100 : 0;
-          const slider = `<div class="slider" data-eid="${eid}" data-unit="${unit}">
+          const slider = `<div class="slider" data-eid="${esc(eid)}" data-unit="${esc(unit)}">
             <span class="lab">${txt.names[k] || k}${this._info(k, txt)}</span>
-            <span class="val">${st.state} ${unit}</span>
+            <span class="val">${esc(st.state)} ${esc(unit)}</span>
             <div class="track">
               <span class="bubble"></span>
-              <input type="range" min="${a.min}" max="${a.max}" step="${a.step}" value="${st.state}" style="--fill: ${fill}; --pct: ${pct}%">
+              <input type="range" min="${esc(a.min)}" max="${esc(a.max)}" step="${esc(a.step)}" value="${esc(st.state)}" style="--fill: ${fill}; --pct: ${pct}%">
             </div>
           </div>`;
-          setChips += `<span class="set-chip"><b>${txt.names[k] || k}</b> ${Number(st.state)} ${unit}</span>`;
+          setChips += `<span class="set-chip"><b>${txt.names[k] || k}</b> ${Number(st.state)} ${esc(unit)}</span>`;
           // the SOC-floor and auto-start sliders live inside the grouped box
           if (k === "auto_start_soc") {
             autoSlider = slider;
@@ -2402,9 +2416,9 @@
         <style>${STYLE}</style>
         <ha-card>
           <div class="head">
-            <span class="title">${this._config.title || txt.title}</span>
+            <span class="title">${esc(this._config.title || txt.title)}</span>
             <div class="head-meta">
-              ${this._config.subtitle ? `<span class="subtitle">${this._config.subtitle}</span>` : ""}
+              ${this._config.subtitle ? `<span class="subtitle">${esc(this._config.subtitle)}</span>` : ""}
               <span class="chip ${tone}"${statusHelp ? ' tabindex="0" role="note"' : ""}>${statusLabel}${statusHelp ? `<span class="tip">${statusHelp}</span>` : ""}</span>
               <span class="tools">
                 <span class="wx"><span class="forecast"></span>${this._weather(S)}</span>
