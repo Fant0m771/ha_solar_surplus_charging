@@ -16,6 +16,7 @@ from datetime import time
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
     async_track_state_change_event,
@@ -55,6 +56,10 @@ _LOGGER = logging.getLogger(__name__)
 
 # Phase voltage used to convert a power error (W) into a current step (A).
 VOLTAGE = 230.0
+
+# How long aclose() waits to drain an in-flight tick before letting unload
+# proceed anyway, so a hanging stop service can't block reload/unload forever.
+_UNLOAD_DRAIN_TIMEOUT = 10.0
 
 
 @dataclass
@@ -260,11 +265,18 @@ class SurplusController:
         is fully resolved before the platforms unload and capture the restore
         snapshot. Call this before ``async_unload_platforms``, not from a
         sync unload callback (which runs after the snapshot).
+
+        The drain is bounded: if a stop service call is hanging, let unload
+        proceed rather than block reload/shutdown indefinitely. The in-flight
+        tick keeps its claimed ownership, so it is not cancelled mid-acquisition.
         """
         self._closed = True
         self.stop()
-        async with self._lock:  # drain the running tick, if any
-            pass
+        try:
+            await asyncio.wait_for(self._lock.acquire(), _UNLOAD_DRAIN_TIMEOUT)
+        except TimeoutError:
+            return
+        self._lock.release()
 
     # ---- entity callbacks ----
     @callback
@@ -455,12 +467,18 @@ class SurplusController:
     async def _release_pause(self) -> None:
         """Release the stop switch we own, then drop the pause.
 
-        Raises if the service call fails, leaving ``_paused`` set so the caller
-        keeps ownership and retries. Skips the call when we own no stop (the
-        pause rested on a stop the user already had on).
+        Raises if the stop is not confirmed ``off`` afterwards — a failed call,
+        or an unavailable/unloaded switch that makes the call a silent no-op —
+        leaving ownership set so the caller keeps it and retries. Skips the call
+        when we own no stop (the pause rested on a stop the user already had on).
         """
         if self._paused_stop is not None:
             await self._set_stop(False, self._paused_stop)
+            state = self.hass.states.get(self._paused_stop)
+            if state is None or str(state.state).lower() != "off":
+                raise HomeAssistantError(
+                    f"stop switch {self._paused_stop} did not confirm off"
+                )
         self._paused = False
         self._paused_stop = None
         self._release_pending = False
@@ -475,6 +493,8 @@ class SurplusController:
         if self._closed:
             return
         async with self._lock:
+            if self._closed:  # closed while we waited for the lock
+                return
             # Finish a wanted release first — even while disabled — so a release
             # whose service call failed is retried instead of leaving the charger
             # stopped. The balance-floor hold does not set this flag, so it stays

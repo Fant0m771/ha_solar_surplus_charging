@@ -146,6 +146,7 @@ async def test_release_targets_the_switch_that_was_engaged(hass):
     controller.enabled = True
     controller.mode = "solar_only"
     # paused on a stop switch that differs from the current config mapping
+    hass.states.async_set("switch.old_charger_stop", "off")  # reads off after release
     controller.restore_paused(True, "switch.old_charger_stop")
 
     await controller._run()
@@ -272,6 +273,7 @@ async def test_disable_during_acquisition_arms_release(hass):
     assert controller._release_pending is True
 
     del controller._set_stop  # restore the real method
+    hass.states.async_set("switch.charger_stop", "off")  # reads off after release
     await controller._run()  # disabled tick must still let go
 
     assert releases, "disabled tick must release the stop acquired mid-disable"
@@ -298,11 +300,12 @@ async def test_acquisition_applied_then_raises_keeps_ownership(hass):
     assert controller._paused_stop == "switch.charger_stop"
 
     del controller._set_stop  # restore the real method
-    set_sources(hass, battery_soc="95", pv="1000", current="16", stop="on")
-    await controller._run()  # SOC recovers
+    set_sources(hass, battery_soc="95", pv="1000", current="16", stop="off")
+    await controller._run()  # SOC recovers, stop reads off after release
 
     assert releases, "recovery must release the stop we engaged before the raise"
     assert releases[-1].data["entity_id"] == "switch.charger_stop"
+    assert controller._paused is False
 
 
 async def test_acquisition_never_applied_rolls_back(hass):
@@ -376,6 +379,78 @@ async def test_aclose_waits_for_the_in_flight_tick(hass):
     controller._lock.release()
     await task
     assert controller._closed is True
+
+
+async def test_release_keeps_ownership_if_stop_not_confirmed_off(hass):
+    """A release whose switch doesn't read off keeps ownership and retries."""
+    entry = await _setup(hass, battery_soc="95", current="16", stop="on")
+    releases = async_mock_service(hass, "switch", "turn_off")  # no-op: state stays on
+    controller = entry.runtime_data
+    controller.enabled = True
+    controller.mode = "solar_only"
+    controller.restore_paused(True, "switch.charger_stop", release_pending=True)
+
+    await controller._run()  # tries to release, but the switch still reads on
+
+    assert releases, "the release was attempted"
+    assert controller._paused is True, "ownership kept until the stop confirms off"
+    assert controller._release_pending is True
+
+    hass.states.async_set("switch.charger_stop", "off")  # now it confirms off
+    await controller._run()
+
+    assert controller._paused is False
+
+
+async def test_tick_waiting_for_lock_stops_after_close(hass):
+    """A tick already waiting for the lock does nothing once closed."""
+    import asyncio
+
+    entry = await _setup(hass, battery_power="1500", current="16", battery_soc="90")
+    calls = async_mock_service(hass, "number", "set_value")
+    controller = entry.runtime_data
+    controller.enabled = True
+    controller.mode = "balance"
+
+    await controller._lock.acquire()  # force the next tick to wait
+    tick = asyncio.ensure_future(controller._run())
+    await asyncio.sleep(0)  # the tick is now blocked on the lock
+    controller._closed = True  # close while it waits
+    controller._lock.release()
+    await tick
+
+    assert not calls, "a tick waiting on the lock must stop after close"
+
+
+async def test_aclose_lets_a_failed_acquisition_resolve(hass):
+    """aclose drains an in-flight acquisition so its rollback lands before unload."""
+    import asyncio
+
+    entry = await _setup(hass, battery_soc="70", pv="1000", current="16", stop="off")
+    controller = entry.runtime_data
+    controller.enabled = True
+    controller.mode = "solar_only"
+
+    gate = asyncio.Event()
+
+    async def hang_then_fail(on, entity_id=None):
+        await gate.wait()
+        raise RuntimeError("never engaged")
+
+    controller._set_stop = hang_then_fail
+    tick = asyncio.ensure_future(controller._run())
+    await asyncio.sleep(0)  # the tick preclaims the pause, then blocks in the call
+    assert controller._paused is True
+
+    closing = asyncio.ensure_future(controller.aclose())
+    await asyncio.sleep(0)
+    assert not closing.done(), "aclose drains the in-flight tick"
+
+    gate.set()  # the stop call fails without engaging the switch
+    await tick
+    await closing
+
+    assert controller._paused is False, "rollback resolved before the snapshot"
 
 
 async def test_enable_switch_persists_and_restores_paused(hass):
