@@ -76,7 +76,16 @@ class SurplusEnableSwitch(SurplusEntity, RestoreEntity, SwitchEntity):
 
     @property
     def extra_restore_state_data(self) -> ExtraStoredData:
-        """Persist the controller's pause flag alongside the switch state."""
+        """Persist the controller's pause flag alongside the switch state.
+
+        This is RestoreEntity data: Home Assistant snapshots it periodically and
+        on a clean shutdown, not on every ownership change. An *unclean* crash in
+        the window between a stop-switch toggle and the next snapshot can restore
+        stale ownership, so SOC recovery could release a stop the user has since
+        set (or, as before this feature, leave an engaged stop stuck). Guarding
+        that sub-second crash window needs a durable awaited store on every
+        acquire/release; it is a known limitation, not handled here.
+        """
         return _EnableExtraData(
             paused=self.controller.paused,
             paused_stop=self.controller.paused_stop,

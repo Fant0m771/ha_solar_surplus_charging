@@ -523,9 +523,21 @@ class SurplusController:
                 self._paused = True
                 self._paused_stop = None
             else:
-                await self._set_stop(True, stop)
+                # Claim ownership *before* the service call. The call awaits, and
+                # during that await a manual disable (set_enabled sees _paused and
+                # arms a release), a reload (the removal snapshot captures the
+                # pause), or a call that applies the stop and then raises would
+                # otherwise orphan the engaged switch. If the call never engaged
+                # the stop, drop the pause so a later tick retries.
                 self._paused = True
                 self._paused_stop = stop
+                try:
+                    await self._set_stop(True, stop)
+                except Exception:  # noqa: BLE001 - keep ownership if it engaged
+                    if not self._stop_is_on(stop):
+                        self._paused = False
+                        self._paused_stop = None
+                        self._release_pending = False
         elif decision.pause is False and self._paused:
             try:
                 await self._release_pause()

@@ -233,6 +233,96 @@ async def test_user_set_stop_is_not_claimed_or_released(hass):
     assert not stops_off, "must not turn off a user-set stop we never owned"
 
 
+async def test_acquisition_records_ownership_before_the_stop_call(hass):
+    """Ownership is recorded before the stop service call, not after it returns."""
+    entry = await _setup(hass, battery_soc="70", pv="1000", current="16", stop="off")
+    controller = entry.runtime_data
+    controller.enabled = True
+    controller.mode = "solar_only"
+
+    seen = {}
+
+    async def capture(on, entity_id=None):
+        # What a removal snapshot or a concurrent disable would observe mid-call.
+        seen["paused"] = controller._paused
+        seen["stop"] = controller._paused_stop
+
+    controller._set_stop = capture
+    await controller._run()  # SOC below the gate -> acquire the pause
+
+    assert seen == {"paused": True, "stop": "switch.charger_stop"}
+
+
+async def test_disable_during_acquisition_arms_release(hass):
+    """A manual disable while the acquisition awaits still releases the stop."""
+    entry = await _setup(hass, battery_soc="70", pv="1000", current="16", stop="off")
+    releases = async_mock_service(hass, "switch", "turn_off")
+    controller = entry.runtime_data
+    controller.enabled = True
+    controller.mode = "solar_only"
+
+    async def disable_mid_call(on, entity_id=None):
+        hass.states.async_set("switch.charger_stop", "on")  # the stop engaged
+        controller.set_enabled(False)  # user disables during the await
+
+    controller._set_stop = disable_mid_call
+    await controller._run()
+
+    assert controller._paused is True
+    assert controller._release_pending is True
+
+    del controller._set_stop  # restore the real method
+    await controller._run()  # disabled tick must still let go
+
+    assert releases, "disabled tick must release the stop acquired mid-disable"
+    assert releases[-1].data["entity_id"] == "switch.charger_stop"
+    assert controller._paused is False
+
+
+async def test_acquisition_applied_then_raises_keeps_ownership(hass):
+    """A stop call that engages the switch and then raises keeps ownership."""
+    entry = await _setup(hass, battery_soc="70", pv="1000", current="16", stop="off")
+    releases = async_mock_service(hass, "switch", "turn_off")
+    controller = entry.runtime_data
+    controller.enabled = True
+    controller.mode = "solar_only"
+
+    async def apply_then_raise(on, entity_id=None):
+        hass.states.async_set("switch.charger_stop", "on")
+        raise RuntimeError("handler failed after applying")
+
+    controller._set_stop = apply_then_raise
+    await controller._run()
+
+    assert controller._paused is True
+    assert controller._paused_stop == "switch.charger_stop"
+
+    del controller._set_stop  # restore the real method
+    set_sources(hass, battery_soc="95", pv="1000", current="16", stop="on")
+    await controller._run()  # SOC recovers
+
+    assert releases, "recovery must release the stop we engaged before the raise"
+    assert releases[-1].data["entity_id"] == "switch.charger_stop"
+
+
+async def test_acquisition_never_applied_rolls_back(hass):
+    """A stop call that never engaged the switch drops the pause so it retries."""
+    entry = await _setup(hass, battery_soc="70", pv="1000", current="16", stop="off")
+    controller = entry.runtime_data
+    controller.enabled = True
+    controller.mode = "solar_only"
+
+    async def never_applies(on, entity_id=None):
+        raise RuntimeError("service unavailable")
+
+    controller._set_stop = never_applies
+    await controller._run()
+
+    assert controller._paused is False
+    assert controller._paused_stop is None
+    assert controller._release_pending is False
+
+
 async def test_enable_switch_persists_and_restores_paused(hass):
     """The enable switch round-trips the paused flag and its stop switch."""
     from homeassistant.const import STATE_OFF
