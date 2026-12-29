@@ -256,12 +256,34 @@ class SurplusController:
             # balance self-disable path writes self.enabled directly (see
             # _apply), so its re-arm is preserved.
             self._auto_armed = False
+            # Let go of the charger: release any pause we set, so the car can
+            # charge on its own while the diversion is off. decide() returns
+            # DISABLED with no pause change, so nothing else would release it.
+            if self._paused:
+                self._paused = False
+                self.hass.async_create_task(self._set_stop(False))
         self.request_tick()
 
     @callback
     def restore_enabled(self, value: bool) -> None:
         """Set the flag at startup without side effects."""
         self.enabled = value
+
+    @property
+    def paused(self) -> bool:
+        """Whether the controller currently holds the charger paused."""
+        return self._paused
+
+    @callback
+    def restore_paused(self, value: bool) -> None:
+        """Set the pause flag at startup without side effects.
+
+        The flag lives only in memory otherwise, so after a restart or reload a
+        pause we set (stop switch on) would be forgotten: decide() would run
+        with paused=False and never release it. Restoring it lets the next tick
+        lift the pause once the battery has recovered.
+        """
+        self._paused = value
 
     @callback
     def set_auto_start(self, value: bool) -> None:

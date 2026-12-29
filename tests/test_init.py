@@ -97,6 +97,55 @@ async def test_schedule_outside_window_hands_off(hass):
     assert controller._paused is False
 
 
+async def test_manual_off_while_paused_releases_stop(hass):
+    """A manual master-off releases a pause the controller set (frenck #2a)."""
+    entry = await _setup(hass, battery_soc="90")
+    releases = async_mock_service(hass, "switch", "turn_off")
+    controller = entry.runtime_data
+    controller.enabled = True
+    controller._paused = True  # the controller had paused the charger
+
+    controller.set_enabled(False)
+    await hass.async_block_till_done()
+
+    assert releases, "manual off while paused must release the stop switch"
+    assert releases[-1].data["entity_id"] == "switch.charger_stop"
+    assert controller._paused is False
+
+
+async def test_restored_pause_released_on_recovery(hass):
+    """A pause that survived a restart is released once SOC recovers (frenck #2b)."""
+    entry = await _setup(hass, battery_soc="95", battery_power="0", current="16")
+    releases = async_mock_service(hass, "switch", "turn_off")
+    controller = entry.runtime_data
+    controller.enabled = True
+    controller.mode = "solar_only"
+    controller.restore_paused(True)  # as if the flag was restored at startup
+    assert controller._paused is True
+
+    await controller._run()
+
+    assert releases, "a restored pause must be released once SOC recovers"
+    assert releases[-1].data["entity_id"] == "switch.charger_stop"
+    assert controller._paused is False
+
+
+async def test_enable_switch_persists_and_restores_paused(hass):
+    """The enable switch round-trips the paused flag across a restart."""
+    from homeassistant.const import STATE_OFF
+    from homeassistant.core import State
+    from pytest_homeassistant_custom_component.common import (
+        mock_restore_cache_with_extra_data,
+    )
+
+    mock_restore_cache_with_extra_data(
+        hass,
+        ((State("switch.test_surplus_diversion", STATE_OFF), {"paused": True}),),
+    )
+    entry = await _setup(hass)
+    assert entry.runtime_data._paused is True
+
+
 async def test_unload(hass):
     entry = await _setup(hass)
     assert await hass.config_entries.async_unload(entry.entry_id)
