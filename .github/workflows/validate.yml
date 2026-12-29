@@ -33,6 +33,18 @@ jobs:
       - run: ruff format --check .
       - run: mypy
       - run: pytest -q --cov --cov-report=term-missing
+  prettier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      # The bundled card is the only Prettier-managed code; pin the version so
+      # CI and local runs format identically.
+      - run: npx --yes prettier@3.4.2 --check "custom_components/solar_surplus_charging/frontend/**/*.js"
   hassfest:
     runs-on: ubuntu-latest
     steps:
