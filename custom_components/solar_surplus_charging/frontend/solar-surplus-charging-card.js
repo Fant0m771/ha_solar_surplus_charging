@@ -1259,9 +1259,12 @@
       this._updateGraphCursor(this._graphCursor == null ? 1000 : this._graphCursor);
     }
 
-    // Value of the (step-held) series at an arbitrary time.
+    // Value of the (step-held) series at an arbitrary time. Reads the snapshot
+    // that matches the mounted plot/geometry (_graphShown), not the latest
+    // fetched _graphPts — a history response landing mid-scrub updates _graphPts
+    // while the redraw is deferred, and the cursor must stay on the shown scale.
     _graphValueAt(t) {
-      const pts = this._graphPts;
+      const pts = this._graphShown;
       if (!pts || !pts.length) return null;
       let v = pts[0].v;
       for (let i = 0; i < pts.length; i++) {
@@ -1321,7 +1324,9 @@
       let vmax = 1;
       for (const p of pts) if (p.v > vmax) vmax = p.v;
       vmax = Math.max(1, Math.ceil(vmax));
-      // Keep the geometry so the scrubber can map slider → time/value → x/y.
+      // Keep the geometry AND the exact series it was built from so the scrubber
+      // maps slider → time/value → x/y against the same data that is on screen.
+      this._graphShown = pts;
       this._graphGeo = {
         pl,
         pr,
