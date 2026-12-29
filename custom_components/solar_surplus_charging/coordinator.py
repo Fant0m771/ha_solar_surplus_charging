@@ -218,6 +218,8 @@ class SurplusController:
         self._notified = False
         self._lock = asyncio.Lock()
         self._unsubs: list = []
+        # Set at unload so a tick already queued when we tear down does nothing.
+        self._closed = False
 
     # ---- configuration access (entry.data with options overriding) ----
     def conf(self, key: str) -> str | None:
@@ -250,6 +252,19 @@ class SurplusController:
     def stop(self) -> None:
         while self._unsubs:
             self._unsubs.pop()()
+
+    async def aclose(self) -> None:
+        """Quiesce before the entry unloads.
+
+        Stop scheduling, then wait for any in-flight ``_run`` so the pause state
+        is fully resolved before the platforms unload and capture the restore
+        snapshot. Call this before ``async_unload_platforms``, not from a
+        sync unload callback (which runs after the snapshot).
+        """
+        self._closed = True
+        self.stop()
+        async with self._lock:  # drain the running tick, if any
+            pass
 
     # ---- entity callbacks ----
     @callback
@@ -457,6 +472,8 @@ class SurplusController:
 
     # ---- the tick ----
     async def _run(self) -> None:
+        if self._closed:
+            return
         async with self._lock:
             # Finish a wanted release first — even while disabled — so a release
             # whose service call failed is retried instead of leaving the charger
@@ -535,9 +552,13 @@ class SurplusController:
                     await self._set_stop(True, stop)
                 except Exception:  # noqa: BLE001 - keep ownership if it engaged
                     if not self._stop_is_on(stop):
+                        # Never engaged: drop the pause and bail so the next tick
+                        # retries. Bailing keeps balance mode from self-disabling
+                        # (below) while the charger is still running.
                         self._paused = False
                         self._paused_stop = None
                         self._release_pending = False
+                        return
         elif decision.pause is False and self._paused:
             try:
                 await self._release_pause()

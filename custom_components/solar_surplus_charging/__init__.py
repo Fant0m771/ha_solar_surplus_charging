@@ -42,7 +42,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: SurplusConfigEntry) -> b
     # tunable values before it starts ticking.
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     controller.start()
-    entry.async_on_unload(controller.stop)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
 
@@ -54,6 +53,9 @@ async def _async_reload(hass: HomeAssistant, entry: SurplusConfigEntry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: SurplusConfigEntry) -> bool:
     """Unload one controller instance."""
+    # Quiesce the controller before the platforms unload, so an in-flight tick
+    # has finished resolving the pause state before the restore snapshot is taken.
+    await entry.runtime_data.aclose()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
