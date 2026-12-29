@@ -205,6 +205,9 @@ class SurplusController:
         self.schedule_stop: time = DEFAULT_SCHEDULE_STOP
         self.status: str = Status.DISABLED.value
         self._paused = False
+        # The exact stop switch we turned on, so we always release that one even
+        # if the charger mapping changes before we release it.
+        self._paused_stop: str | None = None
         self._notified = False
         self._lock = asyncio.Lock()
         self._unsubs: list = []
@@ -248,8 +251,7 @@ class SurplusController:
         if value:
             self._notified = False
             if self._paused:
-                self._paused = False
-                self.hass.async_create_task(self._set_stop(False))
+                self.hass.async_create_task(self._release_pause())
         else:
             # A manual off also cancels a pending auto-start arm, so a crossing
             # the user turned off is not switched back on by the next tick. The
@@ -260,8 +262,7 @@ class SurplusController:
             # charge on its own while the diversion is off. decide() returns
             # DISABLED with no pause change, so nothing else would release it.
             if self._paused:
-                self._paused = False
-                self.hass.async_create_task(self._set_stop(False))
+                self.hass.async_create_task(self._release_pause())
         self.request_tick()
 
     @callback
@@ -274,16 +275,24 @@ class SurplusController:
         """Whether the controller currently holds the charger paused."""
         return self._paused
 
+    @property
+    def paused_stop(self) -> str | None:
+        """The stop switch the controller turned on while paused, if any."""
+        return self._paused_stop
+
     @callback
-    def restore_paused(self, value: bool) -> None:
+    def restore_paused(self, value: bool, stop: str | None = None) -> None:
         """Set the pause flag at startup without side effects.
 
         The flag lives only in memory otherwise, so after a restart or reload a
         pause we set (stop switch on) would be forgotten: decide() would run
         with paused=False and never release it. Restoring it lets the next tick
-        lift the pause once the battery has recovered.
+        lift the pause once the battery has recovered. ``stop`` is the switch we
+        actually engaged, so the release targets it even if the charger mapping
+        has since changed.
         """
         self._paused = value
+        self._paused_stop = stop if value else None
 
     @callback
     def set_auto_start(self, value: bool) -> None:
@@ -393,11 +402,22 @@ class SurplusController:
                 "number", "set_value", {"entity_id": entity_id, "value": value}
             )
 
-    async def _set_stop(self, on: bool) -> None:
-        if entity_id := self.conf(CONF_CHARGER_STOP):
+    async def _set_stop(self, on: bool, entity_id: str | None = None) -> None:
+        if entity_id := (entity_id or self.conf(CONF_CHARGER_STOP)):
             await self.hass.services.async_call(
                 "switch", "turn_on" if on else "turn_off", {"entity_id": entity_id}
             )
+
+    async def _release_pause(self) -> None:
+        """Release the stop switch we hold, then drop the pause.
+
+        Clears ``_paused`` only after the service call completes, so a failed
+        release keeps ownership: the next tick (or a re-enable) retries instead
+        of leaving the charger stopped forever.
+        """
+        await self._set_stop(False, self._paused_stop)
+        self._paused = False
+        self._paused_stop = None
 
     @callback
     def _publish(self, status: str) -> None:
@@ -456,11 +476,12 @@ class SurplusController:
 
     async def _apply(self, decision: Decision, cur: int | None) -> None:
         if decision.pause is True and not self._paused:
-            await self._set_stop(True)
+            stop = self.conf(CONF_CHARGER_STOP)
+            await self._set_stop(True, stop)
             self._paused = True
+            self._paused_stop = stop
         elif decision.pause is False and self._paused:
-            await self._set_stop(False)
-            self._paused = False
+            await self._release_pause()
         if decision.disable and self.enabled:
             self.enabled = False
         if decision.current is not None and cur is not None and decision.current != cur:

@@ -56,9 +56,10 @@ class _EnableExtraData(ExtraStoredData):
     """Controller state that must survive a restart but isn't the switch state."""
 
     paused: bool
+    paused_stop: str | None
 
     def as_dict(self) -> dict[str, Any]:
-        return {"paused": self.paused}
+        return {"paused": self.paused, "paused_stop": self.paused_stop}
 
 
 class SurplusEnableSwitch(SurplusEntity, RestoreEntity, SwitchEntity):
@@ -71,7 +72,10 @@ class SurplusEnableSwitch(SurplusEntity, RestoreEntity, SwitchEntity):
     @property
     def extra_restore_state_data(self) -> ExtraStoredData:
         """Persist the controller's pause flag alongside the switch state."""
-        return _EnableExtraData(paused=self.controller.paused)
+        return _EnableExtraData(
+            paused=self.controller.paused,
+            paused_stop=self.controller.paused_stop,
+        )
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         self.controller.set_enabled(True)
@@ -86,7 +90,10 @@ class SurplusEnableSwitch(SurplusEntity, RestoreEntity, SwitchEntity):
         if (last := await self.async_get_last_state()) is not None:
             self.controller.restore_enabled(last.state == STATE_ON)
         if (extra := await self.async_get_last_extra_data()) is not None:
-            self.controller.restore_paused(bool(extra.as_dict().get("paused")))
+            data = extra.as_dict()
+            self.controller.restore_paused(
+                bool(data.get("paused")), data.get("paused_stop")
+            )
         self.async_on_remove(
             async_dispatcher_connect(
                 self.hass,

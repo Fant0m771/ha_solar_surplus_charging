@@ -1,5 +1,6 @@
 """Setup, created entities, and an end-to-end controller tick."""
 
+import pytest
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -104,6 +105,7 @@ async def test_manual_off_while_paused_releases_stop(hass):
     controller = entry.runtime_data
     controller.enabled = True
     controller._paused = True  # the controller had paused the charger
+    controller._paused_stop = "switch.charger_stop"
 
     controller.set_enabled(False)
     await hass.async_block_till_done()
@@ -120,7 +122,7 @@ async def test_restored_pause_released_on_recovery(hass):
     controller = entry.runtime_data
     controller.enabled = True
     controller.mode = "solar_only"
-    controller.restore_paused(True)  # as if the flag was restored at startup
+    controller.restore_paused(True, "switch.charger_stop")  # restored at startup
     assert controller._paused is True
 
     await controller._run()
@@ -130,8 +132,49 @@ async def test_restored_pause_released_on_recovery(hass):
     assert controller._paused is False
 
 
+async def test_release_targets_the_switch_that_was_engaged(hass):
+    """Release the stop switch we turned on, not the current mapping.
+
+    If the charger (and its stop switch) is remapped while paused, releasing
+    the pause must not touch the newly mapped switch, which the user may be
+    holding on themselves.
+    """
+    entry = await _setup(hass, battery_soc="95", battery_power="0", current="16")
+    releases = async_mock_service(hass, "switch", "turn_off")
+    controller = entry.runtime_data
+    controller.enabled = True
+    controller.mode = "solar_only"
+    # paused on a stop switch that differs from the current config mapping
+    controller.restore_paused(True, "switch.old_charger_stop")
+
+    await controller._run()
+
+    assert releases, "the restored pause must be released"
+    assert releases[-1].data["entity_id"] == "switch.old_charger_stop"
+    assert all(c.data["entity_id"] != "switch.charger_stop" for c in releases)
+    assert controller._paused is False
+
+
+async def test_release_failure_keeps_pause_ownership(hass):
+    """A failed release keeps the pause so the next tick/re-enable retries."""
+    entry = await _setup(hass)
+    controller = entry.runtime_data
+    controller._paused = True
+    controller._paused_stop = "switch.charger_stop"
+
+    async def boom(on, entity_id=None):
+        raise RuntimeError("release failed")
+
+    controller._set_stop = boom
+    with pytest.raises(RuntimeError):
+        await controller._release_pause()
+
+    assert controller._paused is True
+    assert controller._paused_stop == "switch.charger_stop"
+
+
 async def test_enable_switch_persists_and_restores_paused(hass):
-    """The enable switch round-trips the paused flag across a restart."""
+    """The enable switch round-trips the paused flag and its stop switch."""
     from homeassistant.const import STATE_OFF
     from homeassistant.core import State
     from pytest_homeassistant_custom_component.common import (
@@ -140,10 +183,16 @@ async def test_enable_switch_persists_and_restores_paused(hass):
 
     mock_restore_cache_with_extra_data(
         hass,
-        ((State("switch.test_surplus_diversion", STATE_OFF), {"paused": True}),),
+        (
+            (
+                State("switch.test_surplus_diversion", STATE_OFF),
+                {"paused": True, "paused_stop": "switch.charger_stop"},
+            ),
+        ),
     )
     entry = await _setup(hass)
     assert entry.runtime_data._paused is True
+    assert entry.runtime_data._paused_stop == "switch.charger_stop"
 
 
 async def test_unload(hass):
