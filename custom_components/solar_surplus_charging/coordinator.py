@@ -206,8 +206,15 @@ class SurplusController:
         self.status: str = Status.DISABLED.value
         self._paused = False
         # The exact stop switch we turned on, so we always release that one even
-        # if the charger mapping changes before we release it.
+        # if the charger mapping changes before we release it. ``None`` means the
+        # pause rests on a stop the user already had on — we don't own it and
+        # must not turn it off.
         self._paused_stop: str | None = None
+        # A release that is wanted but not yet confirmed done (manual off, or a
+        # release whose service call failed). Retried every tick, even while
+        # disabled, until it succeeds. Kept apart from the balance-floor hold,
+        # which intentionally keeps the charger paused while disabled.
+        self._release_pending = False
         self._notified = False
         self._lock = asyncio.Lock()
         self._unsubs: list = []
@@ -250,8 +257,9 @@ class SurplusController:
         self.enabled = value
         if value:
             self._notified = False
+            # A re-enable also clears any pause we still hold.
             if self._paused:
-                self.hass.async_create_task(self._release_pause())
+                self._release_pending = True
         else:
             # A manual off also cancels a pending auto-start arm, so a crossing
             # the user turned off is not switched back on by the next tick. The
@@ -260,9 +268,10 @@ class SurplusController:
             self._auto_armed = False
             # Let go of the charger: release any pause we set, so the car can
             # charge on its own while the diversion is off. decide() returns
-            # DISABLED with no pause change, so nothing else would release it.
+            # DISABLED with no pause change, so the tick-level release retry does
+            # it (and retries if the service call fails).
             if self._paused:
-                self.hass.async_create_task(self._release_pause())
+                self._release_pending = True
         self.request_tick()
 
     @callback
@@ -280,8 +289,15 @@ class SurplusController:
         """The stop switch the controller turned on while paused, if any."""
         return self._paused_stop
 
+    @property
+    def release_pending(self) -> bool:
+        """Whether a wanted pause release is still outstanding."""
+        return self._release_pending
+
     @callback
-    def restore_paused(self, value: bool, stop: str | None = None) -> None:
+    def restore_paused(
+        self, value: bool, stop: str | None = None, release_pending: bool = False
+    ) -> None:
         """Set the pause flag at startup without side effects.
 
         The flag lives only in memory otherwise, so after a restart or reload a
@@ -289,10 +305,12 @@ class SurplusController:
         with paused=False and never release it. Restoring it lets the next tick
         lift the pause once the battery has recovered. ``stop`` is the switch we
         actually engaged, so the release targets it even if the charger mapping
-        has since changed.
+        has since changed. ``release_pending`` carries over a release that was
+        wanted but not yet confirmed (e.g. a manual off whose call had failed).
         """
         self._paused = value
         self._paused_stop = stop if value else None
+        self._release_pending = release_pending if value else False
 
     @callback
     def set_auto_start(self, value: bool) -> None:
@@ -404,20 +422,33 @@ class SurplusController:
 
     async def _set_stop(self, on: bool, entity_id: str | None = None) -> None:
         if entity_id := (entity_id or self.conf(CONF_CHARGER_STOP)):
+            # blocking=True so a failed call raises here, before we treat the
+            # pause as acquired or released.
             await self.hass.services.async_call(
-                "switch", "turn_on" if on else "turn_off", {"entity_id": entity_id}
+                "switch",
+                "turn_on" if on else "turn_off",
+                {"entity_id": entity_id},
+                blocking=True,
             )
 
-    async def _release_pause(self) -> None:
-        """Release the stop switch we hold, then drop the pause.
+    def _stop_is_on(self, entity_id: str | None) -> bool:
+        if not entity_id:
+            return False
+        state = self.hass.states.get(entity_id)
+        return state is not None and str(state.state).lower() == "on"
 
-        Clears ``_paused`` only after the service call completes, so a failed
-        release keeps ownership: the next tick (or a re-enable) retries instead
-        of leaving the charger stopped forever.
+    async def _release_pause(self) -> None:
+        """Release the stop switch we own, then drop the pause.
+
+        Raises if the service call fails, leaving ``_paused`` set so the caller
+        keeps ownership and retries. Skips the call when we own no stop (the
+        pause rested on a stop the user already had on).
         """
-        await self._set_stop(False, self._paused_stop)
+        if self._paused_stop is not None:
+            await self._set_stop(False, self._paused_stop)
         self._paused = False
         self._paused_stop = None
+        self._release_pending = False
 
     @callback
     def _publish(self, status: str) -> None:
@@ -427,6 +458,15 @@ class SurplusController:
     # ---- the tick ----
     async def _run(self) -> None:
         async with self._lock:
+            # Finish a wanted release first — even while disabled — so a release
+            # whose service call failed is retried instead of leaving the charger
+            # stopped. The balance-floor hold does not set this flag, so it stays
+            # paused.
+            if self._release_pending and self._paused:
+                try:
+                    await self._release_pause()
+                except Exception:  # noqa: BLE001 - keep the flag, retry next tick
+                    pass
             soc_now = self._num(self.conf(CONF_BATTERY_SOC))
             # Optional auto-start: turn the surplus diversion on by itself when
             # the PV (home) battery rises through the threshold. Edge-triggered,
@@ -477,11 +517,20 @@ class SurplusController:
     async def _apply(self, decision: Decision, cur: int | None) -> None:
         if decision.pause is True and not self._paused:
             stop = self.conf(CONF_CHARGER_STOP)
-            await self._set_stop(True, stop)
-            self._paused = True
-            self._paused_stop = stop
+            if self._stop_is_on(stop):
+                # The user already holds this stop on — pause for the SOC logic
+                # but don't claim ownership, so we never turn their stop off.
+                self._paused = True
+                self._paused_stop = None
+            else:
+                await self._set_stop(True, stop)
+                self._paused = True
+                self._paused_stop = stop
         elif decision.pause is False and self._paused:
-            await self._release_pause()
+            try:
+                await self._release_pause()
+            except Exception:  # noqa: BLE001 - keep the pause, retry next tick
+                self._release_pending = True
         if decision.disable and self.enabled:
             self.enabled = False
         if decision.current is not None and cur is not None and decision.current != cur:

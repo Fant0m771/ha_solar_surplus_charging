@@ -79,6 +79,7 @@ async def test_schedule_outside_window_hands_off(hass):
     controller.enabled = True
     controller.mode = "balance"
     controller._paused = True  # pretend a previous tick paused the charger
+    controller._paused_stop = "switch.charger_stop"
 
     # A one-minute window an hour from now, so "now" is reliably outside it.
     now = dt_util.now()
@@ -173,6 +174,65 @@ async def test_release_failure_keeps_pause_ownership(hass):
     assert controller._paused_stop == "switch.charger_stop"
 
 
+async def test_pending_release_retries_while_disabled(hass):
+    """A wanted release is retried on the tick even while the diversion is off."""
+    entry = await _setup(hass, battery_soc="90")
+    releases = async_mock_service(hass, "switch", "turn_off")
+    controller = entry.runtime_data
+    controller.enabled = False
+    controller._paused = True
+    controller._paused_stop = "switch.charger_stop"
+    controller._release_pending = True
+
+    await controller._run()
+
+    assert releases, "a disabled tick must retry the pending release"
+    assert releases[-1].data["entity_id"] == "switch.charger_stop"
+    assert controller._paused is False
+    assert controller._release_pending is False
+
+
+async def test_failed_release_stays_pending(hass):
+    """A release whose call fails keeps the pause and the pending flag."""
+    entry = await _setup(hass)
+    controller = entry.runtime_data
+    controller.enabled = False
+    controller._paused = True
+    controller._paused_stop = "switch.charger_stop"
+    controller._release_pending = True
+
+    async def boom(on, entity_id=None):
+        raise RuntimeError("release failed")
+
+    controller._set_stop = boom
+    await controller._run()
+
+    assert controller._paused is True
+    assert controller._release_pending is True
+
+
+async def test_user_set_stop_is_not_claimed_or_released(hass):
+    """A pause over a user-set stop takes no ownership and never turns it off."""
+    entry = await _setup(hass, battery_soc="70", pv="1000", current="16", stop="on")
+    stops_on = async_mock_service(hass, "switch", "turn_on")
+    stops_off = async_mock_service(hass, "switch", "turn_off")
+    controller = entry.runtime_data
+    controller.enabled = True
+    controller.mode = "solar_only"
+
+    await controller._run()  # SOC below the gate -> pause, but the stop is user-set
+
+    assert controller._paused is True
+    assert controller.paused_stop is None
+    assert not stops_on, "must not turn on a stop the user already set"
+
+    set_sources(hass, battery_soc="95", pv="1000", current="16", stop="on")
+    await controller._run()  # SOC recovers
+
+    assert controller._paused is False
+    assert not stops_off, "must not turn off a user-set stop we never owned"
+
+
 async def test_enable_switch_persists_and_restores_paused(hass):
     """The enable switch round-trips the paused flag and its stop switch."""
     from homeassistant.const import STATE_OFF
@@ -193,6 +253,27 @@ async def test_enable_switch_persists_and_restores_paused(hass):
     entry = await _setup(hass)
     assert entry.runtime_data._paused is True
     assert entry.runtime_data._paused_stop == "switch.charger_stop"
+
+
+async def test_enable_switch_round_trips_release_pending(hass):
+    """The enable switch serialises and restores the release-pending flag."""
+    from custom_components.solar_surplus_charging.switch import (
+        DESCRIPTION,
+        SurplusEnableSwitch,
+    )
+
+    entry = await _setup(hass)
+    controller = entry.runtime_data
+
+    controller.restore_paused(True, "switch.charger_stop", True)
+    assert controller.release_pending is True
+
+    sw = SurplusEnableSwitch(controller, DESCRIPTION)
+    assert sw.extra_restore_state_data.as_dict() == {
+        "paused": True,
+        "paused_stop": "switch.charger_stop",
+        "release_pending": True,
+    }
 
 
 async def test_unload(hass):

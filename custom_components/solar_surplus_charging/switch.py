@@ -57,9 +57,14 @@ class _EnableExtraData(ExtraStoredData):
 
     paused: bool
     paused_stop: str | None
+    release_pending: bool
 
     def as_dict(self) -> dict[str, Any]:
-        return {"paused": self.paused, "paused_stop": self.paused_stop}
+        return {
+            "paused": self.paused,
+            "paused_stop": self.paused_stop,
+            "release_pending": self.release_pending,
+        }
 
 
 class SurplusEnableSwitch(SurplusEntity, RestoreEntity, SwitchEntity):
@@ -75,6 +80,7 @@ class SurplusEnableSwitch(SurplusEntity, RestoreEntity, SwitchEntity):
         return _EnableExtraData(
             paused=self.controller.paused,
             paused_stop=self.controller.paused_stop,
+            release_pending=self.controller.release_pending,
         )
 
     async def async_turn_on(self, **kwargs: Any) -> None:
@@ -92,7 +98,9 @@ class SurplusEnableSwitch(SurplusEntity, RestoreEntity, SwitchEntity):
         if (extra := await self.async_get_last_extra_data()) is not None:
             data = extra.as_dict()
             self.controller.restore_paused(
-                bool(data.get("paused")), data.get("paused_stop")
+                bool(data.get("paused")),
+                data.get("paused_stop"),
+                bool(data.get("release_pending")),
             )
         self.async_on_remove(
             async_dispatcher_connect(
