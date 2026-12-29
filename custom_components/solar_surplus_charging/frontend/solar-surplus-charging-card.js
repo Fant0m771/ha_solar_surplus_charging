@@ -106,6 +106,7 @@
       range: "Range",
       odometer: "Odometer",
       temp: "Battery temp",
+      cabin: "Cabin temp",
       tire_fl: "FL",
       tire_fr: "FR",
       tire_rl: "RL",
@@ -234,6 +235,7 @@
       range: "Запас ходу",
       odometer: "Пробіг",
       temp: "Темп. батареї",
+      cabin: "Темп. в салоні",
       tire_fl: "ПЛ",
       tire_fr: "ПП",
       tire_rl: "ЗЛ",
@@ -547,6 +549,9 @@
            border-radius: 16px; padding: 12px;
            background: radial-gradient(130px 95px at 20% 32%, rgba(245, 182, 63, .20), transparent 70%), var(--secondary-background-color); }
     .viz.charging { background: radial-gradient(150px 110px at 20% 32%, rgba(245, 182, 63, .40), transparent 72%), var(--secondary-background-color); }
+    /* Car slide lost its top cabin row and tall SOC number, so it sits a touch
+       shorter than the other two; a bit of extra top padding evens it out. */
+    .viz.car { padding-top: 26px; }
     .viz svg { width: 100%; max-width: 330px; height: auto; display: block; }
     .viz .stage { position: relative; width: 100%; max-width: none; margin: 0; align-self: stretch; }
     .viz .stage svg { max-width: none; }
@@ -578,10 +583,6 @@
     .viz.car .tire .tw-u { font-weight: 600; font-size: .58em; color: var(--secondary-text-color); margin-left: 2px; }
     .viz.car .tire .tw-t { font-size: .62rem; font-weight: 600; color: var(--secondary-text-color); }
     .viz.car .tire.low .tw-p { color: var(--error-color, #d9534f); }
-    /* Cabin temperature chip above the car. */
-    .viz.car .car-cabin { display: inline-flex; align-items: center; gap: 3px; margin: 0 auto 2px;
-            font-size: .82rem; font-weight: 650; color: var(--secondary-text-color); }
-    .viz.car .car-cabin ha-icon { --mdc-icon-size: 16px; }
     /* Road with lane markings under the car; the dashes scroll while driving. */
     .viz.car .car-hero .car-img { position: relative; z-index: 1; }
     .viz.car .car-road { position: absolute; left: -16px; right: -16px; bottom: 2px; height: 110px; z-index: 0;
@@ -595,20 +596,24 @@
     @keyframes ssRoad { from { transform: translate(0, -50%); } to { transform: translate(-56px, -50%); } }
     @media (prefers-reduced-motion: reduce) { .viz.car.driving .car-road::before { animation: none; } }
     .viz.car .car-soc { width: 100%; max-width: 430px; margin: 2px auto 0; }
-    .viz.car .car-soc-num { text-align: center; font-size: 30px; font-weight: 750; line-height: 1; color: var(--primary-text-color); }
-    .viz.car .car-soc-num .u { font-size: 15px; font-weight: 600; color: var(--secondary-text-color); margin-left: 2px; }
-    .viz.car .car-bar { position: relative; height: 18px; border-radius: 9px; margin-top: 16px; overflow: visible;
+    .viz.car .car-bar { position: relative; height: 24px; border-radius: 12px; overflow: hidden;
             background: linear-gradient(90deg, #e5534b 0 25%, #f5b63f 25% 60%, var(--flow) 60% 100%);
             box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
-    .viz.car .car-bar-empty { position: absolute; top: 0; right: 0; bottom: 0; border-radius: 0 9px 9px 0;
+    .viz.car .car-bar-empty { position: absolute; top: 0; right: 0; bottom: 0;
             background: var(--ha-card-background, var(--card-background-color, #fff)); opacity: .66; transition: left .4s ease; }
-    .viz.car .car-bar-mark { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px;
-            background: var(--primary-text-color);
-            box-shadow: 0 0 0 2px var(--ha-card-background, var(--card-background-color, #fff)); transition: left .4s ease; }
-    .viz.car .car-bar-mark::after { content: ""; position: absolute; left: 50%; top: -7px; transform: translateX(-50%);
-            border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid var(--primary-text-color); }
+    .viz.car .car-bar-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+            font-size: 15px; font-weight: 800; line-height: 1; color: #fff; letter-spacing: .2px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 0 2px rgba(0, 0, 0, .4); }
+    .viz.car .car-bar-num .u { font-size: 10px; font-weight: 700; margin-left: 2px; opacity: .95; }
     .viz.car .car-bar-ends { display: flex; justify-content: space-between; margin-top: 4px; font-size: .68rem; font-weight: 600; color: var(--secondary-text-color); }
-    .viz.car .tiles { width: 100%; }
+    /* Car tiles: a tighter grid + smaller text so all metric tiles stay on one
+       row even on a narrow phone (like the first slide's readout), instead of the
+       4th wrapping to a second line. min-width:0 lets each cell bound its content. */
+    .viz.car .tiles { width: 100%; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+    .viz.car .tile { min-width: 0; padding: 9px 3px; }
+    .viz.car .tile ha-icon { --mdc-icon-size: 18px; }
+    .viz.car .tile .k { font-size: .58rem; line-height: 1.15; overflow-wrap: anywhere; }
+    .viz.car .tile .v { font-size: .9rem; overflow-wrap: anywhere; }
     .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 6px; width: 100%; }
     /* min-width:0 lets each cell bound its content (grid items default to
        min-width:auto, so a wide value like "28.4 kWh" would otherwise overflow
@@ -765,11 +770,31 @@
             max-width: none; width: 100%; margin: 0; padding: 0; justify-content: center; }
     :host(:fullscreen) .viz .stage { max-width: min(1150px, 86vw); margin: 0 auto; align-self: center; }
     :host(:fullscreen) .viz .stage svg { max-width: none; width: 100%; height: auto; }
-    :host(:fullscreen) .viz .car-img { max-width: 60%; max-height: none; }
-    :host(:fullscreen) .viz.car .car-soc-num { color: #eef1f6; }
-    :host(:fullscreen) .viz.car .car-soc-num .u,
+    /* Cap the car image to its native width on big screens: the source raster is
+       1024px wide (the car itself ~900px), so scaling past that only upscales and
+       softens it. min() keeps it <=60% on smaller fullscreen displays. */
+    :host(:fullscreen) .viz .car-img { max-width: min(60%, 1024px); max-height: none; }
+    /* Separate fullscreen image (car_image_fullscreen): hidden off-fullscreen; in
+       fullscreen it replaces the normal one. aspect-ratio:auto defeats the square
+       car-img box so a wide source is NOT letterboxed (which would float the car in
+       a tall box and detach the road); height follows the real ratio. max-height
+       stops a tall/square source blowing up the slide. A vector scales crisply, so
+       it may go a touch wider than the raster cap above. */
+    .viz.car .car-img-fs { display: none; }
+    :host(:fullscreen) .viz.car.has-fs .car-img:not(.car-img-fs) { display: none; }
+    :host(:fullscreen) .viz.car.has-fs .car-img-fs {
+      display: block; aspect-ratio: auto; object-fit: contain;
+      width: min(70%, 1100px); height: auto; max-width: none; max-height: 60vh;
+    }
     :host(:fullscreen) .viz.car .car-bar-ends { color: #aab3c4; }
     :host(:fullscreen) .viz.car .state { color: #cdd3de; }
+    /* The global fullscreen rule hides .tiles (station/flow declutter); the car
+       slide keeps its metric tiles, restyled for the dark stage. */
+    :host(:fullscreen) .viz.car .tiles { display: grid; max-width: min(900px, 72vw); margin: 10px auto 0; }
+    :host(:fullscreen) .viz.car .tile { background: rgba(255, 255, 255, .06); }
+    :host(:fullscreen) .viz.car .tile .v { color: #eef1f6; }
+    :host(:fullscreen) .viz.car .tile .k,
+    :host(:fullscreen) .viz.car .tile ha-icon { color: #aab3c4; }
     :host(:fullscreen) .viz .state { color: #cdd4e0; font-size: 1.2rem; margin-top: 6px; }
     :host(:fullscreen) .readout { max-width: min(900px, 66vw); margin: 20px auto 0; }
     :host(:fullscreen) .readout .rv { color: #eef1f6; font-size: 1.45rem; }
@@ -2075,9 +2100,16 @@
       const plugCls = chgCharging ? "charging" : chgConnected ? "connected" : "loose";
 
       const carScale = Number(c.car_scale) || 100;
+      const carW = (carScale * 0.62).toFixed(1);
       const carPic = c.car_image
-        ? `<img class="car-img" style="width:${(carScale * 0.62).toFixed(1)}%" src="${c.car_image}${c.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
-        : `<img class="car-img car-photo" style="width:${(carScale * 0.62).toFixed(1)}%" src="${CAR_PHOTO_URI}" alt="">`;
+        ? `<img class="car-img" style="width:${carW}%" src="${c.car_image}${c.car_image.includes("?") ? "&" : "?"}v=1" alt="">`
+        : `<img class="car-img car-photo" style="width:${carW}%" src="${CAR_PHOTO_URI}" alt="">`;
+      // Optional separate image for fullscreen (shown only in :fullscreen, via the
+      // `has-fs` class on the viz). A vector (SVG) here stays crisp at any size on
+      // the big dark fullscreen stage, where a raster `car_image` would upscale.
+      const carPicFs = c.car_image_fullscreen
+        ? `<img class="car-img car-img-fs" src="${c.car_image_fullscreen}${c.car_image_fullscreen.includes("?") ? "&" : "?"}v=1" alt="">`
+        : "";
 
       // Wheel badges at the hero corners (FL/FR top, RL/RR bottom). Pressure
       // sensors report kPa (shown in bar); an optional per-wheel temp sensor adds
@@ -2102,24 +2134,17 @@
         wheel(c.car_tire_rl_entity, c.car_tire_rl_temp_entity, "rl", txt.tire_rl) +
         wheel(c.car_tire_rr_entity, c.car_tire_rr_temp_entity, "rr", txt.tire_rr);
 
-      // Cabin temperature above the car; omitted entirely when no sensor is mapped
-      // or it has no value (no dashes).
-      const cabSt = g(c.car_cabin_temp_entity);
-      const cabV = cabSt && !UNAVAIL(cabSt) ? num(cabSt) : null;
-      const cabin =
-        cabV === null
-          ? ""
-          : `<div class="car-cabin"><ha-icon icon="mdi:thermometer"></ha-icon><span>${Math.round(cabV)}°</span></div>`;
-
       // "Driving" = telemetry fresh, not charging, explicitly not parked. Drives the
       // animated road markings under the car.
       const driving = !offline && !charging && parked === false;
 
       // Charge as a straight bar: a fixed three-zone background (Low -> Fuel) with
-      // a grey overlay hiding the part above the current charge.
+      // a grey overlay hiding the part above the current charge. The charge % sits
+      // centred inside the bar (the empty overlay precedes it in the DOM, so the
+      // number paints on top of both the colour zones and the overlay).
+      const socTxt = offline || soc === null ? "—" : Math.round(soc);
       const bar = `<div class="car-soc">
-        <div class="car-soc-num">${offline || soc === null ? "—" : Math.round(soc)}<span class="u">%</span></div>
-        <div class="car-bar" role="img" aria-label="${pct}%"><div class="car-bar-empty" style="left:${pct}%"></div>${offline || soc === null ? "" : `<div class="car-bar-mark" style="left:${pct}%"></div>`}</div>
+        <div class="car-bar" role="img" aria-label="${pct}%"><div class="car-bar-empty" style="left:${pct}%"></div><div class="car-bar-num">${socTxt}<span class="u">%</span></div></div>
         <div class="car-bar-ends"><span>${txt.low}</span><span>${txt.fuel}</span></div>
       </div>`;
 
@@ -2142,11 +2167,11 @@
       tiles += ct(c.car_range_entity, txt.range, "mdi:map-marker-distance", 0);
       tiles += ct(c.car_odometer_entity, txt.odometer, "mdi:counter", 0);
       tiles += ct(c.car_temp_entity, txt.temp, "mdi:thermometer", 0);
+      tiles += ct(c.car_cabin_temp_entity, txt.cabin, "mdi:thermometer-lines", 0);
 
-      return `<div class="viz car ${charging && !offline ? "charging" : ""} ${driving ? "driving" : ""}">
+      return `<div class="viz car ${charging && !offline ? "charging" : ""} ${driving ? "driving" : ""} ${c.car_image_fullscreen ? "has-fs" : ""}">
         <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="ssCarCharge" color-interpolation-filters="sRGB"><feFlood class="car-charge-flood" result="fl"/><feBlend in="SourceGraphic" in2="fl" mode="multiply"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs></svg>
-        ${cabin}
-        <div class="car-hero"><div class="car-road"></div><i class="car-plug ${plugCls}"></i>${carPic}${tires}</div>
+        <div class="car-hero"><div class="car-road"></div><i class="car-plug ${plugCls}"></i>${carPic}${carPicFs}${tires}</div>
         ${bar}
         <span class="state ${offline ? "na" : ""}"><span class="dot"></span>${label}</span>
         ${tiles ? `<div class="tiles">${tiles}</div>` : ""}
@@ -2975,6 +3000,12 @@
               },
             },
             {
+              name: "car_image_fullscreen",
+              selector: {
+                text: {},
+              },
+            },
+            {
               name: "car_scale",
               selector: {
                 number: {
@@ -3184,6 +3215,7 @@
             show_graph: "Показувати графік історії",
             show_flow_values: "Показувати значення на схемі потоку",
             car_image: "Картинка авто",
+            car_image_fullscreen: "Картинка авто (повний екран)",
             car_scale: "Розмір картинки авто",
             home_name: "Підпис дому",
             subtitle: "Підзаголовок",
@@ -3235,6 +3267,7 @@
             show_graph: "Show history graph",
             show_flow_values: "Show values on the flow diagram",
             car_image: "Car picture",
+            car_image_fullscreen: "Car picture (fullscreen)",
             car_scale: "Car picture size",
             home_name: "Home label",
             subtitle: "Subtitle",
@@ -3290,6 +3323,8 @@
             show_flow_values: "Показувати числові значення (Вт) на схемі «Потік енергії».",
             car_image:
               "Картинка авто замість малюнка. Поклади файл у /config/www/ (через Файловий редактор або SMB) і впиши шлях /local/назва.png — напр. /local/car.png. Можна й повний URL (https://…). Порожнє поле — векторне авто (клік по ньому перемикає вигляд). PNG із прозорим фоном виглядає найкраще.",
+            car_image_fullscreen:
+              "Окрема картинка авто для повноекранного режиму (велике темне тло). Векторний SVG тут лишається чітким за будь-якого розміру, тоді як растр розтягується й мʼякшає. Порожнє — у повному екрані використовується звичайна картинка.",
             car_scale:
               "Розмір картинки авто у відсотках відносно блоку. Перетягни повзунок (деф. 110%).",
             home_name: "Підпис під вузлом «Дім» (деф. «Дім»).",
@@ -3350,6 +3385,8 @@
             show_flow_values: "Show numeric watt values on the Energy flow diagram.",
             car_image:
               "Car picture instead of the drawing. Put the file in /config/www/ and enter /local/name.png — e.g. /local/car.png. A full URL (https://…) also works. Leave empty for the vector car (click it to switch). A transparent PNG looks best.",
+            car_image_fullscreen:
+              "Separate car picture for fullscreen (the big dark stage). A vector SVG here stays crisp at any size, whereas a raster upscales and softens. Leave empty to reuse the normal picture in fullscreen.",
             car_scale: "Car picture size as a percent of the panel. Drag to taste (default 110%).",
             home_name: "Label under the Home node (default 'Home').",
             subtitle: "Small text under the card title.",
