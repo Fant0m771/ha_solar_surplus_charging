@@ -1200,6 +1200,13 @@
     _drawGraph() {
       const host = this.shadowRoot && this.shadowRoot.querySelector(".graph-body");
       if (!host) return;
+      // A history response can land mid-scrub; replacing the mounted SVG then
+      // would drop pointer capture and strand _graphDragging. Defer to the
+      // gesture-end flush, which re-renders with the latest data.
+      if (this._graphDragging && host.querySelector("svg")) {
+        this._pending = true;
+        return;
+      }
       const txt = this._graphTxt || {};
       const pts = this._graphPts;
       if (!pts) {
@@ -1240,6 +1247,11 @@
         });
         const end = () => {
           this._graphDragging = false;
+          // Flush any render/history update deferred during the scrub.
+          if (this._pending) {
+            this._pending = false;
+            this._render();
+          }
         };
         svg.addEventListener("pointerup", end);
         svg.addEventListener("pointercancel", end);
@@ -1892,11 +1904,11 @@
 
     set hass(hass) {
       this._hass = hass;
-      // Skip the rebuild while a tooltip is open (flicker) or a swipe is in
-      // progress (a rebuild would destroy the dragged track and kill the
-      // gesture). The deferred render is flushed when the tooltip closes or the
-      // drag ends.
-      if (this._hovering || this._dragging) {
+      // Skip the rebuild while a tooltip is open (flicker), a swipe is in
+      // progress, or the graph is being scrubbed (a rebuild would destroy the
+      // dragged track/SVG, drop pointer capture and strand the gesture). The
+      // deferred render is flushed when the tooltip closes or the drag ends.
+      if (this._hovering || this._dragging || this._graphDragging) {
         this._pending = true;
         return;
       }
@@ -2058,7 +2070,11 @@
       const charging =
         this._config.demo_charging === true ||
         (chgSt ? String(chgSt.state).toLowerCase() === "on" : false);
-      const parked = parkedSt ? String(parkedSt.state).toLowerCase() === "on" : null;
+      // null when the parking sensor is missing or unavailable/unknown, so an
+      // unavailable sensor is not read as "not parked" (which would wrongly show
+      // "Driving" and start the road animation).
+      const parked =
+        parkedSt && !UNAVAIL(parkedSt) ? String(parkedSt.state).toLowerCase() === "on" : null;
 
       // Some car integrations keep the last values when the car is off instead of
       // going "unavailable" (so "charging" can stay on, etc.). Treat the car as
@@ -3361,7 +3377,7 @@
             car_odometer_entity: "Пробіг авто — додає плитку у вигляді «Авто».",
             car_temp_entity: "Температура батареї авто — додає плитку у вигляді «Авто».",
             car_cabin_temp_entity:
-              "Температура в салоні — показується над авто у вигляді «Авто». Без сенсора нічого не виводиться.",
+              "Температура в салоні — додає плитку у вигляді «Авто». Без сенсора нічого не виводиться.",
             car_last_update_entity:
               "Сенсор-позначка часу останнього оновлення авто. Якщо він старіший за ліміт нижче — авто вважається офлайн (статус «недоступне», SOC і плитки показують «—»). Корисно, коли інтеграція тримає старі значення, поки авто вимкнене.",
             car_stale_minutes:
@@ -3423,7 +3439,7 @@
             car_odometer_entity: "Car odometer — adds a tile in the Car view.",
             car_temp_entity: "Car battery temperature — adds a tile in the Car view.",
             car_cabin_temp_entity:
-              "Cabin temperature — shown above the car in the Car view. Nothing is shown without a sensor.",
+              "Cabin temperature — adds a tile in the Car view. Nothing is shown without a sensor.",
             car_last_update_entity:
               "Timestamp sensor of the car's last update. If it's older than the limit below, the car is treated as offline (status 'unavailable', SOC and tiles show '—') — useful when the integration keeps stale values while the car is off.",
             car_stale_minutes:
