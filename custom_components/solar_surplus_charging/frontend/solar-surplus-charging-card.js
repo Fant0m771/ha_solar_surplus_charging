@@ -515,7 +515,8 @@
             font-size: .4rem; font-weight: 700; font-style: italic; line-height: 1;
             cursor: help; flex: none; user-select: none; }
     .info .tip, .chip .tip { visibility: hidden; position: absolute; z-index: 20; top: 160%; left: 0;
-            width: max-content; max-width: min(300px, 82vw); padding: 9px 11px; border-radius: 10px;
+            box-sizing: border-box; width: max-content; max-width: min(300px, 82vw);
+            padding: 9px 11px; border-radius: 10px;
             background: #ffffff; color: #1b1b1b;
             border: 1px solid rgba(0, 0, 0, .12); box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
             font-size: .78rem; font-weight: 400; font-style: normal; line-height: 1.35;

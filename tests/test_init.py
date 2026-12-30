@@ -571,3 +571,59 @@ async def test_reload_keeps_held_stop(hass):
     await hass.async_block_till_done()
 
     assert not turn_offs, "a reload must not release the held stop"
+
+
+async def test_aclose_release_is_time_bounded(hass, monkeypatch):
+    """A stop switch that never answers must not block unload (frenck/CR)."""
+    import asyncio
+
+    from custom_components.solar_surplus_charging import coordinator as coord_mod
+
+    entry = await _setup(hass, battery_soc="90")
+    controller = entry.runtime_data
+    controller._paused = True
+    controller._paused_stop = "switch.charger_stop"
+
+    async def _hang():
+        await asyncio.Event().wait()  # never returns
+
+    monkeypatch.setattr(controller, "release_held_stop", _hang)
+    monkeypatch.setattr(coord_mod, "_UNLOAD_DRAIN_TIMEOUT", 0.05)
+
+    # Must return (not hang); the outer bound guards the test itself.
+    await asyncio.wait_for(controller.aclose(release_stop=True), 2)
+    # Ownership is kept on timeout so a re-enable can retry the release.
+    assert controller._paused_stop == "switch.charger_stop"
+
+
+async def test_remove_cleans_resource_even_if_release_raises(hass, monkeypatch):
+    """A failed stop release must not skip last-instance card cleanup (CR)."""
+    from homeassistant.exceptions import HomeAssistantError
+
+    import custom_components.solar_surplus_charging as pkg
+    from custom_components.solar_surplus_charging import async_remove_entry
+
+    entry = await _setup(hass, battery_soc="90")
+    controller = entry.runtime_data
+    controller._paused = True
+    controller._paused_stop = "switch.charger_stop"
+    hass.states.async_set("switch.charger_stop", "on")
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    async def boom(call):
+        raise HomeAssistantError("switch offline")
+
+    hass.services.async_register("switch", "turn_off", boom)
+
+    cleaned = []
+
+    async def fake_remove_resource(_hass):
+        cleaned.append(True)
+
+    monkeypatch.setattr(pkg, "async_remove_resource", fake_remove_resource)
+
+    with pytest.raises(HomeAssistantError):
+        await async_remove_entry(hass, entry)
+    assert cleaned, "card resource cleanup must run even when the release raises"
