@@ -515,7 +515,8 @@
             font-size: .4rem; font-weight: 700; font-style: italic; line-height: 1;
             cursor: help; flex: none; user-select: none; }
     .info .tip, .chip .tip { visibility: hidden; position: absolute; z-index: 20; top: 160%; left: 0;
-            width: max-content; max-width: min(300px, 82vw); padding: 9px 11px; border-radius: 10px;
+            box-sizing: border-box; width: max-content; max-width: min(300px, 82vw);
+            padding: 9px 11px; border-radius: 10px;
             background: #ffffff; color: #1b1b1b;
             border: 1px solid rgba(0, 0, 0, .12); box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
             font-size: .78rem; font-weight: 400; font-style: normal; line-height: 1.35;
@@ -2642,11 +2643,66 @@
         inp.addEventListener("change", commit);
       });
       root.querySelectorAll(".info, .chip[tabindex]").forEach((el) => {
-        el.addEventListener("pointerenter", () => (this._hovering = true));
-        el.addEventListener("focusin", () => (this._hovering = true));
-        el.addEventListener("pointerleave", leave);
-        el.addEventListener("focusout", leave);
+        // The tip is absolutely positioned at the icon's left edge, so on a
+        // narrow screen a long-label row (icon far right) pushes a wide tip off
+        // the right edge. No static CSS anchor fits a near-viewport-wide box to
+        // an arbitrary icon x, so clamp it into the card on open: cap its width
+        // to the card, then shift it left by whatever still overflows the right.
+        const place = () => {
+          const tip = el.querySelector(".tip");
+          const card = root.querySelector("ha-card");
+          if (!tip || !card) return;
+          const M = 8;
+          tip.style.marginLeft = "";
+          const cardRect = card.getBoundingClientRect();
+          tip.style.maxWidth = `${Math.min(300, cardRect.width - 2 * M)}px`;
+          const r = tip.getBoundingClientRect();
+          const overRight = r.right - (cardRect.right - M);
+          if (overRight > 0) tip.style.marginLeft = `${-overRight}px`;
+        };
+        // The tip stays visible on hover OR focus (CSS :hover/:focus/:focus-within),
+        // so track both: keep the resize callback while either holds, and only let
+        // go once neither does, else a focused-then-unhovered tip stops re-clamping.
+        let hovering = false;
+        let focused = false;
+        const refresh = () => {
+          if (hovering || focused) {
+            this._hovering = true;
+            this._placeOpenTip = place; // a resize while visible re-clamps this tip
+            place();
+          } else {
+            if (this._placeOpenTip === place) this._placeOpenTip = null;
+            leave();
+          }
+        };
+        el.addEventListener("pointerenter", () => {
+          hovering = true;
+          refresh();
+        });
+        el.addEventListener("focusin", () => {
+          focused = true;
+          refresh();
+        });
+        el.addEventListener("pointerleave", () => {
+          hovering = false;
+          refresh();
+        });
+        el.addEventListener("focusout", () => {
+          focused = false;
+          refresh();
+        });
       });
+      // Re-clamp the open tooltip when the card resizes (e.g. the window is
+      // narrowed or the device rotates while the tip is showing), else it keeps
+      // a stale width/shift and the card clips it.
+      if (this._tipRO) this._tipRO.disconnect();
+      const tipCard = root.querySelector("ha-card");
+      if (tipCard && typeof ResizeObserver !== "undefined") {
+        this._tipRO = new ResizeObserver(() => {
+          if (this._placeOpenTip) this._placeOpenTip();
+        });
+        this._tipRO.observe(tipCard);
+      }
       if (graphEnt) {
         const det = root.querySelector(".graph-wrap");
         if (det) {

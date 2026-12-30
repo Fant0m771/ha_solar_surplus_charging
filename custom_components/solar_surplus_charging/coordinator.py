@@ -269,7 +269,7 @@ class SurplusController:
         while self._unsubs:
             self._unsubs.pop()()
 
-    async def aclose(self) -> None:
+    async def aclose(self, *, release_stop: bool = False) -> None:
         """Quiesce before the entry unloads.
 
         Stop scheduling, then wait for any in-flight ``_run`` so the pause state
@@ -280,6 +280,13 @@ class SurplusController:
         The drain is bounded: if a stop service call is hanging, let unload
         proceed rather than block reload/shutdown indefinitely. The in-flight
         tick keeps its claimed ownership, so it is not cancelled mid-acquisition.
+
+        ``release_stop`` (disable/remove) releases a pause we hold, but only once
+        the lock is drained, so it can't race a tick's in-flight ``turn_on`` and
+        leave an unowned stop on. It is itself time-bounded, so a stop switch
+        that never answers can't block unload; on timeout we keep ownership (a
+        re-enable re-arms the release) rather than clear it beside a call that is
+        still running.
         """
         self._closed = True
         self.stop()
@@ -287,7 +294,33 @@ class SurplusController:
             await asyncio.wait_for(self._lock.acquire(), _UNLOAD_DRAIN_TIMEOUT)
         except TimeoutError:
             return
-        self._lock.release()
+        try:
+            if release_stop:
+                await asyncio.wait_for(self.release_held_stop(), _UNLOAD_DRAIN_TIMEOUT)
+        except TimeoutError:
+            _LOGGER.warning(
+                "Timed out releasing stop switch %s on teardown", self._paused_stop
+            )
+        finally:
+            self._lock.release()
+
+    async def release_held_stop(self) -> None:
+        """Let go of a pause we hold, for a teardown (disable or remove).
+
+        ``aclose()`` only stops the ticks; on disable or remove there is no
+        next tick, so a stop switch we turned on would stay on and leave the
+        car blocked. Best-effort: a failed release is logged and swallowed (no
+        tick to retry on; a re-enable re-arms it). Only ever releases the switch
+        we engaged (``_paused_stop``), never a stop the user set.
+        """
+        if self._paused_stop is None:
+            return
+        try:
+            await self._release_pause()
+        except Exception:  # noqa: BLE001 - teardown is best-effort; keep ownership
+            _LOGGER.warning(
+                "Could not release stop switch %s on teardown", self._paused_stop
+            )
 
     # ---- entity callbacks ----
     @callback
