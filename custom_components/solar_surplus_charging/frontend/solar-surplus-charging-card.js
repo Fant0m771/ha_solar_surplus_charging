@@ -2642,8 +2642,31 @@
         inp.addEventListener("change", commit);
       });
       root.querySelectorAll(".info, .chip[tabindex]").forEach((el) => {
-        el.addEventListener("pointerenter", () => (this._hovering = true));
-        el.addEventListener("focusin", () => (this._hovering = true));
+        // The tip is absolutely positioned at the icon's left edge, so on a
+        // narrow screen a long-label row (icon far right) pushes a wide tip off
+        // the right edge. No static CSS anchor fits a near-viewport-wide box to
+        // an arbitrary icon x, so clamp it into the card on open: cap its width
+        // to the card, then shift it left by whatever still overflows the right.
+        const place = () => {
+          const tip = el.querySelector(".tip");
+          const card = root.querySelector("ha-card");
+          if (!tip || !card) return;
+          const M = 8;
+          tip.style.marginLeft = "";
+          const cardRect = card.getBoundingClientRect();
+          tip.style.maxWidth = `${Math.min(300, cardRect.width - 2 * M)}px`;
+          const r = tip.getBoundingClientRect();
+          const overRight = r.right - (cardRect.right - M);
+          if (overRight > 0) tip.style.marginLeft = `${-overRight}px`;
+        };
+        el.addEventListener("pointerenter", () => {
+          this._hovering = true;
+          place();
+        });
+        el.addEventListener("focusin", () => {
+          this._hovering = true;
+          place();
+        });
         el.addEventListener("pointerleave", leave);
         el.addEventListener("focusout", leave);
       });
