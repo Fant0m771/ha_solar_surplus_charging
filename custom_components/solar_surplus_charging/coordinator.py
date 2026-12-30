@@ -109,6 +109,11 @@ def decide(
     voltage: float = VOLTAGE,
 ) -> Decision:
     """Pure control law. ``bp`` is normalized so discharging is positive."""
+    # A NaN SOC is unknown (as in auto_start_tick): normalize it so both modes
+    # take the unknown-SOC path instead of silently passing the floor and the
+    # hysteresis checks. -inf is kept — it fails the floor and pauses as intended.
+    if soc is not None and math.isnan(soc):
+        soc = None
     if not enabled:
         return Decision(Status.DISABLED.value)
 
@@ -125,7 +130,13 @@ def decide(
             return Decision(
                 Status.PAUSED_SOC.value, pause=True, disable=True, notify=True
             )
-        pause_out: bool | None = None
+        # Hold a pause carried over from another mode while the level is unknown
+        # (as solar_only does), rather than releasing it blind.
+        if paused and soc is None:
+            return Decision(Status.PAUSED_SOC.value)
+        # At or above the floor: release a pause set in solar_only so switching
+        # to balance doesn't leave the stop switch engaged.
+        pause_out: bool | None = False if paused else None
     else:  # solar_only — like Deye: divert only true surplus, keep battery full
         if soc is not None and soc < soc_start - SOC_HYSTERESIS:
             return Decision(Status.PAUSED_SOC.value, pause=True)

@@ -60,6 +60,29 @@ def test_balance_balanced_in_deadband():
     assert d(bp=400).status == Status.BALANCED.value  # below dead-band
 
 
+def test_balance_releases_pause_carried_over_from_solar_only():
+    # Paused in solar_only (stop switch on), user switches to balance above the
+    # floor -> the pause must be lifted so the car can charge, not left engaged.
+    r = d(mode="balance", soc=85, min_soc=80, paused=True, bp=0)
+    assert r.pause is False
+
+
+def test_balance_holds_pause_while_soc_unknown():
+    # SOC unavailable: hold the carried-over pause, as solar_only does, rather
+    # than releasing it without knowing the battery level.
+    r = d(mode="balance", soc=None, paused=True)
+    assert r.status == Status.PAUSED_SOC.value and r.pause is None
+
+
+def test_nan_soc_is_treated_as_unknown():
+    # A sensor reading "nan" reaches decide() as float("nan"); it must be held
+    # as unknown, not released, in both modes (mirrors auto_start_tick).
+    r = d(mode="balance", soc=float("nan"), paused=True)
+    assert r.status == Status.PAUSED_SOC.value and r.pause is None
+    r = d(mode="solar_only", soc=float("nan"), paused=True)
+    assert r.status == Status.PAUSED_SOC.value and r.pause is None
+
+
 def test_hard_cap():
     r = d(cur=30, hard_max=25, bp=0)
     assert r.current == 25 and r.status == Status.ACTIVE.value
