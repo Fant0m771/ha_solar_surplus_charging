@@ -109,6 +109,11 @@ def decide(
     voltage: float = VOLTAGE,
 ) -> Decision:
     """Pure control law. ``bp`` is normalized so discharging is positive."""
+    # A NaN SOC is unknown (as in auto_start_tick): normalize it so both modes
+    # take the unknown-SOC path instead of silently passing the floor and the
+    # hysteresis checks. -inf is kept — it fails the floor and pauses as intended.
+    if soc is not None and math.isnan(soc):
+        soc = None
     if not enabled:
         return Decision(Status.DISABLED.value)
 

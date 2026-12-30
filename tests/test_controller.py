@@ -74,6 +74,15 @@ def test_balance_holds_pause_while_soc_unknown():
     assert r.status == Status.PAUSED_SOC.value and r.pause is None
 
 
+def test_nan_soc_is_treated_as_unknown():
+    # A sensor reading "nan" reaches decide() as float("nan"); it must be held
+    # as unknown, not released, in both modes (mirrors auto_start_tick).
+    r = d(mode="balance", soc=float("nan"), paused=True)
+    assert r.status == Status.PAUSED_SOC.value and r.pause is None
+    r = d(mode="solar_only", soc=float("nan"), paused=True)
+    assert r.status == Status.PAUSED_SOC.value and r.pause is None
+
+
 def test_hard_cap():
     r = d(cur=30, hard_max=25, bp=0)
     assert r.current == 25 and r.status == Status.ACTIVE.value
