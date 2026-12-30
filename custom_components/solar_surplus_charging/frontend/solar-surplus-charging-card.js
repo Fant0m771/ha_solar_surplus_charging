@@ -981,13 +981,21 @@
         const b = x - sgn * 7;
         return `<path class="inv-arrow ${dir}" d="M${b} ${y - 3}L${x} ${y}L${b} ${y + 3}Z"/>`;
       };
-      const trail = (path, dir) =>
-        [2.8, 1.4, 0.7]
-          .map(
-            (r, i) =>
-              `<circle class="inv-dot ${dir}" r="${r}"><animateMotion begin="${(-2 + i * 0.1).toFixed(2)}s" dur="2s" path="${path}" repeatCount="indefinite" calcMode="linear" keyTimes="0;1" keyPoints="${dir === "forward" ? "0;1" : "1;0"}"/></circle>`,
-          )
+      const trail = (path, dir) => {
+        // Sync each dot's SMIL phase to a wall clock. The card rebuilds its
+        // whole HTML on every state update, which recreates these
+        // <animateMotion> nodes and would restart them from the path start; a
+        // negative begin equal to the current phase makes a rebuild resume the
+        // motion where it was instead of jumping back. The 0.1s stagger between
+        // the three trail dots is kept.
+        const now = Date.now() / 1000;
+        return [2.8, 1.4, 0.7]
+          .map((r, i) => {
+            const phase = (((now - i * 0.1) % 2) + 2) % 2;
+            return `<circle class="inv-dot ${dir}" r="${r}"><animateMotion begin="${(-phase).toFixed(2)}s" dur="2s" path="${path}" repeatCount="indefinite" calcMode="linear" keyTimes="0;1" keyPoints="${dir === "forward" ? "0;1" : "1;0"}"/></circle>`;
+          })
           .join("");
+      };
       const wire = (from, bendX, to, flow, extra) => {
         const path = `M${from[0]} ${from[1]}H${bendX}V${to[1]}H${to[0]}`;
         return `<g class="inv-wire" data-flow="${flow}">
@@ -1567,7 +1575,13 @@
       const cx = mx + (-dy / len) * bend,
         cy = my + (dx / len) * bend;
       const d = `M ${a[0].toFixed(1)} ${a[1].toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
-      const path = `<path class="edge ${active ? "on" : "idle"}" style="${active ? `stroke:${color}` : ""}" d="${d}"/>`;
+      // Sync the flowing dash to a wall clock so a full re-render (the card
+      // rebuilds its HTML on every state update) resumes it at the current
+      // phase instead of restarting the fdash animation from zero.
+      const dashDelay = active
+        ? `;animation-delay:${(-((Date.now() / 1000) % 0.9)).toFixed(3)}s`
+        : "";
+      const path = `<path class="edge ${active ? "on" : "idle"}" style="${active ? `stroke:${color}${dashDelay}` : ""}" d="${d}"/>`;
       if (!active || !valueText) return path;
       // label at the curve midpoint (quadratic, t=0.5)
       const lx = 0.25 * a[0] + 0.5 * cx + 0.25 * b[0];
