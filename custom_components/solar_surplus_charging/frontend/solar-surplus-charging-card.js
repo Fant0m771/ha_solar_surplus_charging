@@ -2660,17 +2660,31 @@
           const overRight = r.right - (cardRect.right - M);
           if (overRight > 0) tip.style.marginLeft = `${-overRight}px`;
         };
-        el.addEventListener("pointerenter", () => {
+        const open = () => {
           this._hovering = true;
+          this._placeOpenTip = place; // so a resize while open re-clamps this tip
           place();
-        });
-        el.addEventListener("focusin", () => {
-          this._hovering = true;
-          place();
-        });
-        el.addEventListener("pointerleave", leave);
-        el.addEventListener("focusout", leave);
+        };
+        const close = () => {
+          this._placeOpenTip = null;
+          leave();
+        };
+        el.addEventListener("pointerenter", open);
+        el.addEventListener("focusin", open);
+        el.addEventListener("pointerleave", close);
+        el.addEventListener("focusout", close);
       });
+      // Re-clamp the open tooltip when the card resizes (e.g. the window is
+      // narrowed or the device rotates while the tip is showing), else it keeps
+      // a stale width/shift and the card clips it.
+      if (this._tipRO) this._tipRO.disconnect();
+      const tipCard = root.querySelector("ha-card");
+      if (tipCard && typeof ResizeObserver !== "undefined") {
+        this._tipRO = new ResizeObserver(() => {
+          if (this._placeOpenTip) this._placeOpenTip();
+        });
+        this._tipRO.observe(tipCard);
+      }
       if (graphEnt) {
         const det = root.querySelector(".graph-wrap");
         if (det) {

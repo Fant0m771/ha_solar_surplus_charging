@@ -624,6 +624,74 @@ async def test_remove_cleans_resource_even_if_release_raises(hass, monkeypatch):
 
     monkeypatch.setattr(pkg, "async_remove_resource", fake_remove_resource)
 
-    with pytest.raises(HomeAssistantError):
-        await async_remove_entry(hass, entry)
+    # Best-effort on teardown: the release error is swallowed (logged) and the
+    # last-instance card cleanup still runs.
+    await async_remove_entry(hass, entry)
     assert cleaned, "card resource cleanup must run even when the release raises"
+
+
+async def test_remove_release_is_time_bounded(hass, monkeypatch):
+    """A stop switch that never answers must not hang removal (frenck/CR)."""
+    import asyncio
+
+    import custom_components.solar_surplus_charging as pkg
+    from custom_components.solar_surplus_charging import async_remove_entry
+
+    entry = await _setup(hass, battery_soc="90")
+    controller = entry.runtime_data
+    controller._paused = True
+    controller._paused_stop = "switch.charger_stop"
+    hass.states.async_set("switch.charger_stop", "on")
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    async def hang(call):
+        await asyncio.Event().wait()  # never returns
+
+    hass.services.async_register("switch", "turn_off", hang)
+
+    cleaned = []
+
+    async def fake_remove_resource(_hass):
+        cleaned.append(True)
+
+    monkeypatch.setattr(pkg, "async_remove_resource", fake_remove_resource)
+    monkeypatch.setattr(pkg, "_UNLOAD_DRAIN_TIMEOUT", 0.05)
+
+    await asyncio.wait_for(async_remove_entry(hass, entry), 2)
+    assert cleaned, "card resource cleanup must run even when the release hangs"
+
+
+async def test_disabled_failed_release_is_stashed_for_remove(hass, monkeypatch):
+    """A disable whose release fails stashes the switch so remove releases it (CR)."""
+    from homeassistant.config_entries import ConfigEntryDisabler
+
+    import custom_components.solar_surplus_charging as pkg
+    from custom_components.solar_surplus_charging import async_remove_entry
+    from custom_components.solar_surplus_charging.const import DOMAIN
+
+    entry = await _setup(hass, battery_soc="90")
+    controller = entry.runtime_data
+    controller._paused = True
+    controller._paused_stop = "switch.charger_stop"
+    # The stop never confirms off, so the disable release fails and keeps ownership.
+    hass.states.async_set("switch.charger_stop", "on")
+    async_mock_service(hass, "switch", "turn_off")
+
+    await hass.config_entries.async_set_disabled_by(
+        entry.entry_id, ConfigEntryDisabler.USER
+    )
+    await hass.async_block_till_done()
+
+    # The unreleased switch must be stashed for the removal hook.
+    assert hass.data[DOMAIN].get(entry.entry_id) == "switch.charger_stop"
+
+    turn_offs = async_mock_service(hass, "switch", "turn_off")
+
+    async def fake_remove_resource(_hass):
+        return None
+
+    monkeypatch.setattr(pkg, "async_remove_resource", fake_remove_resource)
+    await async_remove_entry(hass, entry)
+    assert turn_offs, "remove must release the stash left by a failed disable release"

@@ -317,7 +317,7 @@ class SurplusController:
             return
         try:
             await self._release_pause()
-        except HomeAssistantError:
+        except Exception:  # noqa: BLE001 - teardown is best-effort; keep ownership
             _LOGGER.warning(
                 "Could not release stop switch %s on teardown", self._paused_stop
             )

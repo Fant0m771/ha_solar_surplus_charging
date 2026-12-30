@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -10,7 +13,9 @@ from homeassistant.helpers.typing import ConfigType
 
 from .card import async_ensure_resource, async_register_card, async_remove_resource
 from .const import DOMAIN
-from .coordinator import SurplusController
+from .coordinator import _UNLOAD_DRAIN_TIMEOUT, SurplusController
+
+_LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [
     Platform.SWITCH,
@@ -62,12 +67,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: SurplusConfigEntry) -> 
     # pause state before the restore snapshot is taken. If we hold the charger
     # paused, don't leave it stopped when the integration goes away for good: on
     # disable, aclose releases the held stop under its drained lock (so it can't
-    # race a tick mid turn_on). A pending remove can't be told from a reload
-    # here, so stash the switch — read after the drain — for async_remove_entry;
-    # a plain reload keeps the pause (restored on setup) and drops the stash in
-    # async_setup_entry.
+    # race a tick mid turn_on).
     await controller.aclose(release_stop=disabling)
-    if not disabling and controller.paused_stop is not None:
+    # Stash the switch whenever a pause is still held after the drain — a reload,
+    # a remove, or a disable whose bounded release timed out or failed. A
+    # successful release clears the pause, so only an unreleased switch is
+    # stashed; async_remove_entry releases it, and a re-enable (async_setup_entry)
+    # drops the stash.
+    if controller.paused_stop is not None:
         hass.data.setdefault(DOMAIN, {})[entry.entry_id] = controller.paused_stop
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
@@ -79,11 +86,19 @@ async def async_remove_entry(hass: HomeAssistant, entry: SurplusConfigEntry) -> 
         if held is not None:
             # The integration is gone but the charger's stop switch remains;
             # release the one we had engaged so the car isn't left blocked.
+            # Time-bound and best-effort: the entry is gone (no retry), so a
+            # switch that never answers must not hang the hook or skip cleanup.
             state = hass.states.get(held)
             if state is not None and str(state.state).lower() == "on":
-                await hass.services.async_call(
-                    "switch", "turn_off", {"entity_id": held}, blocking=True
-                )
+                try:
+                    await asyncio.wait_for(
+                        hass.services.async_call(
+                            "switch", "turn_off", {"entity_id": held}, blocking=True
+                        ),
+                        _UNLOAD_DRAIN_TIMEOUT,
+                    )
+                except Exception:  # noqa: BLE001 - best-effort release on remove
+                    _LOGGER.warning("Could not release stop switch %s on remove", held)
     finally:
         # Always drop the card resource when the last instance goes, even if the
         # release raised (HA logs that error and won't retry the hook).
