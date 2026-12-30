@@ -289,6 +289,24 @@ class SurplusController:
             return
         self._lock.release()
 
+    async def release_held_stop(self) -> None:
+        """Let go of a pause we hold, for a teardown (disable or remove).
+
+        ``aclose()`` only stops the ticks; on disable or remove there is no
+        next tick, so a stop switch we turned on would stay on and leave the
+        car blocked. Best-effort: a failed release is logged and swallowed (no
+        tick to retry on; a re-enable re-arms it). Only ever releases the switch
+        we engaged (``_paused_stop``), never a stop the user set.
+        """
+        if self._paused_stop is None:
+            return
+        try:
+            await self._release_pause()
+        except HomeAssistantError:
+            _LOGGER.warning(
+                "Could not release stop switch %s on teardown", self._paused_stop
+            )
+
     # ---- entity callbacks ----
     @callback
     def set_enabled(self, value: bool) -> None:

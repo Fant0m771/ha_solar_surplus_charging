@@ -500,3 +500,74 @@ async def test_unload(hass):
     entry = await _setup(hass)
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_release_held_stop_releases_engaged_switch(hass):
+    """release_held_stop() lets go of the exact stop the controller engaged."""
+    entry = await _setup(hass, battery_soc="90")
+    releases = async_mock_service(hass, "switch", "turn_off")
+    controller = entry.runtime_data
+    controller._paused = True
+    controller._paused_stop = "switch.charger_stop"
+    hass.states.async_set("switch.charger_stop", "off")  # reads off after release
+
+    await controller.release_held_stop()
+
+    assert releases, "the held stop must be released on teardown"
+    assert releases[-1].data["entity_id"] == "switch.charger_stop"
+    assert controller._paused is False
+
+
+async def test_disable_releases_held_stop(hass):
+    """Disabling the integration while paused releases the stop (frenck)."""
+    from homeassistant.config_entries import ConfigEntryDisabler
+
+    entry = await _setup(hass, battery_soc="90")
+    releases = async_mock_service(hass, "switch", "turn_off")
+    controller = entry.runtime_data
+    controller._paused = True
+    controller._paused_stop = "switch.charger_stop"
+    hass.states.async_set("switch.charger_stop", "off")
+
+    await hass.config_entries.async_set_disabled_by(
+        entry.entry_id, ConfigEntryDisabler.USER
+    )
+    await hass.async_block_till_done()
+
+    assert releases, "disable while paused must release the stop switch"
+    assert releases[-1].data["entity_id"] == "switch.charger_stop"
+
+
+async def test_remove_releases_held_stop(hass):
+    """Removing the integration while paused releases the stop (frenck)."""
+    from custom_components.solar_surplus_charging import async_remove_entry
+
+    entry = await _setup(hass, battery_soc="90")
+    turn_offs = async_mock_service(hass, "switch", "turn_off")
+    controller = entry.runtime_data
+    controller._paused = True
+    controller._paused_stop = "switch.charger_stop"
+    hass.states.async_set("switch.charger_stop", "on")
+
+    # A real removal is unload (not disabled) followed by async_remove_entry.
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    await async_remove_entry(hass, entry)
+
+    assert turn_offs, "remove while paused must release the stop switch"
+    assert turn_offs[-1].data["entity_id"] == "switch.charger_stop"
+
+
+async def test_reload_keeps_held_stop(hass):
+    """A reload must not release the held stop (it is restored on setup)."""
+    entry = await _setup(hass, battery_soc="90")
+    turn_offs = async_mock_service(hass, "switch", "turn_off")
+    controller = entry.runtime_data
+    controller._paused = True
+    controller._paused_stop = "switch.charger_stop"
+    hass.states.async_set("switch.charger_stop", "on")
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert not turn_offs, "a reload must not release the held stop"

@@ -36,6 +36,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: SurplusConfigEntry) -> b
     """Set up one controller instance."""
     # Again after the integration was removed and added back without a restart.
     await async_ensure_resource(hass)
+    # A reload runs unload -> setup: drop any stop stashed for a teardown release
+    # so async_remove_entry doesn't release a switch for an entry that came back.
+    hass.data.setdefault(DOMAIN, {}).pop(entry.entry_id, None)
     controller = SurplusController(hass, entry)
     entry.runtime_data = controller
     # Platforms first: their RestoreEntity hooks populate the controller's
@@ -53,14 +56,33 @@ async def _async_reload(hass: HomeAssistant, entry: SurplusConfigEntry) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: SurplusConfigEntry) -> bool:
     """Unload one controller instance."""
+    controller = entry.runtime_data
+    # If we hold the charger paused, don't leave it stopped when the integration
+    # goes away for good. A plain reload keeps the pause (it's restored on setup).
+    # Disable is detectable here, so release now; a pending remove can't be told
+    # from a reload here, so stash the switch for async_remove_entry to release.
+    if controller.paused_stop is not None:
+        if entry.disabled_by is not None:
+            await controller.release_held_stop()
+        else:
+            hass.data.setdefault(DOMAIN, {})[entry.entry_id] = controller.paused_stop
     # Quiesce the controller before the platforms unload, so an in-flight tick
     # has finished resolving the pause state before the restore snapshot is taken.
-    await entry.runtime_data.aclose()
+    await controller.aclose()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: SurplusConfigEntry) -> None:
-    """Remove the card resource once the last instance is gone."""
+    """Release a held stop switch, then remove the card resource if last."""
+    held = hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+    if held is not None:
+        # The integration is gone but the charger's stop switch remains; release
+        # the one we had engaged so the car isn't left blocked.
+        state = hass.states.get(held)
+        if state is not None and str(state.state).lower() == "on":
+            await hass.services.async_call(
+                "switch", "turn_off", {"entity_id": held}, blocking=True
+            )
     others = hass.config_entries.async_entries(DOMAIN)
     if not any(other.entry_id != entry.entry_id for other in others):
         await async_remove_resource(hass)
