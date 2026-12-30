@@ -701,6 +701,42 @@ async def test_remove_release_failure_notifies_user(hass, monkeypatch):
     assert "switch.charger_stop" in notes[0][0]
 
 
+async def test_remove_release_unconfirmed_notifies(hass, monkeypatch):
+    """turn_off returning without the switch going off must still notify (CR)."""
+    import custom_components.solar_surplus_charging as pkg
+    from custom_components.solar_surplus_charging import async_remove_entry
+
+    entry = await _setup(hass, battery_soc="90")
+    controller = entry.runtime_data
+    controller._paused = True
+    controller._paused_stop = "switch.charger_stop"
+    hass.states.async_set("switch.charger_stop", "on")
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    # turn_off succeeds but leaves the switch on (device didn't react).
+    async def noop(call):
+        return None
+
+    hass.services.async_register("switch", "turn_off", noop)
+
+    notes = []
+
+    def fake_create(_hass, message, **kwargs):
+        notes.append(message)
+
+    monkeypatch.setattr(pkg.persistent_notification, "async_create", fake_create)
+
+    async def fake_remove_resource(_hass):
+        return None
+
+    monkeypatch.setattr(pkg, "async_remove_resource", fake_remove_resource)
+
+    await async_remove_entry(hass, entry)
+    assert notes, "an unconfirmed release on remove must notify the user"
+
+
 async def test_disabled_failed_release_is_stashed_for_remove(hass, monkeypatch):
     """A disable whose release fails stashes the switch so remove releases it (CR)."""
     from homeassistant.config_entries import ConfigEntryDisabler

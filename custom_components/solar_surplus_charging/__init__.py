@@ -9,6 +9,7 @@ from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
@@ -98,6 +99,11 @@ async def async_remove_entry(hass: HomeAssistant, entry: SurplusConfigEntry) -> 
                         ),
                         _UNLOAD_DRAIN_TIMEOUT,
                     )
+                    # blocking=True waits for the call, not for the switch to go
+                    # off, so confirm the state like _release_pause() does.
+                    after = hass.states.get(held)
+                    if after is None or str(after.state).lower() != "off":
+                        raise HomeAssistantError(f"{held} did not confirm off")
                 except Exception:  # noqa: BLE001 - best-effort release on remove
                     # The entry is gone, so there is no tick to retry on: tell the
                     # user which switch is still engaged so they can release it.
