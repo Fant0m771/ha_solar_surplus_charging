@@ -663,6 +663,44 @@ async def test_remove_release_is_time_bounded(hass, monkeypatch):
     assert cleaned, "card resource cleanup must run even when the release hangs"
 
 
+async def test_remove_release_failure_notifies_user(hass, monkeypatch):
+    """A release that fails on remove has no retry, so warn the user (CR)."""
+    from homeassistant.exceptions import HomeAssistantError
+
+    import custom_components.solar_surplus_charging as pkg
+    from custom_components.solar_surplus_charging import async_remove_entry
+
+    entry = await _setup(hass, battery_soc="90")
+    controller = entry.runtime_data
+    controller._paused = True
+    controller._paused_stop = "switch.charger_stop"
+    hass.states.async_set("switch.charger_stop", "on")
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    async def boom(call):
+        raise HomeAssistantError("switch offline")
+
+    hass.services.async_register("switch", "turn_off", boom)
+
+    notes = []
+
+    def fake_create(_hass, message, **kwargs):
+        notes.append((message, kwargs.get("notification_id")))
+
+    monkeypatch.setattr(pkg.persistent_notification, "async_create", fake_create)
+
+    async def fake_remove_resource(_hass):
+        return None
+
+    monkeypatch.setattr(pkg, "async_remove_resource", fake_remove_resource)
+
+    await async_remove_entry(hass, entry)
+    assert notes, "a failed release on remove must notify the user"
+    assert "switch.charger_stop" in notes[0][0]
+
+
 async def test_disabled_failed_release_is_stashed_for_remove(hass, monkeypatch):
     """A disable whose release fails stashes the switch so remove releases it (CR)."""
     from homeassistant.config_entries import ConfigEntryDisabler

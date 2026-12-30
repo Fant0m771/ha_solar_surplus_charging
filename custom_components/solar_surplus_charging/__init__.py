@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
+from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -98,7 +99,17 @@ async def async_remove_entry(hass: HomeAssistant, entry: SurplusConfigEntry) -> 
                         _UNLOAD_DRAIN_TIMEOUT,
                     )
                 except Exception:  # noqa: BLE001 - best-effort release on remove
+                    # The entry is gone, so there is no tick to retry on: tell the
+                    # user which switch is still engaged so they can release it.
                     _LOGGER.warning("Could not release stop switch %s on remove", held)
+                    persistent_notification.async_create(
+                        hass,
+                        f"Could not release the charger pause/stop switch {held} "
+                        "while removing Solar Surplus Charging. The car may stay "
+                        "blocked — turn that switch off manually.",
+                        title="Solar Surplus Charging",
+                        notification_id=f"{DOMAIN}_{entry.entry_id}_remove_release",
+                    )
     finally:
         # Always drop the card resource when the last instance goes, even if the
         # release raised (HA logs that error and won't retry the hook).

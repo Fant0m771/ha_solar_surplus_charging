@@ -2660,19 +2660,37 @@
           const overRight = r.right - (cardRect.right - M);
           if (overRight > 0) tip.style.marginLeft = `${-overRight}px`;
         };
-        const open = () => {
-          this._hovering = true;
-          this._placeOpenTip = place; // so a resize while open re-clamps this tip
-          place();
+        // The tip stays visible on hover OR focus (CSS :hover/:focus/:focus-within),
+        // so track both: keep the resize callback while either holds, and only let
+        // go once neither does, else a focused-then-unhovered tip stops re-clamping.
+        let hovering = false;
+        let focused = false;
+        const refresh = () => {
+          if (hovering || focused) {
+            this._hovering = true;
+            this._placeOpenTip = place; // a resize while visible re-clamps this tip
+            place();
+          } else {
+            if (this._placeOpenTip === place) this._placeOpenTip = null;
+            leave();
+          }
         };
-        const close = () => {
-          this._placeOpenTip = null;
-          leave();
-        };
-        el.addEventListener("pointerenter", open);
-        el.addEventListener("focusin", open);
-        el.addEventListener("pointerleave", close);
-        el.addEventListener("focusout", close);
+        el.addEventListener("pointerenter", () => {
+          hovering = true;
+          refresh();
+        });
+        el.addEventListener("focusin", () => {
+          focused = true;
+          refresh();
+        });
+        el.addEventListener("pointerleave", () => {
+          hovering = false;
+          refresh();
+        });
+        el.addEventListener("focusout", () => {
+          focused = false;
+          refresh();
+        });
       });
       // Re-clamp the open tooltip when the card resizes (e.g. the window is
       // narrowed or the device rotates while the tip is showing), else it keeps
